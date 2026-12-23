@@ -291,3 +291,12 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(ProjectList.height(rows: 6, row: 30, dragged: 900, panel: 1000) == 700)
     }
 }
+
+@Suite struct WhereTests {
+    @Test func saysAgentAndPlace() {
+        #expect(whereText(.codex, host: "labserver") == "Codex · labserver")
+        #expect(whereText(.claude, host: nil).hasPrefix("Claude · "))
+        let cloud = whereText(.cursor, host: "")
+        #expect(cloud.hasPrefix("Cursor CLI · ") && cloud != whereText(.cursor, host: nil))
+    }
+}

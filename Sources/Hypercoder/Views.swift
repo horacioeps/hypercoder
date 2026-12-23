@@ -523,6 +523,27 @@ struct SessionList: View {
     @Environment(AppStore.self) private var store
     let project: Project
 
+    /// In a narrow panel just «Nueva»: its icon still says where.
+    private func newMenu(_ label: String) -> some View {
+        Menu {
+            NewSessionItems()
+        } label: {
+            Label(label, systemImage: store.place(for: project.path).icon).font(.system(size: fs(12))).lineLimit(1)
+        } primaryAction: {
+            store.newSession()
+        }
+        .menuStyle(.button).buttonStyle(.borderless).fixedSize()
+    }
+
+    /// Says where it will run unless it's this Mac.
+    private var newLabel: String {
+        switch store.newSessionHost(.claude) {
+        case nil: return tr("Nueva")
+        case "": return tr("Nueva en la nube")
+        case let host?: return tr("Nueva en \(host)")
+        }
+    }
+
     /// On top, level with the right panel's first group; at the bottom when the projects are above.
     private var fontButtons: some View {
         HStack { Spacer(); PanelFontButtons() }
@@ -565,16 +586,10 @@ struct SessionList: View {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
                 IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Sesión siguiente / anterior")
                 Spacer(minLength: 0)
-                Menu {
-                    NewSessionItems()
-                } label: {
-                    Label("Nueva", systemImage: store.place(for: project.path).icon).font(.system(size: fs(12))).lineLimit(1)
-                } primaryAction: {
-                    store.newSession()
-                }
-                .menuStyle(.button).buttonStyle(.borderless).fixedSize()
+                ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")) }
+                    .layoutPriority(1) // the place before the shortcut
+                    .help("Nueva sesión: \(whereText(.claude, host: store.newSessionHost(.claude))) (⌘N). En la flecha, otro agente u otro sitio")
                 IfItFits { Hint("⌘N") }
-                .help("Nueva sesión en \(project.name) (⌘N). En la flecha: Claude, Cursor o Codex")
             }
             .frame(height: PanelRows.header)
             .padding(.horizontal, sp(12)).padding(.top, store.projectsInBar ? PanelRows.boxInset : sp(8))
@@ -590,6 +605,9 @@ struct SessionList: View {
                     }
                 }
             }
+            // Starts again at the top once the sessions are read: those on other machines are known before, and
+            // the rest, coming in above them, left the first row half hidden.
+            .id(store.scanned[project.path] != nil)
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .contextMenu(forSelectionType: String.self) { ids in
@@ -632,10 +650,11 @@ struct SessionList: View {
 
 /// Which agent a new session starts with.
 struct NewSessionItems: View {
+    @Environment(AppStore.self) private var store
     var body: some View {
-        Button(AgentKind.claude.label) { AppStore.shared.newSession() }
-        Button(AgentKind.cursor.label) { AppStore.shared.newSession(.cursor) }
-        Button(AgentKind.codex.label) { AppStore.shared.newSession(.codex) }
+        ForEach([AgentKind.claude, .cursor, .codex], id: \.self) { k in
+            Button { store.newSession(k) } label: { Text(verbatim: whereText(k, host: store.newSessionHost(k))) }
+        }
         RunPlacePicker()
     }
 }
@@ -704,7 +723,7 @@ struct SessionRowView: View {
             }
         }
         .padding(.vertical, sp(2))
-        .help(row.state.label.isEmpty ? row.title : "\(row.title) — \(row.state.label)")
+        .help("\(row.title) — \(whereText(row.kind, host: row.host))" + (row.state.label.isEmpty ? "" : " · \(row.state.label)"))
     }
 
     private func content(memory: UInt64?, compact: Bool = false, agent: Bool = true) -> some View {
@@ -752,12 +771,40 @@ func compactAge(_ date: Date) -> String {
 
 /// Large bar on top of the open session: which project and which session you are looking at.
 /// It has the color of the project's tab and the height of the side panels' two top rows.
+/// «Claude · Este Mac», «Codex · cajal», «Cursor CLI · Nube de Cursor». `host`: nil = this Mac, empty = the cloud.
+func whereText(_ kind: AgentKind, host: String?) -> String {
+    guard let host else { return kind.label + " · " + tr("Este Mac") }
+    return kind.label + " · " + (host.isEmpty ? tr("Nube de \(kind == .cursor ? "Cursor" : kind.label)") : host)
+}
+
+/// Which agent a session uses and where it runs, always in sight over it.
+struct WhereTag: View {
+    let kind: AgentKind
+    let host: String?
+    private var color: Color { host == nil ? .secondary : host!.isEmpty ? .purple : .blue }
+
+    var body: some View {
+        HStack(spacing: sp(5)) {
+            Image(systemName: host == nil ? "laptopcomputer" : host!.isEmpty ? "cloud.fill" : "server.rack").font(.system(size: fs(10.5)))
+            Text(verbatim: whereText(kind, host: host)).font(.system(size: fs(11), weight: .semibold))
+        }
+        .padding(.horizontal, sp(8)).padding(.vertical, 3)
+        .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.75)))
+        .overlay(Capsule().strokeBorder(color.opacity(host == nil ? 0.35 : 0.9), lineWidth: 1))
+        .lineLimit(1).fixedSize()
+        .help(host == nil ? tr("Corre en este Mac") : host!.isEmpty ? tr("Corre en la nube: sigue aunque apagues el Mac")
+              : tr("Corre en \(host!): sigue aunque cierres Hypercoder o el Mac"))
+    }
+}
+
 struct SessionBar<Trailing: View>: View {
     @Environment(AppStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     let project: Project
     let title: String
     let state: RowState
+    let kind: AgentKind
+    let host: String?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -774,7 +821,7 @@ struct SessionBar<Trailing: View>: View {
             .lineLimit(1)
             .help("\(project.name) › \(title)")
             Spacer(minLength: sp(12))
-            HStack(spacing: sp(8)) { trailing }.fixedSize()
+            HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host); trailing }.fixedSize()
         }
         .padding(.horizontal, sp(16))
         .frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)
@@ -793,13 +840,13 @@ struct SessionDetail: View {
         if let id = store.selection[project.path] {
             if let r = store.remotes[id], r.isCloud, let url = r.url {
                 VStack(spacing: 0) {
-                    SessionBar(project: project, title: r.title ?? tr("Sesión"), state: .archived) { HostTag(host: "") }
+                    SessionBar(project: project, title: r.title ?? tr("Sesión"), state: .archived, kind: r.kind, host: "") {}
                     CloudPane(session: r, url: url).id(id)
                 }
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
-                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id)) {
-                        if let r = t.remote { HostTag(host: r.host) } else if t.running { ModeSwitch() }
+                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                        if t.remote == nil, t.running { ModeSwitch() }
                     }
                     if !t.running {
                         HStack {
@@ -836,6 +883,7 @@ struct Placeholder: View {
                 Text("Elige una sesión o empieza una nueva").font(.system(size: fs(15), weight: .medium)).foregroundStyle(.secondary)
                 Button { store.newSession() } label: { Text("Nueva sesión  ⌘N") }
                     .buttonStyle(.borderedProminent).controlSize(.large)
+                WhereTag(kind: .claude, host: store.newSessionHost(.claude))
             } else {
                 Text("Elige una sesión a la izquierda").foregroundStyle(.secondary)
                 Text("o crea una nueva con ⌘N").font(.system(size: fs(12))).foregroundStyle(.tertiary)
@@ -853,7 +901,7 @@ struct SessionPreview: View {
     var body: some View {
         let msgs: [PreviewMessage] = store.conversations[row.id] ?? []
         VStack(alignment: .leading, spacing: sp(0)) {
-            SessionBar(project: project, title: row.title, state: row.state) {
+            SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
                 Button("Renombrar…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {
                     HStack(spacing: sp(5)) { Text("Abrir sesión"); Text("↩").foregroundStyle(.white.opacity(0.7)) }
@@ -983,5 +1031,18 @@ struct PanelFontButtons: View {
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .help("Texto de los paneles (doble clic en el porcentaje: 100 %)")
+    }
+}
+
+/// File menu: each says which agent and where.
+struct NewSessionMenuItems: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        item(.claude).keyboardShortcut("n")
+        item(.cursor)
+        item(.codex)
+    }
+    private func item(_ k: AgentKind) -> some View {
+        Button("Nueva sesión: \(whereText(k, host: store.newSessionHost(k)))") { store.newSession(k) }
     }
 }

@@ -23,10 +23,7 @@ struct HypercoderApp: App {
         .defaultSize(width: 1280, height: 800)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Nueva sesión") { AppStore.shared.newSession() }
-                    .keyboardShortcut("n")
-                Button("Nueva sesión de Cursor") { AppStore.shared.newSession(.cursor) }
-                Button("Nueva sesión de Codex") { AppStore.shared.newSession(.codex) }
+                NewSessionMenuItems().environment(AppStore.shared)
                 RunPlacePicker().environment(AppStore.shared)
                 Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")

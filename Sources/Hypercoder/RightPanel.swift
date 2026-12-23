@@ -302,7 +302,7 @@ struct RightPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Ir a esta sesión · clic derecho: archivar o eliminar")
+        .help(whereText(agent, host: store.remotes[id]?.host) + "\n" + tr("Ir a esta sesión · clic derecho: archivar o eliminar"))
         .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor || store.remotes[id] != nil) }
     }
 

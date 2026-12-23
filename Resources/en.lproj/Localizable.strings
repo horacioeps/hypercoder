@@ -1,6 +1,5 @@
 /* Hypercoder in English. The key is the Spanish text used in the code (see L10n.swift). Checked by scripts/check-localization.py. */
 "Hypercoder" = "Hypercoder";
-"Nueva sesión" = "New Session";
 "Aumentar texto" = "Larger Text";
 "Reducir texto" = "Smaller Text";
 "Tamaño normal" = "Actual Size";
@@ -322,9 +321,6 @@
 "Cuándo terminó esta respuesta" = "When this answer ended";
 "No encuentro %@" = "%@ was not found";
 "Instálalo e inicia sesión en una terminal con «%@». Después vuelve a probar." = "Install it and sign in from a terminal with “%@”. Then try again.";
-"Nueva sesión en %@ (⌘N). En la flecha: Claude, Cursor o Codex" = "New session in %@ (⌘N). Arrow: Claude, Cursor or Codex";
-"Nueva sesión de Cursor" = "New Cursor Session";
-"Nueva sesión de Codex" = "New Codex Session";
 "Memoria total" = "Total memory";
 "Ir a este proyecto" = "Go to this project";
 "Hypercoder (la app)" = "Hypercoder (the app)";
@@ -378,3 +374,10 @@
 "Sesiones que te esperan" = "Sessions waiting for you";
 "En el panel izquierdo" = "In the left panel";
 "En la barra superior" = "In the top bar";
+"Nube de %@" = "%@ Cloud";
+"Corre en este Mac" = "Runs on this Mac";
+"Nueva en la nube" = "New in the Cloud";
+"Nueva en %@" = "New on %@";
+"Nueva sesión: %@" = "New Session: %@";
+"Nueva sesión: %@ (⌘N). En la flecha, otro agente u otro sitio" = "New session: %@ (⌘N). Arrow: another agent or place";
+"Nueva sesión" = "New Session";

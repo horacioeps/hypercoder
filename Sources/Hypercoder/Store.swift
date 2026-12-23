@@ -771,6 +771,15 @@ final class AppStore {
         return p == .ssh && validRemoteHost == nil ? .mac : p
     }
 
+    /// Where a new session of that agent would run: nil = this Mac, empty = the cloud.
+    func newSessionHost(_ kind: AgentKind) -> String? {
+        switch currentPath.map({ place(for: $0) }) ?? .mac {
+        case .mac: return nil
+        case .ssh: return validRemoteHost
+        case .cloud: return Cloud.supports(kind) ? "" : nil
+        }
+    }
+
     /// What to run in a terminal instead of the agent (creating a cloud session, bringing one here).
     @ObservationIgnored private var commands: [String: TerminalCommand] = [:]
 
