@@ -276,7 +276,6 @@
 "Cerrar proyecto" = "Close Project";
 "Mostrar en Finder" = "Show in Finder";
 "Añade la carpeta de un proyecto" = "Add a project folder";
-"Cada proyecto se abre en su pestaña, con sus sesiones de Claude Code a la izquierda." = "Each project opens in its own tab, with its Claude Code sessions on the left.";
 "Añadir proyecto…" = "Add Project…";
 "Sesiones" = "Sessions";
 "Sesión siguiente / anterior" = "Next / previous session";
@@ -373,3 +372,9 @@
 "Quitar de la lista…" = "Remove from the List…";
 "No se ha creado en la nube. El motivo está abajo." = "It wasn't created in the cloud. The reason is below.";
 "Reintentar" = "Try Again";
+"Cada proyecto enseña a la izquierda sus sesiones de Claude Code." = "Each project shows its Claude Code sessions on the left.";
+"Proyecto siguiente / anterior (⌘1…⌘9: ir a uno)" = "Next / previous project (⌘1…⌘9: go to one)";
+"Arrastra para cambiar la altura; doble clic: la justa para tus proyectos" = "Drag to change the height; double-click: just what your projects need";
+"Sesiones que te esperan" = "Sessions waiting for you";
+"En el panel izquierdo" = "In the left panel";
+"En la barra superior" = "In the top bar";

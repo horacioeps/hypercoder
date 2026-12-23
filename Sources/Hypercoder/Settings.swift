@@ -50,6 +50,10 @@ struct SettingsView: View {
                     Text("Chat (como Cursor)").tag(true)
                     Text("Terminal").tag(false)
                 }
+                Picker("Proyectos", selection: $s.projectsInBar) {
+                    Text("En el panel izquierdo").tag(false)
+                    Text("En la barra superior").tag(true)
+                }
                 Toggle("Mostrar la memoria (proyecto y sesiones)", isOn: $s.showMemory)
                 Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }

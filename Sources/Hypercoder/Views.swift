@@ -35,26 +35,28 @@ struct TabBar: View {
 
     var body: some View {
         HStack(spacing: sp(0)) {
-            TabsLayout(spacing: 3) {
-                ForEach(store.projects) { p in
-                    ProjectTab(project: p).layoutValue(key: KeepsWidth.self, value: p.path == store.currentPath)
+            if store.showsTabs {
+                TabsLayout(spacing: 3) {
+                    ForEach(store.projects) { p in
+                        ProjectTab(project: p).layoutValue(key: KeepsWidth.self, value: p.path == store.currentPath)
+                    }
                 }
+                .padding(.horizontal, sp(4))
+                .layoutPriority(1)
+                HStack(spacing: sp(2)) {
+                    Button { store.addProjectViaPanel() } label: {
+                        Image(systemName: "plus").font(.system(size: fs(11), weight: .medium)).frame(width: 22, height: 20)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Añadir proyecto (⌘O)")
+                    Hint("⌘O").padding(.trailing, sp(6))
+                    if (2...4).contains(store.projects.count) { // with more, the room is for their names
+                        Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
+                    }
+                }
+                .fixedSize()
             }
-            .padding(.horizontal, sp(4))
-            .layoutPriority(1)
-            HStack(spacing: sp(2)) {
-                Button { store.addProjectViaPanel() } label: {
-                    Image(systemName: "plus").font(.system(size: fs(11), weight: .medium)).frame(width: 22, height: 20)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Añadir proyecto (⌘O)")
-                Hint("⌘O").padding(.trailing, sp(6))
-                if (2...4).contains(store.projects.count) { // with more, the room is for their names
-                    Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
-                }
-            }
-            .fixedSize()
             Spacer(minLength: 24)
             HStack(spacing: 0) { controls }.fixedSize()
         }
@@ -251,9 +253,8 @@ struct ProjectTab: View {
 
     var body: some View {
         let selected = store.currentPath == project.path
-        let open = store.terminals.values.filter { $0.project == project.path && $0.running }
-        let waiting = open.contains { store.attention.contains($0.sessionId) }
-        let working = open.contains { store.state(of: $0.sessionId) == .working }
+        let activity = store.activity(of: project.path)
+        let waiting = activity.waiting > 0, working = activity.working
         HStack(spacing: sp(5)) {
             if waiting || working {
                 Circle().fill(waiting ? Color.orange : Color.green).frame(width: 6, height: 6)
@@ -290,10 +291,124 @@ struct ProjectTab: View {
         .onTapGesture { store.select(project: project.path) }
         .onHover { hover = $0 }
         .help(project.path)
-        .contextMenu {
-            Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: project.path)]) }
-            Button("Cerrar proyecto") { store.close(project: project) }
+        .contextMenu { ProjectActions(project: project) }
+    }
+}
+
+/// Context menu of a project, in its tab and in the list.
+struct ProjectActions: View {
+    @Environment(AppStore.self) private var store
+    let project: Project
+    var body: some View {
+        Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: project.path)]) }
+        Button("Cerrar proyecto") { store.close(project: project) }
+    }
+}
+
+/// A shortcut that gives up its place when the panel is narrow, instead of the title next to it.
+struct IfItFits<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content.fixedSize()
+            Color.clear.frame(width: 0, height: 0)
         }
+    }
+}
+
+/// Open projects, one under another, over the sessions of the selected one.
+struct ProjectList: View {
+    @Environment(AppStore.self) private var store
+    let panelHeight: CGFloat
+
+    /// Height of the rows: what they need up to 40 % of the panel, or what you left by dragging (between one row and 70 %).
+    static func height(rows: Int, row: CGFloat, dragged: CGFloat, panel: CGFloat) -> CGFloat {
+        dragged > 0 ? max(row, min(dragged, panel * 0.7)) : max(row, min(CGFloat(rows) * row, panel * 0.4))
+    }
+
+    var body: some View {
+        let row = fs(14) + sp(14)
+        let height = Self.height(rows: store.projects.count, row: row, dragged: store.projectsHeight, panel: panelHeight)
+        VStack(spacing: 0) {
+            HStack(spacing: sp(6)) {
+                Text("Proyectos").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
+                IfItFits { Hint("⌘W ⇧⌘W") }.help("Proyecto siguiente / anterior (⌘1…⌘9: ir a uno)")
+                Spacer(minLength: 0)
+                Button { store.addProjectViaPanel() } label: {
+                    Label("Añadir", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless).fixedSize()
+                .help("Añadir proyecto (⌘O)")
+                IfItFits { Hint("⌘O") }
+            }
+            .frame(height: PanelRows.title)
+            .padding(.horizontal, sp(12)).padding(.top, PanelRows.top).padding(.bottom, sp(4))
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(store.projects) { ProjectRow(project: $0).frame(height: row).id($0.path) }
+                    }
+                    .padding(.horizontal, sp(8))
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .onAppear { reader.scrollTo(store.currentPath) }
+            }
+            .frame(height: height)
+            PanelDivider(horizontal: true) { store.projectsHeight = Self.height(rows: 1, row: row, dragged: max(1, height + $0), panel: panelHeight) }
+                .padding(.top, sp(6))
+                .onTapGesture(count: 2) { store.projectsHeight = 0 }
+                .help("Arrastra para cambiar la altura; doble clic: la justa para tus proyectos")
+        }
+    }
+}
+
+struct ProjectRow: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    let project: Project
+    @State private var hover = false
+
+    var body: some View {
+        let selected = store.currentPath == project.path
+        let activity = store.activity(of: project.path)
+        HStack(spacing: sp(7)) {
+            Circle().fill(activity.waiting > 0 ? Color.orange : activity.working ? Color.green : Color.secondary.opacity(0.5))
+                .frame(width: 8, height: 8)
+                .overlay { if selected { Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1) } } // may match the project's color
+            Text(project.name).font(.system(size: fs(selected ? 14 : 13), weight: selected ? .bold : .regular))
+                .lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 0)
+            if hover {
+                Button { store.close(project: project) } label: {
+                    Image(systemName: "xmark").font(.system(size: fs(9), weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Cerrar proyecto")
+            } else {
+                if activity.waiting > 0 {
+                    Text(verbatim: "\(activity.waiting)").font(.system(size: fs(11), weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.orange).fixedSize().help("Sesiones que te esperan")
+                }
+                if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
+                    Text(formatMemory(bytes)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
+                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                }
+            }
+        }
+        .padding(.horizontal, sp(6))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: rad(6)).fill(fill(selected)))
+        .contentShape(Rectangle())
+        .onTapGesture { store.select(project: project.path) }
+        .onHover { hover = $0 }
+        .help(project.path)
+        .contextMenu { ProjectActions(project: project) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private func fill(_ selected: Bool) -> Color {
+        if selected { return store.tintTabs ? store.tint(for: project).opacity(scheme == .dark ? 0.55 : 0.40) : Color.primary.opacity(0.10) }
+        return hover ? Color.primary.opacity(0.06) : .clear
     }
 }
 
@@ -317,7 +432,7 @@ struct EmptyProjects: View {
     var body: some View {
         VStack(spacing: sp(12)) {
             Text("Añade la carpeta de un proyecto").font(.system(size: fs(15)))
-            Text("Cada proyecto se abre en su pestaña, con sus sesiones de Claude Code a la izquierda.")
+            Text("Cada proyecto enseña a la izquierda sus sesiones de Claude Code.")
                 .foregroundStyle(.secondary)
             Button("Añadir proyecto…") { store.addProjectViaPanel() }
                 .keyboardShortcut(.defaultAction)
@@ -336,7 +451,10 @@ struct ProjectView: View {
             let (lw, rw) = widths(total: g.size.width)
             HStack(spacing: 0) {
                 if store.showLeftPanel {
-                    SessionList(project: project)
+                    VStack(spacing: 0) {
+                        if !store.projectsInBar { ProjectList(panelHeight: g.size.height) }
+                        SessionList(project: project)
+                    }
                         .frame(width: lw)
                         .transition(.move(edge: .leading).combined(with: .opacity))
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
@@ -369,28 +487,30 @@ struct ProjectView: View {
     }
 }
 
-/// Edge between panels: drag it to change the width.
+/// Edge between panels: drag it to change the width (or the height, if it's horizontal).
 struct PanelDivider: View {
+    var horizontal = false
     let onDrag: (CGFloat) -> Void
     @State private var last: CGFloat = 0
     @State private var hover = false
     var body: some View {
         Rectangle()
             .fill(Color(nsColor: .separatorColor).opacity(hover ? 1 : 0.7))
-            .frame(width: 1)
+            .frame(width: horizontal ? nil : 1, height: horizontal ? 1 : nil)
             .overlay(
                 Color.clear
-                    .frame(width: 9)
+                    .frame(width: horizontal ? nil : 9, height: horizontal ? 9 : nil)
                     .contentShape(Rectangle())
                     .onHover { h in
                         hover = h
-                        if h { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+                        if h { (horizontal ? NSCursor.resizeUpDown : .resizeLeftRight).push() } else { NSCursor.pop() }
                     }
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .global)
                             .onChanged { v in
-                                onDrag(v.translation.width - last)
-                                last = v.translation.width
+                                let now = horizontal ? v.translation.height : v.translation.width
+                                onDrag(now - last)
+                                last = now
                             }
                             .onEnded { _ in last = 0 }
                     )
@@ -402,6 +522,12 @@ struct PanelDivider: View {
 struct SessionList: View {
     @Environment(AppStore.self) private var store
     let project: Project
+
+    /// On top, level with the right panel's first group; at the bottom when the projects are above.
+    private var fontButtons: some View {
+        HStack { Spacer(); PanelFontButtons() }
+            .frame(height: PanelRows.group).padding(.horizontal, sp(12))
+    }
 
     var body: some View {
         let _ = store.tick
@@ -418,8 +544,8 @@ struct SessionList: View {
                 }
             })
         VStack(spacing: sp(0)) {
-            // Project name on top, so you always know which project these sessions belong to.
-            HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
+            // Project name on top, so you always know which project these sessions belong to; the list already marks it.
+            if store.projectsInBar { HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
                 Text(project.name)
                     .font(.system(size: fs(14), weight: .bold))
                     .lineLimit(1).truncationMode(.middle)
@@ -434,10 +560,11 @@ struct SessionList: View {
             }
                 .frame(height: PanelRows.title)
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
+            }
             HStack {
-                Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
-                Hint("⌃⇥ ⌃⇧⇥").help("Sesión siguiente / anterior")
-                Spacer()
+                Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
+                IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Sesión siguiente / anterior")
+                Spacer(minLength: 0)
                 Menu {
                     NewSessionItems()
                 } label: {
@@ -446,17 +573,12 @@ struct SessionList: View {
                     store.newSession()
                 }
                 .menuStyle(.button).buttonStyle(.borderless).fixedSize()
-                Hint("⌘N")
+                IfItFits { Hint("⌘N") }
                 .help("Nueva sesión en \(project.name) (⌘N). En la flecha: Claude, Cursor o Codex")
             }
             .frame(height: PanelRows.header)
-            .padding(.horizontal, sp(12)).padding(.top, PanelRows.boxInset)
-            HStack {
-                Spacer()
-                PanelFontButtons()
-            }
-            .frame(height: PanelRows.group)
-            .padding(.horizontal, sp(12)).padding(.bottom, 4)
+            .padding(.horizontal, sp(12)).padding(.top, store.projectsInBar ? PanelRows.boxInset : sp(8))
+            if store.projectsInBar { fontButtons.padding(.bottom, 4) }
             List(selection: sel) {
                 // Like Cursor: a single list by last activity, with the archived ones collapsed at the end.
                 ForEach(rows.active) { r in clickable(r) }
@@ -494,6 +616,7 @@ struct SessionList: View {
                     store.open(r, project: project.path)
                 }
             }
+            if !store.projectsInBar { fontButtons.padding(.vertical, 4) }
         }
         .background(PanelBackground())
     }

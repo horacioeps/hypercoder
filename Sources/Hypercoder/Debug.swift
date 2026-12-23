@@ -62,7 +62,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · new-remote <agent> · stop <id> · reopen <id> · place <place> · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · place <place> · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -78,6 +78,9 @@ enum DebugSnapshot {
                         case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
                         case "new": if w.count > 1, let k = AgentKind(rawValue: w[1]) { s.newSession(k) }
                         case "new-remote": if w.count > 1, let k = AgentKind(rawValue: w[1]), let h = s.validRemoteHost { s.newSession(k, on: h) }
+                        case "left": s.showLeftPanel.toggle()
+                        case "in-bar": s.projectsInBar.toggle()
+                        case "projects-height": if w.count > 1 { s.projectsHeight = Double(w[1]) ?? 0 }
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }

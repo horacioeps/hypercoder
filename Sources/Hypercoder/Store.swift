@@ -168,6 +168,19 @@ final class AppStore {
     var rightWidth = 290.0 { didSet { defaults.set(rightWidth, forKey: "rightWidth") } }
 
     /// Left (sessions) and right (info) panels, which can be hidden.
+    /// Projects as tabs in the top bar instead of a list over the sessions.
+    var projectsInBar = false { didSet { defaults.set(projectsInBar, forKey: "projectsInBar") } }
+    /// Height given to the project list by dragging its edge; 0 = what it needs.
+    var projectsHeight: Double = 0 { didSet { defaults.set(projectsHeight, forKey: "projectsHeight") } }
+    /// With the left panel hidden the tabs come back, so the projects never go out of sight.
+    var showsTabs: Bool { projectsInBar || !showLeftPanel || projects.isEmpty }
+
+    /// Sessions of a project that wait for you, and whether any is working.
+    func activity(of project: String) -> (waiting: Int, working: Bool) {
+        let open = terminals.values.filter { $0.project == project && $0.running }
+        return (open.filter { attention.contains($0.sessionId) }.count, open.contains { state(of: $0.sessionId) == .working })
+    }
+
     var showLeftPanel = true { didSet { defaults.set(showLeftPanel, forKey: "showLeftPanel") } }
     var showRightPanel = false { didSet { defaults.set(showRightPanel, forKey: "showRightPanel") } }
     var terminalFontSize = 13.0 { didSet { defaults.set(terminalFontSize, forKey: "terminalFontSize"); applyTerminalLook() } }
@@ -202,6 +215,8 @@ final class AppStore {
         sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
+        projectsInBar = defaults.bool(forKey: "projectsInBar")
+        projectsHeight = defaults.double(forKey: "projectsHeight")
         showLeftPanel = defaults.object(forKey: "showLeftPanel") as? Bool ?? true
         showHints = defaults.object(forKey: "showHints") as? Bool ?? true
         claudeTheme = defaults.string(forKey: "claudeTheme") ?? "auto"

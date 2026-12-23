@@ -281,3 +281,13 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(AgentProgram.cursorActive(active, among: [1, 43]) == "s2" && AgentProgram.cursorActive(active, among: [7]) == nil)
     }
 }
+
+@Suite struct ProjectListTests {
+    @Test @MainActor func heightFitsTheProjectsUnlessDragged() {
+        #expect(ProjectList.height(rows: 6, row: 30, dragged: 0, panel: 1000) == 180)
+        #expect(ProjectList.height(rows: 30, row: 30, dragged: 0, panel: 1000) == 400)
+        #expect(ProjectList.height(rows: 6, row: 30, dragged: 300, panel: 1000) == 300)
+        #expect(ProjectList.height(rows: 6, row: 30, dragged: 5, panel: 1000) == 30)
+        #expect(ProjectList.height(rows: 6, row: 30, dragged: 900, panel: 1000) == 700)
+    }
+}
