@@ -102,10 +102,8 @@ struct StyleMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "paintbrush").font(.system(size: fs(11)))
-                Text(store.styleLabel).font(.system(size: fs(10.5)))
-            }
+            // Only the icon: the room is for the projects.
+            Image(systemName: "paintbrush").font(.system(size: fs(11))).accessibilityLabel(store.styleLabel)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()

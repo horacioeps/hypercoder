@@ -114,17 +114,18 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
 }
 
 /// Text with bold, italics, links and `code` (with a background, as in Cursor).
-@MainActor func inlineMarkdown(_ text: String) -> AttributedString {
+@MainActor func inlineMarkdown(_ text: String, folder: String) -> AttributedString {
     let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-    guard var s = try? AttributedString(markdown: text, options: opts) else { return AttributedString(text) }
+    guard var s = try? AttributedString(markdown: text, options: opts) else { return addingLinks(AttributedString(text), folder: folder) }
     for run in s.runs where run.inlinePresentationIntent?.contains(.code) == true {
         s[run.range].backgroundColor = Color.primary.opacity(0.07)
         s[run.range].font = .system(size: fc(13) * 0.88, design: .monospaced)
     }
-    return s
+    return addingLinks(s, folder: folder)
 }
 
 struct MarkdownView: View {
+    @Environment(\.linkFolder) private var folder
     @Environment(AppStore.self) private var store
     let blocks: [MDBlock]
 
@@ -163,22 +164,22 @@ struct MarkdownView: View {
     private func block(_ b: MDBlock) -> some View {
         switch b {
         case .heading(let level, let text):
-            Text(inlineMarkdown(text))
+            Text(inlineMarkdown(text, folder: folder))
                 .font(.system(size: em * (level == 1 ? 1.45 : level == 2 ? 1.25 : 1.1), weight: .semibold, design: design))
                 .lineSpacing(em * 0.15)
                 .fixedSize(horizontal: false, vertical: true)
         case .paragraph(let text):
-            Text(inlineMarkdown(text)).lineSpacing(lineGap)
+            Text(inlineMarkdown(text, folder: folder)).lineSpacing(lineGap)
                 .fixedSize(horizontal: false, vertical: true)
         case .item(let indent, let marker, let text):
             HStack(alignment: .firstTextBaseline, spacing: em * 0.55) {
                 Text(marker).monospacedDigit().foregroundStyle(.secondary).frame(minWidth: em * 1.1, alignment: .trailing)
-                Text(inlineMarkdown(text)).lineSpacing(lineGap)
+                Text(inlineMarkdown(text, folder: folder)).lineSpacing(lineGap)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, CGFloat(indent) * em * 1.6)
         case .code(let code):
-            Text(code).font(.system(size: em * 0.86, design: .monospaced)).lineSpacing(em * 0.25)
+            Text(addingLinks(AttributedString(code), folder: folder)).font(.system(size: em * 0.86, design: .monospaced)).lineSpacing(em * 0.25)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, em).padding(.vertical, em * 0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,7 +188,7 @@ struct MarkdownView: View {
         case .table(let header, let rows):
             TableBlock(header: header, rows: rows)
         case .quote(let text):
-            Text(inlineMarkdown(text)).foregroundStyle(Color.primary.opacity(0.72)).lineSpacing(lineGap)
+            Text(inlineMarkdown(text, folder: folder)).foregroundStyle(Color.primary.opacity(0.72)).lineSpacing(lineGap)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, em * 1.1).padding(.vertical, em * 0.15)
                 .overlay(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.18)).frame(width: 3) }
@@ -227,6 +228,7 @@ struct ColumnsLayout: Layout {
 }
 
 struct TableBlock: View {
+    @Environment(\.linkFolder) private var folder
     let header: [String]
     let rows: [[String]]
 
@@ -253,7 +255,7 @@ struct TableBlock: View {
     }
 
     private func cell(_ text: String, bold: Bool) -> some View {
-        Text(inlineMarkdown(text))
+        Text(inlineMarkdown(text, folder: folder))
             .font(.system(size: fc(12.5), weight: bold ? .semibold : .regular))
             .lineSpacing(3)
             .padding(.horizontal, sp(12)).padding(.vertical, sp(8))
@@ -268,6 +270,7 @@ let readingSurface = Color(nsColor: NSColor(name: nil) { a in
 
 /// A preview message, styled like the Claude Code panel in Cursor.
 struct PreviewItemView: View {
+    @Environment(\.linkFolder) private var folder
     @Environment(AppStore.self) private var store
     let item: PreviewMessage
     /// If set, your messages get "Fork from here" in their context menu.
@@ -283,7 +286,7 @@ struct PreviewItemView: View {
             HStack {
                 Spacer(minLength: 80)
                 VStack(alignment: .trailing, spacing: sp(4)) {
-                    Text(inlineMarkdown(long && !expanded ? String(item.text.prefix(600)) + "…" : item.text))
+                    Text(inlineMarkdown(long && !expanded ? String(item.text.prefix(600)) + "…" : item.text, folder: folder))
                         .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
                         .textSelection(.enabled)
                     if long {

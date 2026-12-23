@@ -8,6 +8,7 @@ struct RootView: View {
         VStack(spacing: sp(0)) {
             TabBar()
             Divider()
+            RestartBar()
             if let p = store.currentProject {
                 ProjectView(project: p).id(p.path)
             } else {
@@ -34,71 +35,132 @@ struct TabBar: View {
 
     var body: some View {
         HStack(spacing: sp(0)) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: sp(2)) {
-                    ForEach(store.projects) { p in ProjectTab(project: p) }
-                    Button { store.addProjectViaPanel() } label: {
-                        Image(systemName: "plus").font(.system(size: fs(11), weight: .medium)).frame(width: 22, height: 20)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Añadir proyecto (⌘O)")
-                    Hint("⌘O").padding(.trailing, sp(6))
-                    if store.projects.count > 1 {
-                        Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
-                    }
+            TabsLayout(spacing: 3) {
+                ForEach(store.projects) { p in
+                    ProjectTab(project: p).layoutValue(key: KeepsWidth.self, value: p.path == store.currentPath)
                 }
-                .padding(.horizontal, sp(4))
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 40)
-            RestartPill().padding(.trailing, sp(12))
-            if store.showMemory, store.memory.app > 0 {
-                HStack(spacing: sp(4)) {
-                    Image(systemName: "memorychip").font(.system(size: fs(10)))
-                    Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
+            .padding(.horizontal, sp(4))
+            .layoutPriority(1)
+            HStack(spacing: sp(2)) {
+                Button { store.addProjectViaPanel() } label: {
+                    Image(systemName: "plus").font(.system(size: fs(11), weight: .medium)).frame(width: 22, height: 20)
                 }
+                .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de Claude de los proyectos abiertos")
-                .padding(.trailing, sp(12))
-            }
-            StyleMenu().padding(.trailing, 12)
-            Button { store.showHints.toggle() } label: {
-                HStack(spacing: sp(3)) {
-                    Image(systemName: "keyboard").font(.system(size: fs(11)))
-                    Text("⌃⌘K").font(.system(size: fs(10), weight: .medium, design: .rounded))
+                .help("Añadir proyecto (⌘O)")
+                Hint("⌘O").padding(.trailing, sp(6))
+                if (2...4).contains(store.projects.count) { // with more, the room is for their names
+                    Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
                 }
-                .foregroundStyle(store.showHints ? Color.primary : Color.secondary)
             }
-            .buttonStyle(.plain)
-            .help(store.showHints ? "Ocultar los atajos junto a los botones (⌃⌘K)" : "Mostrar los atajos junto a los botones (⌃⌘K)")
-            .padding(.trailing, sp(12))
-            ZoomButtons().padding(.trailing, sp(4))
-            Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Texto del chat y la terminal")
-            PanelButtons().padding(.trailing, sp(10))
+            .fixedSize()
+            Spacer(minLength: 24)
+            HStack(spacing: 0) { controls }.fixedSize()
         }
         .padding(.leading, 76)
         .frame(height: 30)
         .background(WindowDragArea())
         .background(.bar)
     }
+
+    @ViewBuilder private var controls: some View {
+        if store.showMemory, store.memory.app > 0 {
+            HStack(spacing: sp(4)) {
+                Image(systemName: "memorychip").font(.system(size: fs(10)))
+                Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
+            }
+            .foregroundStyle(.secondary)
+            .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de Claude de los proyectos abiertos")
+            .padding(.trailing, sp(12))
+        }
+        StyleMenu().padding(.trailing, 12)
+        Button { store.showHints.toggle() } label: {
+            HStack(spacing: sp(3)) {
+                Image(systemName: "keyboard").font(.system(size: fs(11)))
+                Text("⌃⌘K").font(.system(size: fs(10), weight: .medium, design: .rounded))
+            }
+            .foregroundStyle(store.showHints ? Color.primary : Color.secondary)
+        }
+        .buttonStyle(.plain)
+        .help(store.showHints ? "Ocultar los atajos junto a los botones (⌃⌘K)" : "Mostrar los atajos junto a los botones (⌃⌘K)")
+        .padding(.trailing, sp(12))
+        ZoomButtons().padding(.trailing, sp(4))
+        Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Texto del chat y la terminal")
+        PanelButtons().padding(.trailing, sp(10))
+    }
 }
 
-/// "New version" notice in the tab bar: restarts now, or waits for the sessions that are busy.
-struct RestartPill: View {
+/// Marks the tab that shows its whole name even when the others have to shrink.
+private struct KeepsWidth: LayoutValueKey { static let defaultValue = false }
+
+/// Every project in sight: when they don't fit, the longest names are shortened first, all to the same width.
+struct TabsLayout: Layout {
+    var spacing: CGFloat = 3
+    static let narrowest: CGFloat = 34
+
+    /// Widths that add up to `total`, shortening only the ones above a common limit.
+    static func widths(ideal: [CGFloat], keep: Int?, total: CGFloat) -> [CGFloat] {
+        guard ideal.reduce(0, +) > total else { return ideal }
+        let kept = keep.map { ideal[$0] } ?? 0
+        var rest = max(0, total - kept)
+        var limit: CGFloat = 0
+        let others = ideal.indices.filter { $0 != keep }.sorted { ideal[$0] < ideal[$1] }
+        for (n, i) in others.enumerated() {
+            limit = rest / CGFloat(others.count - n)
+            if ideal[i] > limit { break }
+            rest -= ideal[i]
+        }
+        limit = max(limit, narrowest)
+        return ideal.indices.map { $0 == keep ? ideal[$0] : min(ideal[$0], limit) }
+    }
+
+    private func widths(_ subviews: Subviews, _ width: CGFloat?) -> [CGFloat] {
+        let gaps = spacing * CGFloat(max(0, subviews.count - 1))
+        return Self.widths(ideal: subviews.map { $0.sizeThatFits(.unspecified).width }, keep: subviews.firstIndex { $0[KeepsWidth.self] },
+                           total: (width ?? .infinity) - gaps)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = widths(subviews, proposal.width)
+        return CGSize(width: w.reduce(0, +) + spacing * CGFloat(max(0, w.count - 1)),
+                      height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        // Half a point of slack: the width comes back rounded.
+        for (v, w) in zip(subviews, widths(subviews, bounds.width + 0.5)) {
+            v.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: w, height: nil))
+            x += w + spacing
+        }
+    }
+}
+
+/// "New version" notice, across the window under the projects: restarts now, or waits for the sessions that are busy.
+struct RestartBar: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         if store.updateAvailable || store.restartPending {
-            Button { store.requestRestart() } label: {
-                Label(store.restartPending ? "Se reiniciará al acabar · Cancelar" : "Versión nueva · Reiniciar",
-                      systemImage: store.restartPending ? "hourglass" : "arrow.clockwise")
-                    .font(.system(size: fs(11), weight: .medium)).lineLimit(1).fixedSize()
-                    .padding(.horizontal, sp(8)).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
-                    .contentShape(Capsule())
+            HStack(spacing: sp(12)) {
+                Image(systemName: store.restartPending ? "hourglass" : "arrow.down.circle.fill").font(.system(size: fs(13)))
+                    .foregroundStyle(Color.accentColor)
+                Text(store.restartPending ? "Hypercoder se reiniciará cuando acaben tus sesiones" : "Hay una versión nueva de Hypercoder")
+                    .font(.system(size: fs(12), weight: .medium)).lineLimit(1)
+                Button { store.requestRestart() } label: {
+                    Text(store.restartPending ? "Cancelar" : "Reiniciar").font(.system(size: fs(12), weight: .semibold))
+                        .foregroundStyle(store.restartPending ? Color.primary : Color.white)
+                        .padding(.horizontal, sp(12)).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: rad(5)).fill(store.restartPending ? Color.primary.opacity(0.10) : Color.accentColor))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(store.restartPending ? "Espera a que ninguna sesión pierda nada; clic para cancelar" : "Reinicia Hypercoder y vuelve a abrir tus sesiones")
             }
-            .buttonStyle(.plain)
-            .help(store.restartPending ? "Espera a que ninguna sesión pierda nada; clic para cancelar" : "Reinicia Hypercoder y vuelve a abrir tus sesiones")
+            .padding(.vertical, sp(6)).padding(.horizontal, sp(12))
+            .frame(maxWidth: .infinity)
+            .background(Color.accentColor.opacity(0.14))
+            Divider()
         }
     }
 }
@@ -120,24 +182,25 @@ struct ProjectTab: View {
             }
             Text(project.name)
                 .font(.system(size: fs(selected ? 14 : 12), weight: selected ? .bold : .regular))
-                .lineLimit(1)
-            if store.showMemory, let bytes = store.memory.perProject[project.path] {
-                Text("|").font(.system(size: fs(11))).foregroundStyle(.tertiary)
-                Text(formatMemory(bytes))
-                    .font(.system(size: fs(11)).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones de Claude abiertas en este proyecto (aquí, en Cursor o en la terminal)")
-            }
-            Button { store.close(project: project) } label: {
-                Image(systemName: "xmark").font(.system(size: fs(8), weight: .bold))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .opacity(hover ? 1 : 0)
-            .help("Cerrar proyecto")
+                .lineLimit(1).truncationMode(.tail)
         }
-        .padding(.leading, sp(10)).padding(.trailing, sp(6))
-        .frame(height: 22)
+        .padding(.horizontal, sp(8))
+        .frame(maxWidth: .infinity).frame(height: 22)
+        .overlay(alignment: .trailing) {
+            // Over the name, only while the mouse is there, so it takes no room.
+            if hover {
+                Button { store.close(project: project) } label: {
+                    Image(systemName: "xmark").font(.system(size: fs(8), weight: .bold))
+                        .frame(width: 18, height: 18)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .windowBackgroundColor)))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Cerrar proyecto")
+                .padding(.trailing, 2)
+            }
+        }
         .background(RoundedRectangle(cornerRadius: rad(5)).fill(tabFill(selected: selected, dark: scheme == .dark)))
         .overlay {
             // Hairline so the whitest (or blackest) tabs still read as tabs against the bar.
@@ -278,25 +341,35 @@ struct SessionList: View {
             })
         VStack(spacing: sp(0)) {
             // Project name on top, so you always know which project these sessions belong to.
-            Text(project.name)
-                .font(.system(size: fs(14), weight: .bold))
-                .lineLimit(1).truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
+                Text(project.name)
+                    .font(.system(size: fs(14), weight: .bold))
+                    .lineLimit(1).truncationMode(.middle)
+                    .help(project.path)
+                Spacer(minLength: 0)
+                if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
+                    Text(formatMemory(bytes))
+                        .font(.system(size: fs(12)).monospacedDigit())
+                        .foregroundStyle(.secondary).fixedSize()
+                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones de Claude abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                }
+            }
                 .frame(height: PanelRows.title)
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
-                .help(project.path)
             HStack {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
                 Hint("⌃⇥ ⌃⇧⇥").help("Sesión siguiente / anterior")
                 Spacer()
-                Button { store.newSession() } label: {
-                    HStack(spacing: sp(4)) {
-                        Label("Nueva", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).fixedSize()
-                        Hint("⌘N")
-                    }
+                Menu {
+                    NewSessionItems()
+                } label: {
+                    Label("Nueva", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1)
+                } primaryAction: {
+                    store.newSession()
                 }
-                .buttonStyle(.borderless)
-                .help("Nueva sesión en \(project.name) (⌘N)")
+                .menuStyle(.button).buttonStyle(.borderless).fixedSize()
+                Hint("⌘N")
+                .help("Nueva sesión en \(project.name) (⌘N). En la flecha: Claude, Cursor o Codex")
             }
             .frame(height: PanelRows.header)
             .padding(.horizontal, sp(12)).padding(.top, PanelRows.boxInset)
@@ -349,6 +422,15 @@ struct SessionList: View {
             .contentShape(Rectangle())
             .simultaneousGesture(TapGesture().onEnded { store.clicked(r.id, in: project.path) })
             .tag(r.id)
+    }
+}
+
+/// Which agent a new session starts with.
+struct NewSessionItems: View {
+    var body: some View {
+        Button(AgentKind.claude.label) { AppStore.shared.newSession() }
+        Button(AgentKind.cursor.label) { AppStore.shared.newSession(.cursor) }
+        Button(AgentKind.codex.label) { AppStore.shared.newSession(.codex) }
     }
 }
 
@@ -416,6 +498,7 @@ struct SessionRowView: View {
                     .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
                     .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.primary.opacity(0.1)))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1).fixedSize()
             }
             Spacer(minLength: 6)
             Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
@@ -494,7 +577,7 @@ struct SessionDetail: View {
                         .padding(.horizontal, sp(12)).padding(.vertical, sp(6))
                         .background(Color.orange.opacity(0.15))
                     }
-                    if t.running && store.chatMode {
+                    if t.running && store.chatMode && !t.unidentified {
                         ChatPane(session: t, project: project)
                     } else {
                         TerminalHost(view: t.view)
@@ -569,6 +652,7 @@ struct SessionPreview: View {
                 .background(readingSurface)
             }
         }
+        .opensLinks(from: row.cwd)
     }
 
     private var details: String {

@@ -90,6 +90,7 @@ struct ChatPane: View {
         .padding(TerminalHost.Frame.outer)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { focused = true }
+        .opensLinks(from: session.cwd)
     }
 
     private func composer(id: String, working: Bool) -> some View {

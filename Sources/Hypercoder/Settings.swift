@@ -50,7 +50,7 @@ struct SettingsView: View {
                     Text("Chat (como Cursor)").tag(true)
                     Text("Terminal").tag(false)
                 }
-                Toggle("Mostrar la memoria (pestañas y sesiones)", isOn: $s.showMemory)
+                Toggle("Mostrar la memoria (proyecto y sesiones)", isOn: $s.showMemory)
                 Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }
             Section("Estilo") {
@@ -93,10 +93,10 @@ struct SettingsView: View {
                         Text(String(format: "%.2f", store.terminalLineSpacing)).monospacedDigit().frame(width: 44)
                     }
                 }
-                LabeledContent("Ancho máximo de lectura") {
+                LabeledContent("Ancho máximo de la terminal") {
                     HStack {
                         Slider(value: $s.terminalMaxWidth, in: 0...1600, step: 50)
-                        Text(store.terminalMaxWidth == 0 ? tr("sin límite") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
+                        Text(store.terminalMaxWidth == 0 ? tr("todo") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
                     }
                 }
                 TextField("Ruta de claude (vacío = la de tu terminal)", text: $s.claudePathOverride)

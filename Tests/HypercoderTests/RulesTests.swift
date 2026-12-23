@@ -174,3 +174,12 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(FinishedTurn.labels(rows: ["  copia.", "────", "❯ "], turns: turns).isEmpty)
     }
 }
+
+@Suite struct TabsTests {
+    @Test func theLongestNamesShrinkFirstAndTheSelectedOneDoesNot() {
+        #expect(TabsLayout.widths(ideal: [50, 200, 100], keep: 1, total: 400) == [50, 200, 100])
+        #expect(TabsLayout.widths(ideal: [50, 200, 100], keep: nil, total: 250) == [50, 100, 100])
+        #expect(TabsLayout.widths(ideal: [50, 200, 180], keep: 1, total: 340) == [50, 200, 90])
+        #expect(TabsLayout.widths(ideal: [200, 200, 200], keep: 0, total: 210) == [200, 34, 34])
+    }
+}

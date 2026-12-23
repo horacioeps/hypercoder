@@ -15,14 +15,29 @@ enum DebugSnapshot {
         let hit = w.contentView?.superview?.hitTest(p)
         FileHandle.standardError.write(Data("click on \(hit.map { String(describing: type(of: $0)) } ?? "nothing") key=\(w.isKeyWindow)\n".utf8))
         // A window in the background swallows clicks, so this one goes straight to the view under the point.
+        // Text follows the mouse inside mouseDown until the button goes up: that event must be waiting already.
+        let waits = hit is NSTextField || hit is NSTextView
+        if waits { NSApp.postEvent(up, atStart: false) }
         hit?.mouseDown(with: down)
-        hit?.mouseUp(with: up)
+        if !waits { hit?.mouseUp(with: up) }
+    }
+
+    /// Moves the mouse, only for this app, over a terminal.
+    @MainActor private static func hover(_ x: Double, _ y: Double) {
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
+        let p = NSPoint(x: x, y: w.frame.height - y)
+        guard let e = NSEvent.mouseEvent(with: .mouseMoved, location: p, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber,
+                                         context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+        (w.contentView?.superview?.hitTest(p) as? HCTerminalView)?.linkHover?.mouseMoved(with: e)
     }
 
     static func startIfRequested() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return }
         let path = args[i + 1]
+        MainActor.assumeIsolated {
+            LinkTarget.intercept = { FileHandle.standardError.write(Data("open \($0)\n".utf8)); try? "\($0)".write(toFile: path + ".opened.txt", atomically: true, encoding: .utf8) }
+        }
         if args.contains("--atajos") {
             MainActor.assumeIsolated {
                 let r = ImageRenderer(content: ShortcutsContent().frame(width: 760).background(Color(white: 0.16)).environment(\.colorScheme, .dark))
@@ -47,7 +62,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -61,6 +76,8 @@ enum DebugSnapshot {
                         case "select": if w.count > 1, let p = s.currentPath { s.select(session: w[1], in: p) }
                         case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
                         case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
+                        case "new": if w.count > 1, let k = AgentKind(rawValue: w[1]) { s.newSession(k) }
+                        case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
                         case "restart": s.requestRestart()
                         case "restart-when-done": s.restartPending = true
                         default: break

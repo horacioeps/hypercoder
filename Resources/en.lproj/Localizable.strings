@@ -138,7 +138,7 @@
 "Tamaño del texto" = "Text size";
 "Al abrir una sesión, ver" = "When opening a session, show";
 "Chat (como Cursor)" = "Chat (like Cursor)";
-"Mostrar la memoria (pestañas y sesiones)" = "Show memory (tabs and sessions)";
+"Mostrar la memoria (proyecto y sesiones)" = "Show memory (project and sessions)";
 "Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)" = "Color on the selected project; the others from white to grey (black to grey in dark mode)";
 "Estilo" = "Style";
 "Conjunto" = "Preset";
@@ -150,8 +150,8 @@
 "Tamaño de letra" = "Font size";
 "%lld pt" = "%lld pt";
 "Interlineado" = "Line spacing";
-"Ancho máximo de lectura" = "Maximum reading width";
-"sin límite" = "no limit";
+"Ancho máximo de la terminal" = "Maximum terminal width";
+"todo" = "full";
 "Abrir proyecto (recientes de Cursor)" = "Open project (Cursor's recent ones)";
 "Proyecto siguiente" = "Next project";
 "Proyecto anterior" = "Previous project";
@@ -283,7 +283,6 @@
 "Sesiones" = "Sessions";
 "Sesión siguiente / anterior" = "Next / previous session";
 "Nueva" = "New";
-"Nueva sesión en %@ (⌘N)" = "New session in %@ (⌘N)";
 "Archivadas · %lld" = "Archived · %lld";
 "Abrir" = "Open";
 "Renombrar…" = "Rename…";
@@ -321,7 +320,12 @@
 "Ocultar los atajos junto a los botones (⌃⌘K)" = "Hide the shortcuts next to the buttons (⌃⌘K)";
 "Mostrar los atajos junto a los botones (⌃⌘K)" = "Show the shortcuts next to the buttons (⌃⌘K)";
 "Texto del chat y la terminal" = "Chat and terminal text";
-"Se reiniciará al acabar · Cancelar" = "Restarting when done · Cancel";
-"Versión nueva · Reiniciar" = "New version · Restart";
+"Hypercoder se reiniciará cuando acaben tus sesiones" = "Hypercoder will restart when your sessions finish";
+"Hay una versión nueva de Hypercoder" = "A new version of Hypercoder is ready";
 "Esta sesión corre fuera de Hypercoder: %@" = "This session runs outside Hypercoder: %@";
 "Cuándo terminó esta respuesta" = "When this answer ended";
+"No encuentro %@" = "%@ was not found";
+"Instálalo e inicia sesión en una terminal con «%@». Después vuelve a probar." = "Install it and sign in from a terminal with “%@”. Then try again.";
+"Nueva sesión en %@ (⌘N). En la flecha: Claude, Cursor o Codex" = "New session in %@ (⌘N). Arrow: Claude, Cursor or Codex";
+"Nueva sesión de Cursor" = "New Cursor Session";
+"Nueva sesión de Codex" = "New Codex Session";

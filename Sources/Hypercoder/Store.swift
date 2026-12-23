@@ -142,7 +142,8 @@ final class AppStore {
     var git: [String: GitStatus] = [:]
     /// Sessions that were open and closed recently (id → data and when).
     var recentlyEnded: [(info: LiveInfo, at: Date)] = []
-    var terminalMaxWidth = 900.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalMaxWidth"); tick += 1 } }
+    /// 0: the terminal reaches both panels (with a margin), so wide tables fit.
+    var terminalMaxWidth = 0.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalWidthLimit"); tick += 1 } }
 
     /// Panel text size (tabs, lists, right panel): ⌥⌘+ / ⌥⌘- / ⌥⌘0.
     var panelScale: Double = 1
@@ -202,7 +203,9 @@ final class AppStore {
         panelScale = defaults.object(forKey: "panelScale") as? Double ?? 1
         leftWidth = defaults.object(forKey: "leftWidth") as? Double ?? 270
         rightWidth = defaults.object(forKey: "rightWidth") as? Double ?? 290
-        terminalMaxWidth = defaults.object(forKey: "terminalMaxWidth") as? Double ?? 900
+        // The old key held the old default, 900, even if it was never touched.
+        let oldWidth = defaults.object(forKey: "terminalMaxWidth") as? Double
+        terminalMaxWidth = defaults.object(forKey: "terminalWidthLimit") as? Double ?? (oldWidth == 900 ? 0 : oldWidth ?? 0)
         showRightPanel = defaults.object(forKey: "showRightPanel") as? Bool ?? false
         terminalFontSize = defaults.object(forKey: "terminalFontSize") as? Double ?? 13
         terminalLineSpacing = defaults.object(forKey: "terminalLineSpacing2") as? Double ?? 1.32
@@ -250,6 +253,7 @@ final class AppStore {
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention() }
         ticks += 1
+        if ticks % 4 == 0 { identifyNewSessions() }
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
         // The right panel lists live sessions of every project: read those too, so their titles are the real ones.
         if ticks % 20 == 3 {
@@ -394,7 +398,7 @@ final class AppStore {
         // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
             seen.insert(id)
-            rows.append(SessionRow(id: id, title: tr("Nueva sesión"), cwd: t.cwd, modified: Date(), file: nil, state: state(of: id)))
+            rows.append(SessionRow(id: id, title: tr("Nueva sesión"), cwd: t.cwd, modified: Date(), file: nil, state: state(of: id), kind: t.kind))
         }
         // Live elsewhere but with no file yet.
         for l in live where isInside(l.cwd, project) && !seen.contains(l.sessionId) && !ours.contains(l.pid) && !l.isAutomatic {
@@ -657,9 +661,32 @@ final class AppStore {
         launch(id: row.id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
     }
 
-    func newSession() {
+    func newSession(_ kind: AgentKind = .claude) {
         guard let project = currentPath else { addProjectViaPanel(); return }
-        launch(id: UUID().uuidString.lowercased(), project: project, cwd: project, resume: false)
+        if kind != .claude, AgentProgram.command(kind, id: nil, env: ShellEnv.get().env) == nil {
+            let a = NSAlert()
+            a.messageText = tr("No encuentro \(kind.label)")
+            a.informativeText = tr("Instálalo e inicia sesión en una terminal con «\(kind.resumeCommand(id: "").program)». Después vuelve a probar.")
+            a.runModal()
+            return
+        }
+        launch(id: UUID().uuidString.lowercased(), project: project, cwd: project, resume: false, kind: kind)
+    }
+
+    /// Gives new Codex and Cursor sessions their real id as soon as the program has chosen it.
+    private func identifyNewSessions() {
+        for t in terminals.values where t.unidentified && t.running {
+            guard let id = AgentProgram.sessionId(kind: t.kind, pid: t.pid), terminals[id] == nil else { continue }
+            let old = t.sessionId
+            t.identify(id)
+            terminals[old] = nil
+            terminals[id] = t
+            for (p, s) in selection where s == old { selection[p] = id }
+            if attention.remove(old) != nil { attention.insert(id) }
+            save()
+            tick += 1
+            rescan(t.project)
+        }
     }
 
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
@@ -842,7 +869,7 @@ final class AppStore {
     func reopen(_ id: String) {
         guard let t = terminals[id], !t.running else { return }
         terminals[id] = nil
-        launch(id: id, project: t.project, cwd: t.cwd, resume: true, kind: t.kind)
+        launch(id: id, project: t.project, cwd: t.cwd, resume: !t.unidentified, kind: t.kind)
     }
 
     /// Fork: a new session branching off this one (from the end or from one of your messages), opened alongside.
@@ -1143,7 +1170,7 @@ final class AppStore {
 
     /// Reopens the sessions open here (unless working) so they pick up the current theme.
     func reopenForTheme() {
-        for t in terminals.values where t.running && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
+        for t in terminals.values where t.running && !t.unidentified && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
             let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
             t.onExit = { _ in
                 MainActor.assumeIsolated {
@@ -1179,7 +1206,7 @@ final class AppStore {
     /// Saves which sessions were open or asleep here, to bring them back next time.
     func saveOpenSessions() {
         // A session without messages has nothing to resume.
-        let open = terminals.values.filter { $0.running && sleeping[$0.sessionId] == nil && ($0.kind != .claude || file(of: $0.sessionId, in: $0.project) != nil) }
+        let open = terminals.values.filter { $0.running && !$0.unidentified && sleeping[$0.sessionId] == nil && ($0.kind != .claude || file(of: $0.sessionId, in: $0.project) != nil) }
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         let asleep = sleeping.values.map { ["id": $0.id, "project": $0.project, "cwd": $0.cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"] }
         defaults.set(open + asleep, forKey: "openSessions")

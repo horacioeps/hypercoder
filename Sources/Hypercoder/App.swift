@@ -25,6 +25,8 @@ struct HypercoderApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Nueva sesión") { AppStore.shared.newSession() }
                     .keyboardShortcut("n")
+                Button("Nueva sesión de Cursor") { AppStore.shared.newSession(.cursor) }
+                Button("Nueva sesión de Codex") { AppStore.shared.newSession(.codex) }
                 Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")
                 Divider()

@@ -74,7 +74,7 @@ for s in sources:
     for n, line in enumerate(open(s), 1):
         for parts in literals(line):
             for text in parts:
-                if re.search("[áéíóúñ¿¡«]", text) and text not in allowed and text not in known:
+                if re.search("[áéíóúñ¿¡«]", text) and re.search(r"\w", text) and text not in allowed and text not in known:
                     errors.append(f"literal without translation: {text!r} ({os.path.basename(s)}:{n})")
 
 print("\n".join(errors) if errors else f"{len(wanted)} texts, all translated")

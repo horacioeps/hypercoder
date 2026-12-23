@@ -94,6 +94,7 @@ final class HCTerminalView: LocalProcessTerminalView {
     /// Any change on screen (output, scrolling, size) goes through here.
     override func viewWillDraw() {
         super.viewWillDraw()
+        linkHover?.contentChanged()
         guard !timesQueued, !turns.isEmpty || !timeLabels.isEmpty else { return }
         timesQueued = true
         DispatchQueue.main.async { [weak self] in
@@ -132,9 +133,47 @@ final class HCTerminalView: LocalProcessTerminalView {
         }
     }
 
+    /// Folder the relative paths on screen start from.
+    var linkFolder = ""
+    private(set) var linkHover: LinkHover?
+    /// Press on a link, kept from the program until it's clear whether it is a click or a drag.
+    private var pressed: (event: NSEvent, target: LinkTarget)?
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
+        linkHover = LinkHover(self)
+    }
+
+    // A click on a link opens it. Claude Code takes the clicks in full screen, so they are caught before.
+    override func mouseDown(with event: NSEvent) {
+        pressed = nil
+        if event.clickCount == 1, event.modifierFlags.isDisjoint(with: [.shift, .option, .control]),
+           let c = cell(at: event), let l = link(row: c.row, col: c.col) {
+            pressed = (event, l.target)
+            window?.makeFirstResponder(self)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        if let p = pressed {
+            let a = p.event.locationInWindow, b = event.locationInWindow
+            guard hypot(a.x - b.x, a.y - b.y) > 4 else { return }
+            pressed = nil
+            super.mouseDown(with: p.event) // selecting text that starts on a link
+        }
+        super.mouseDragged(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if let p = pressed { pressed = nil; p.target.open(); return }
+        super.mouseUp(with: event)
+    }
+
+    override func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+        LinkTarget.resolve(link, folder: linkFolder)?.open()
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -169,7 +208,10 @@ final class HCTerminalView: LocalProcessTerminalView {
 /// A Claude Code session open inside Hypercoder.
 @MainActor
 final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
-    let sessionId: String
+    private(set) var sessionId: String
+    /// New Codex or Cursor session whose real id isn't known yet (`sessionId` is provisional).
+    private(set) var unidentified = false
+    func identify(_ id: String) { sessionId = id; unidentified = false }
     let project: String
     let cwd: String
     let view: HCTerminalView
@@ -215,6 +257,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
+        view.linkFolder = cwd
         view.onInput = { [weak self] bytes in
             MainActor.assumeIsolated { self?.draft.typed(bytes) }
         }
@@ -249,9 +292,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
             args += ["--settings", "{\"theme\":\"\(theme)\"}"]
         } else {
-            let cmd = kind.resumeCommand(id: sessionId)
-            exe = ShellEnv.which(cmd.program, env: env) ?? cmd.program
-            args = cmd.args
+            unidentified = !resume
+            let cmd = AgentProgram.command(kind, id: resume ? sessionId : nil, env: env)
+            exe = cmd?.path ?? kind.resumeCommand(id: "").program
+            args = cmd?.args ?? []
         }
         let dir = FileManager.default.fileExists(atPath: cwd) ? cwd : project
         view.startProcess(executable: exe, args: args,
