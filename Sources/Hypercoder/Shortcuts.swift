@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Hypercoder's shortcut list, grouped like in Apple's apps.
 enum ShortcutCatalog {
-    struct Item: Identifiable { let id = UUID(); let keys: [String]; let text: String }
-    struct Group: Identifiable { let id = UUID(); let title: String; let symbol: String; let items: [Item] }
+    struct Item: Identifiable { let id = UUID(); let keys: [String]; let text: String.LocalizationValue }
+    struct Group: Identifiable { let id = UUID(); let title: String.LocalizationValue; let symbol: String; let items: [Item] }
 
     static let groups: [Group] = [
         Group(title: "Proyectos", symbol: "folder", items: [
@@ -93,13 +93,13 @@ struct ShortcutsContent: View {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 26) {
                     ForEach(ShortcutCatalog.groups) { g in
                         VStack(alignment: .leading, spacing: 0) {
-                            Label(g.title, systemImage: g.symbol)
+                            Label(tr(g.title), systemImage: g.symbol)
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.bottom, 8)
                             ForEach(Array(g.items.enumerated()), id: \.element.id) { i, item in
                                 HStack(spacing: 12) {
-                                    Text(item.text).font(.system(size: 13))
+                                    Text(tr(item.text)).font(.system(size: 13))
                                     Spacer(minLength: 8)
                                     HStack(spacing: 3) { ForEach(item.keys, id: \.self) { KeyCap(label: $0) } }
                                 }

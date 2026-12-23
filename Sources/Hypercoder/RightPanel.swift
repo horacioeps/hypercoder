@@ -48,7 +48,7 @@ struct RightPanel: View {
             .labelsHidden()
             .controlSize(.small)
             if store.claudeTheme == "auto" {
-                Text("Ahora: \(store.systemIsDark ? "oscuro" : "claro")").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text(store.systemIsDark ? "Ahora: oscuro" : "Ahora: claro").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             }
             if mismatched > 0 {
                 Button { store.reopenForTheme() } label: {
@@ -106,11 +106,11 @@ struct RightPanel: View {
     private func tokensCard(_ id: String?) -> some View {
         card("Tokens", key: "tokens", icon: "number") {
             if let id, let u = store.sessionTokens[id] {
-                row("Esta sesión", formatTokens(u.total), sub: "\(formatTokens(u.output)) escritos por Claude · \(u.messages) respuestas")
+                row("Esta sesión", formatTokens(u.total), sub: tr("\(formatTokens(u.output)) escritos por Claude · \(u.messages) respuestas"))
             }
             let t = store.todayTokens
-            row("Hoy, todas las sesiones", t.messages == 0 ? "calculando…" : formatTokens(t.total),
-                sub: t.messages == 0 ? nil : "\(formatTokens(t.output)) escritos · \(t.messages) respuestas")
+            row("Hoy, todas las sesiones", t.messages == 0 ? tr("calculando…") : formatTokens(t.total),
+                sub: t.messages == 0 ? nil : tr("\(formatTokens(t.output)) escritos · \(t.messages) respuestas"))
         }
     }
 
@@ -129,7 +129,7 @@ struct RightPanel: View {
                         .font(.system(size: fs(12)))
                         bar(u.percent / 100, warn: u.percent >= 80)
                         if let r = u.resets {
-                            Text("se renueva " + r).font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                            Text("se renueva \(r)").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
                         }
                     }
                 }
@@ -145,13 +145,13 @@ struct RightPanel: View {
         }
     }
 
-    private func limitRow(_ name: String, _ pct: Double, _ reset: Date?) -> some View {
+    private func limitRow(_ name: String.LocalizationValue, _ pct: Double, _ reset: Date?) -> some View {
         VStack(alignment: .leading, spacing: sp(4)) {
             HStack {
-                Text(name).foregroundStyle(.secondary)
+                Text(tr(name)).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(Int(pct.rounded())) %").monospacedDigit()
-                if let reset { Text("· se renueva en " + untilText(reset)).foregroundStyle(.secondary) }
+                if let reset { Text("· se renueva en \(untilText(reset))").foregroundStyle(.secondary) }
             }
             .font(.system(size: fs(12)))
             bar(pct / 100, warn: pct >= 80)
@@ -167,13 +167,13 @@ struct RightPanel: View {
                     Text("Esta carpeta no es un repositorio git.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
                 } else {
                     row("Rama", g.branch)
-                    row("Sin commit", g.changes == 0 ? "nada" : "\(g.changes) ficheros")
+                    row("Sin commit", g.changes == 0 ? tr("nada") : tr("\(g.changes) ficheros"))
                     if g.upstream != nil {
-                        row("Remoto", g.ahead == 0 && g.behind == 0 ? "al día" :
-                                [g.ahead > 0 ? "\(g.ahead) por subir" : nil, g.behind > 0 ? "\(g.behind) por bajar" : nil]
+                        row("Remoto", g.ahead == 0 && g.behind == 0 ? tr("al día") :
+                                [g.ahead > 0 ? tr("\(g.ahead) por subir") : nil, g.behind > 0 ? tr("\(g.behind) por bajar") : nil]
                                     .compactMap { $0 }.joined(separator: " · "))
                     } else {
-                        row("Remoto", "sin remoto")
+                        row("Remoto", tr("sin remoto"))
                     }
                     if !g.lastCommit.isEmpty { row("Último commit", g.lastCommit) }
                     if g.upstream != nil {
@@ -206,18 +206,29 @@ struct RightPanel: View {
             if all.isEmpty && store.recentlyEnded.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
-            group("Trabajando", working, color: .green) { _ in "trabajando" }
+            group("Trabajando", working, color: .green) { _ in tr("trabajando") }
             group("Te esperan", waiting, color: .orange) { l in
-                l.status == "idle" ? "terminó · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))" : "pide algo"
+                l.status == "idle" ? tr("terminó · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))") : tr("pide algo")
             }
             group("En reposo", idle, color: .gray) { l in
-                "parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))"
+                tr("parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))")
+            }
+            let asleep = store.sleeping.values.filter { !store.localArchived.contains($0.id) }.sorted { $0.id < $1.id }
+            if !asleep.isEmpty {
+                heading(tr("Dormidas") + " · \(asleep.count)")
+                ForEach(asleep, id: \.id) { z in
+                    activityRow(id: z.id, title: store.title(forSession: z.id, liveName: nil), cwd: z.cwd,
+                                state: tr("dormida"), color: .secondary, symbol: "moon.fill",
+                                place: nil, selected: store.selection[project.path] == z.id) {
+                        store.jump(to: z.id, cwd: z.cwd)
+                    }
+                }
             }
             if !store.recentlyEnded.isEmpty {
-                heading("Cerradas hace poco")
+                heading(tr("Cerradas hace poco"))
                 ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
-                                state: "cerrada · \(compactAge(e.at))", color: .secondary.opacity(0.5),
+                                state: tr("cerrada · \(compactAge(e.at))"), color: .secondary.opacity(0.5),
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
                     }
@@ -227,9 +238,9 @@ struct RightPanel: View {
     }
 
     @ViewBuilder
-    private func group(_ title: String, _ items: [LiveInfo], color: Color, state: @escaping (LiveInfo) -> String) -> some View {
+    private func group(_ title: String.LocalizationValue, _ items: [LiveInfo], color: Color, state: @escaping (LiveInfo) -> String) -> some View {
         if !items.isEmpty {
-            heading("\(title) · \(items.count)")
+            heading("\(tr(title)) · \(items.count)")
             ForEach(items, id: \.pid) { l in
                 activityRow(id: l.sessionId, title: store.title(forSession: l.sessionId, liveName: l.name), cwd: l.cwd, state: state(l), color: color,
                             place: l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
@@ -243,10 +254,13 @@ struct RightPanel: View {
         Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary).padding(.top, sp(4))
     }
 
-    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
-                Circle().fill(color).frame(width: 10, height: 10).padding(.top, sp(3.5))
+                Group {
+                    if let symbol { Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(color) } else { Circle().fill(color) }
+                }
+                .frame(width: 10, height: 10).padding(.top, sp(3.5))
                 VStack(alignment: .leading, spacing: sp(1)) {
                     Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
                     Text(((cwd as NSString).lastPathComponent) + (place.map { " · \($0)" } ?? "") + " · " + state)
@@ -265,9 +279,10 @@ struct RightPanel: View {
 
     // MARK: Building blocks
 
-    private func card<C: View>(_ title: String, key: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+    private func card<C: View>(_ name: String.LocalizationValue, key: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         let open = !store.collapsedCards.contains(key)
         let plain = store.style.separadores
+        let title = tr(name)
         return VStack(alignment: .leading, spacing: sp(8)) {
             HStack {
                 if plain {
@@ -293,10 +308,10 @@ struct RightPanel: View {
         .background(RoundedRectangle(cornerRadius: rad(10), style: .continuous).fill(Color.primary.opacity(plain ? 0 : 0.04)))
     }
 
-    private func row(_ k: String, _ v: String, sub: String? = nil) -> some View {
+    private func row(_ k: String.LocalizationValue, _ v: String, sub: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: sp(1)) {
             HStack(alignment: .firstTextBaseline) {
-                Text(k).foregroundStyle(.secondary)
+                Text(tr(k)).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
                 Text(v).monospacedDigit().multilineTextAlignment(.trailing)
             }

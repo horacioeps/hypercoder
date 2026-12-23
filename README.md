@@ -9,9 +9,11 @@ A lightweight native macOS app to manage your **Claude Code** sessions (plus **C
 - **Right panel (⌥⌘I):** the open sessions of every project always on top; below them, context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, and **fork** (from the end, or from any of your messages). Only the sessions section starts unfolded; click a title to fold it, or fold / unfold everything with ⌥⌘P.
 - **Archive or delete sessions** with a right click, in the session list or the right panel. Deleting moves the conversation to the Trash after asking; a session open in Cursor or another terminal must be closed there first.
 - **Light and dark** follow the system, including the Claude Code theme inside the terminal (or pick any of its themes).
-- **Style presets:** "Clásico" (classic) or "Apple", with eleven parts you can toggle one by one (type scale, 8-pt grid, golden-ratio columns, materials, motion…) to see what each one does.
+- **Style presets:** Classic or Apple, with eleven parts you can toggle one by one (type scale, 8-pt grid, golden-ratio columns, materials, motion…) to see what each one does.
 - Restores the sessions that were open when you quit. Memory use per project in the tab bar. Every shortcut is listed in a window under the Help menu (⌘/) and can be shown next to each button (⌃⌘K).
-- The interface is in Spanish.
+- **Idle sessions go to sleep:** after 30 minutes unused (adjustable, or never) a Claude session's process is closed to free its memory; it stays in the lists with a moon and resumes when you go back to it. Sessions that are working, waiting for you, hold unsent text, or left a command or a timer running stay awake.
+- **Restart notice:** when a newer build is installed over the running app, the tab bar offers to restart. Your sessions reopen, and if any would lose something you can wait for it to finish.
+- **English and Spanish** interface (Settings → Language).
 
 The app itself uses about 100 MB; each open Claude session adds whatever Claude Code uses.
 
@@ -46,7 +48,10 @@ Requires macOS 14+ and the Command Line Tools (Xcode is not needed).
 ```bash
 ./scripts/build-app.sh            # builds build/Hypercoder.app
 ./scripts/build-app.sh --install  # and copies it to ~/Applications
+./scripts/test.sh                 # runs the tests and checks the translation
 ```
+
+If you have an "Apple Development" certificate the app is signed with it, so macOS remembers its permissions between builds; otherwise it gets an ad hoc signature (`HYPERCODER_SIGN_ID=-` forces it). Interface texts are written in Spanish in the code; English lives in `Resources/en.lproj/Localizable.strings`.
 
 ## License
 

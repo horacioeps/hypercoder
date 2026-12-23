@@ -78,6 +78,14 @@ enum ShellEnv {
 
 /// Terminal with file drag-and-drop and image pasting for Claude Code.
 final class HCTerminalView: LocalProcessTerminalView {
+    /// Sees what goes to the program, to know whether there is unsent text.
+    var onInput: ((ArraySlice<UInt8>) -> Void)?
+
+    override func send(source: TerminalView, data: ArraySlice<UInt8>) {
+        onInput?(data)
+        super.send(source: source, data: data)
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
@@ -122,6 +130,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private(set) var pid: Int32 = 0
     var running = false
     var onExit: ((TerminalSession) -> Void)?
+    /// Last time it was on screen or received something from you.
+    var lastUsed = Date()
+    private(set) var draft = DraftTracker()
+    func clearDraft() { draft = DraftTracker() }
 
     let kind: AgentKind
     /// Color theme of this terminal (fixed when it opens).
@@ -157,6 +169,9 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
+        view.onInput = { [weak self] bytes in
+            MainActor.assumeIsolated { self?.draft.typed(bytes) }
+        }
         view.optionAsMetaKey = false // Option+2 = @, Option+º = \ on a Spanish keyboard
         view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         view.lineSpacing = 1.22 // more space between lines and paragraphs (adjustable in Settings)
@@ -202,8 +217,16 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     func stop() {
         guard running else { return }
-        if pid > 0 { kill(pid, SIGHUP) }
-        view.terminate()
+        // Only signals: SwiftTerm's terminate() stops watching the process, so its end would never be
+        // reported (onExit) nor the process reaped.
+        let pid = pid
+        guard pid > 0 else { return }
+        kill(pid, SIGHUP)
+        kill(pid, SIGTERM)
+        // Still there after a while: force it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+            MainActor.assumeIsolated { if let self, self.running { kill(pid, SIGKILL) } }
+        }
     }
 
     nonisolated func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}

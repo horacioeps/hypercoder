@@ -18,6 +18,7 @@ if [[ ! -f build/AppIcon.icns || scripts/make-icon.swift -nt build/AppIcon.icns 
   iconutil -c icns "$ICONSET" -o build/AppIcon.icns
 fi
 cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 # Claude runs as our child process, so macOS asks for the microphone (/voice) on behalf of this app.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -34,15 +35,28 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>CFBundleDevelopmentRegion</key><string>es</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
   <key>NSMicrophoneUsageDescription</key><string>Para dictar a Claude Code con /voice en las sesiones abiertas en Hypercoder.</string>
 </dict></plist>
 PLIST
-codesign --force --sign - "$APP"
+# With an "Apple Development" certificate the app keeps the same identity between builds, so macOS remembers
+# its permissions (microphone…). Without one, or if signing fails, an ad hoc signature.
+# HYPERCODER_SIGN_ID picks another identity ("-" = ad hoc).
+SIGN_ID="${HYPERCODER_SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development:/ {print $2; exit}')}"
+if [[ -z "$SIGN_ID" || "$SIGN_ID" == "-" ]]; then
+  codesign --force --sign - "$APP"
+elif ! codesign --force --sign "$SIGN_ID" "$APP"; then
+  echo "AVISO: no se ha podido firmar con el certificado; firma ad hoc (macOS volverá a pedir permisos)"
+  codesign --force --sign - "$APP"
+fi
 echo "Listo: $APP"
 if [[ "${1:-}" == "--install" ]]; then
   mkdir -p ~/Applications
+  # Copied aside first and swapped at the end, so a running Hypercoder never sees a half-copied app.
+  rm -rf ~/Applications/.Hypercoder-new.app
+  cp -R "$APP" ~/Applications/.Hypercoder-new.app
   rm -rf ~/Applications/Hypercoder.app
-  cp -R "$APP" ~/Applications/
+  mv ~/Applications/.Hypercoder-new.app ~/Applications/Hypercoder.app
   echo "Instalada en ~/Applications/Hypercoder.app"
 fi

@@ -4,10 +4,38 @@ import AppKit
 /// Settings window (⌘,). Everything is saved in ~/Library/Preferences/com.horacio.hypercoder.plist.
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
+    @State private var language = AppLanguage.saved
+    @State private var languageChanged = false
 
     var body: some View {
         @Bindable var s = store
         Form {
+            Section("Idioma") {
+                Picker("Idioma de la interfaz", selection: $language) {
+                    Text("El del sistema").tag(AppLanguage.auto)
+                    Text(verbatim: "Español").tag(AppLanguage.es)
+                    Text(verbatim: "English").tag(AppLanguage.en)
+                }
+                .onChange(of: language) { _, l in AppLanguage.saved = l; languageChanged = true }
+                if languageChanged {
+                    HStack {
+                        Text("El cambio se aplica al reiniciar Hypercoder.").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Reiniciar") { store.requestRestart() }
+                    }
+                }
+            }
+            Section("Memoria") {
+                Picker("Dormir las sesiones paradas", selection: $s.sleepMinutes) {
+                    Text("A los 15 minutos").tag(15.0)
+                    Text("A los 30 minutos").tag(30.0)
+                    Text("A la hora").tag(60.0)
+                    Text("A las 2 horas").tag(120.0)
+                    Text("Nunca").tag(0.0)
+                }
+                Text("Cierra el proceso de las sesiones que no usas para liberar memoria; al volver a una se retoma sola. No duerme las que trabajan, te esperan, tienen texto sin enviar o han dejado algo en marcha.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Aspecto") {
                 LabeledContent("Tamaño del texto") {
                     HStack {
@@ -37,8 +65,8 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(get: { store.style[keyPath: p.key] },
                                          set: { var x = store.style; x[keyPath: p.key] = $0; store.style = x })) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(p.name)
-                            Text(p.detail).font(.caption).foregroundStyle(.secondary)
+                            Text(tr(p.name))
+                            Text(tr(p.detail)).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -68,7 +96,7 @@ struct SettingsView: View {
                 LabeledContent("Ancho máximo de lectura") {
                     HStack {
                         Slider(value: $s.terminalMaxWidth, in: 0...1600, step: 50)
-                        Text(store.terminalMaxWidth == 0 ? "sin límite" : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
+                        Text(store.terminalMaxWidth == 0 ? tr("sin límite") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
                     }
                 }
                 TextField("Ruta de claude (vacío = la de tu terminal)", text: $s.claudePathOverride)

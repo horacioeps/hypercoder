@@ -13,6 +13,7 @@ enum RowState: Equatable {
     case waiting          // open here, finished or asking for something, and not looked at yet
     case idleHere         // open here, idle
     case elsewhere(String, busy: Bool) // open in Cursor, another terminal, claude agents…
+    case asleep           // closed to free memory; resumes when you go back to it
     case archived
 
     var isActive: Bool { self != .archived }
@@ -23,16 +24,18 @@ enum RowState: Equatable {
         case .waiting: return .orange
         case .idleHere: return .gray
         case .elsewhere(_, let busy): return busy ? .green.opacity(0.6) : .gray.opacity(0.6)
+        case .asleep: return .gray.opacity(0.6)
         case .archived: return .clear
         }
     }
 
     var label: String {
         switch self {
-        case .working: return "trabajando"
-        case .waiting: return "te espera"
-        case .idleHere: return "abierta"
-        case .elsewhere(let place, let busy): return (busy ? "trabajando en " : "abierta en ") + place
+        case .working: return tr("trabajando")
+        case .waiting: return tr("te espera")
+        case .idleHere: return tr("abierta")
+        case .elsewhere(let place, let busy): return busy ? tr("trabajando en \(place)") : tr("abierta en \(place)")
+        case .asleep: return tr("dormida")
         case .archived: return ""
         }
     }
@@ -67,6 +70,18 @@ final class AppStore {
     var live: [LiveInfo] = []
     var terminals: [String: TerminalSession] = [:] // session → terminal open here
     var attention: Set<String> = []
+    /// Sessions closed to free memory that resume when you go back to them.
+    var sleeping: [String: SleepingSession] = [:]
+    /// Minutes idle before a session goes to sleep (0 = never).
+    var sleepMinutes = 30.0 { didSet { defaults.set(sleepMinutes, forKey: "sleepMinutes") } }
+    /// A newer build is installed; the tab bar offers to restart.
+    var updateAvailable = false
+    /// Restarting as soon as no session has anything to lose.
+    var restartPending = false
+    /// Restarting now: quitting doesn't ask.
+    @ObservationIgnored private(set) var restarting = false
+    @ObservationIgnored private var updates = UpdateWatcher(atLaunch: BundleStamp.read(Bundle.main.executableURL))
+    @ObservationIgnored private var inspecting = false
     /// Conversation already read for each session (preview and chat view).
     var conversations: [String: [PreviewMessage]] = [:]
     /// Question with options Claude is showing in the terminal right now (permission, menu…), per session.
@@ -106,6 +121,8 @@ final class AppStore {
     func toggleAllCards() {
         collapsedCards = allCardsCollapsed ? [] : Set(Self.rightCards)
     }
+    /// Style name as shown (styleName is its fixed identifier).
+    var styleLabel: String { styleName == "Clásico" ? tr("Clásico") : (styleName == "Apple" ? "Apple" : tr("Personalizado")) }
     var styleName: String { style == .classic ? "Clásico" : (style == .apple ? "Apple" : "Personalizado") }
     func applyPreset(_ p: StyleFlags) {
         style = p
@@ -163,6 +180,7 @@ final class AppStore {
         selection = defaults.dictionary(forKey: "selection") as? [String: String] ?? [:]
         chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
+        sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
         showLeftPanel = defaults.object(forKey: "showLeftPanel") as? Bool ?? true
@@ -218,12 +236,14 @@ final class AppStore {
         if lv != live {
             // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
-            for old in live where !old.isAutomatic && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
+            for old in live where !old.isAutomatic && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
                 recentlyEnded.insert((old, Date()), at: 0)
             }
             recentlyEnded.removeAll { now.contains($0.info.sessionId) || Date().timeIntervalSince($0.at) > 3600 }
             if recentlyEnded.count > 12 { recentlyEnded.removeLast(recentlyEnded.count - 12) }
             live = lv
+            // Someone opened a sleeping session elsewhere: it's awake there.
+            for (id, z) in sleeping where lv.contains(where: { $0.sessionId == id && $0.pid != z.pid }) && terminals[id] == nil { sleeping[id] = nil }
         }
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention() }
@@ -250,9 +270,19 @@ final class AppStore {
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.cursorArchived != ids { AppStore.shared.cursorArchived = ids } } }
             }
         }
+        if ticks % 10 == 6 {
+            updates.check(BundleStamp.read(Bundle.main.executableURL))
+            if updates.available != updateAvailable { updateAvailable = updates.available }
+        }
+        if let id = visibleSession { terminals[id]?.lastUsed = Date() }
+        if ticks % 20 == 15 { sleepIdleSessions() }
+        if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
         refreshPreviewIfNeeded()
     }
+
+    /// The session on screen.
+    var visibleSession: String? { currentPath.flatMap { selection[$0] } }
 
     func rescan(_ project: String) {
         guard !scanning.contains(project) else { return }
@@ -303,6 +333,7 @@ final class AppStore {
     // MARK: Sidebar rows
 
     func state(of id: String) -> RowState {
+        if sleeping[id] != nil { return .asleep }
         if let t = terminals[id], t.running {
             if attention.contains(id) { return .waiting }
             let st = live.first { $0.pid == t.pid }?.status
@@ -316,13 +347,14 @@ final class AppStore {
     }
 
     /// The title the left list shows: the one you gave it, then Claude's, then the prompts.
-    func title(of s: ScannedSession) -> String {
-        let liveName = live.first { $0.sessionId == s.id }
-        let userName: String? = liveName?.nameSource == "user" ? liveName?.name : nil
-        let autoName: String? = liveName?.nameSource == "auto" ? liveName?.name : nil
+    func title(of s: ScannedSession) -> String { Self.title(of: s, live: live.first { $0.sessionId == s.id }) }
+
+    nonisolated static func title(of s: ScannedSession, live: LiveInfo?) -> String {
+        let userName: String? = live?.nameSource == "user" ? live?.name : nil
+        let autoName: String? = live?.nameSource == "auto" ? live?.name : nil
         let lastPrompt = s.lastPrompt.map { String($0.replacingOccurrences(of: "\n", with: " ").prefix(90)) }
         let candidates: [String?] = [s.customTitle, userName, s.aiTitle, autoName, lastPrompt, s.firstPrompt]
-        return candidates.compactMap { $0 }.first ?? "Sesión \(s.id.prefix(8))"
+        return candidates.compactMap { $0 }.first ?? tr("Sesión \(String(s.id.prefix(8)))")
     }
 
     /// Same title as the left list for any session already read from disk, so both panels agree;
@@ -331,7 +363,7 @@ final class AppStore {
         for list in scanned.values {
             if let s = list.first(where: { $0.id == id }) { return title(of: s) }
         }
-        return liveName ?? "Sesión \(id.prefix(8))"
+        return liveName ?? tr("Sesión \(String(id.prefix(8)))")
     }
 
     func rows(for project: String) -> (active: [SessionRow], archived: [SessionRow]) {
@@ -345,12 +377,12 @@ final class AppStore {
         // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
             seen.insert(id)
-            rows.append(SessionRow(id: id, title: "Nueva sesión", cwd: t.cwd, modified: Date(), file: nil, state: state(of: id)))
+            rows.append(SessionRow(id: id, title: tr("Nueva sesión"), cwd: t.cwd, modified: Date(), file: nil, state: state(of: id)))
         }
         // Live elsewhere but with no file yet.
         for l in live where isInside(l.cwd, project) && !seen.contains(l.sessionId) && !ours.contains(l.pid) && !l.isAutomatic {
             seen.insert(l.sessionId)
-            rows.append(SessionRow(id: l.sessionId, title: l.name ?? "Sesión \(l.sessionId.prefix(8))", cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
+            rows.append(SessionRow(id: l.sessionId, title: l.name ?? tr("Sesión \(String(l.sessionId.prefix(8)))"), cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
         }
         rows.sort { $0.modified > $1.modified }
         // Same as Cursor: main list by last activity; the ones you archived in Cursor go apart
@@ -359,8 +391,12 @@ final class AppStore {
     }
 
     private func isArchivedRow(_ r: SessionRow) -> Bool {
-        if localArchived.contains(r.id) { return !(terminals[r.id]?.running ?? false) }
-        return !r.state.isActive && cursorArchived.contains(r.id)
+        Self.isArchived(r, here: localArchived, inCursor: cursorArchived, runningHere: terminals[r.id]?.running ?? false)
+    }
+
+    nonisolated static func isArchived(_ r: SessionRow, here: Set<String>, inCursor: Set<String>, runningHere: Bool) -> Bool {
+        if here.contains(r.id) { return !runningHere }
+        return !r.state.isActive && inCursor.contains(r.id)
     }
 
     func isArchived(_ id: String) -> Bool { localArchived.contains(id) || cursorArchived.contains(id) }
@@ -384,7 +420,7 @@ final class AppStore {
     /// Open in Cursor, the terminal or another app (not here): it can't be deleted from here.
     func isOpenElsewhere(_ id: String) -> Bool {
         let ours = ourPids()
-        return live.contains { $0.sessionId == id && !ours.contains($0.pid) }
+        return live.contains { $0.sessionId == id && !ours.contains($0.pid) && $0.pid != sleeping[id]?.pid }
     }
 
     /// The conversation file of a session in any project (Claude or Codex).
@@ -403,24 +439,24 @@ final class AppStore {
     func deleteSession(_ id: String, title: String, cwd: String?) {
         if isOpenElsewhere(id) {
             let a = NSAlert()
-            a.messageText = "Esta sesión está abierta en otro sitio"
-            a.informativeText = "Ciérrala antes en Cursor o en la terminal y vuelve a intentarlo."
+            a.messageText = tr("Esta sesión está abierta en otro sitio")
+            a.informativeText = tr("Ciérrala antes en Cursor o en la terminal y vuelve a intentarlo.")
             a.runModal()
             return
         }
         guard let file = sessionFile(id, cwd: cwd) else {
             let a = NSAlert()
-            a.messageText = "No se encuentra el fichero de esta sesión"
-            a.informativeText = "Puede que aún no tenga mensajes."
+            a.messageText = tr("No se encuentra el fichero de esta sesión")
+            a.informativeText = tr("Puede que aún no tenga mensajes.")
             a.runModal()
             return
         }
         let a = NSAlert()
-        a.messageText = "¿Eliminar «\(title)»?"
-        a.informativeText = "La conversación se mueve a la Papelera; desde allí se puede recuperar mientras no la vacíes."
+        a.messageText = tr("¿Eliminar «\(title)»?")
+        a.informativeText = tr("La conversación se mueve a la Papelera; desde allí se puede recuperar mientras no la vacíes.")
         a.alertStyle = .warning
-        a.addButton(withTitle: "Mover a la Papelera")
-        a.addButton(withTitle: "Cancelar")
+        a.addButton(withTitle: tr("Mover a la Papelera"))
+        a.addButton(withTitle: tr("Cancelar"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let wasOpen = terminals[id]?.running ?? false
         if wasOpen { guard stop(id) else { return } }
@@ -428,20 +464,17 @@ final class AppStore {
         DispatchQueue.main.asyncAfter(deadline: .now() + (wasOpen ? 1.5 : 0)) {
             MainActor.assumeIsolated {
                 let s = AppStore.shared
-                let fm = FileManager.default
                 do {
-                    try fm.trashItem(at: file, resultingItemURL: nil)
-                    // Claude keeps tool results and subagents in a folder named like the session.
-                    let extra = file.deletingPathExtension()
-                    if fm.fileExists(atPath: extra.path) { try? fm.trashItem(at: extra, resultingItemURL: nil) }
+                    try Self.discard(file) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
                 } catch {
                     let e = NSAlert()
-                    e.messageText = "No se ha podido eliminar"
+                    e.messageText = tr("No se ha podido eliminar")
                     e.informativeText = error.localizedDescription
                     e.runModal()
                     return
                 }
                 s.terminals[id] = nil
+                s.sleeping[id] = nil
                 s.localArchived.remove(id)
                 s.recentlyEnded.removeAll { $0.info.sessionId == id }
                 s.attention.remove(id)
@@ -452,6 +485,13 @@ final class AppStore {
                 s.tick += 1
             }
         }
+    }
+
+    /// Throws away a conversation and, with it, the folder of the same name where Claude keeps tool results and subagents.
+    nonisolated static func discard(_ file: URL, using trash: (URL) throws -> Void) throws {
+        try trash(file)
+        let extra = file.deletingPathExtension()
+        if extra != file, FileManager.default.fileExists(atPath: extra.path) { try? trash(extra) }
     }
 
     func row(_ id: String, in project: String) -> SessionRow? {
@@ -494,8 +534,8 @@ final class AppStore {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Añadir"
-        panel.message = "Elige la carpeta del proyecto"
+        panel.prompt = tr("Añadir")
+        panel.message = tr("Elige la carpeta del proyecto")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls { addProject(url.path) }
     }
@@ -512,6 +552,7 @@ final class AppStore {
         save()
         rescan(path)
         refreshPreviewIfNeeded()
+        wakeVisible()
     }
 
     func selectProject(index: Int) {
@@ -523,13 +564,14 @@ final class AppStore {
         let open = terminals.values.filter { $0.project == project.path && $0.running }
         if !open.isEmpty {
             let a = NSAlert()
-            a.messageText = "¿Cerrar \(project.name)?"
-            a.informativeText = "Tiene \(open.count) \(open.count == 1 ? "sesión abierta" : "sesiones abiertas") aquí. Se cerrarán; las conversaciones no se pierden."
-            a.addButton(withTitle: "Cerrar proyecto")
-            a.addButton(withTitle: "Cancelar")
+            a.messageText = tr("¿Cerrar \(project.name)?")
+            a.informativeText = tr("Tiene \(open.count == 1 ? tr("1 sesión abierta") : tr("\(open.count) sesiones abiertas")) aquí. Se cerrarán; las conversaciones no se pierden.")
+            a.addButton(withTitle: tr("Cerrar proyecto"))
+            a.addButton(withTitle: tr("Cancelar"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         for t in terminals.values where t.project == project.path { t.stop(); terminals[t.sessionId] = nil }
+        sleeping = sleeping.filter { $0.value.project != project.path }
         projects.removeAll { $0.path == project.path }
         if currentPath == project.path { currentPath = projects.first?.path }
         save()
@@ -573,16 +615,17 @@ final class AppStore {
         save()
         refreshPreviewIfNeeded()
         NSApp.dockTile.badgeLabel = attention.isEmpty ? nil : "\(attention.count)"
+        wakeVisible()
     }
 
     func open(_ row: SessionRow, project: String) {
         if let t = terminals[row.id], t.running { select(session: row.id, in: project); return }
         if case .elsewhere(let place, _) = row.state {
             let a = NSAlert()
-            a.messageText = "Esta sesión está abierta en \(place)"
-            a.informativeText = "Si la abres también aquí, las dos copias pueden pisarse y perder mensajes. Lo seguro es cerrarla antes allí."
-            a.addButton(withTitle: "Cancelar")
-            a.addButton(withTitle: "Abrir aquí igualmente")
+            a.messageText = tr("Esta sesión está abierta en \(place)")
+            a.informativeText = tr("Si la abres también aquí, las dos copias pueden pisarse y perder mensajes. Lo seguro es cerrarla antes allí.")
+            a.addButton(withTitle: tr("Cancelar"))
+            a.addButton(withTitle: tr("Abrir aquí igualmente"))
             guard a.runModal() == .alertSecondButtonReturn else { return }
         }
         launch(id: row.id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
@@ -599,14 +642,17 @@ final class AppStore {
         t.onExit = { t in
             MainActor.assumeIsolated {
                 let s = AppStore.shared
+                // Already resumed in another terminal: this is just the old process ending.
+                guard s.terminals[t.sessionId] === t else { return }
                 s.attention.remove(t.sessionId)
                 s.lastStatus[t.sessionId] = nil
                 s.handledPrompt[t.sessionId] = nil
-                if s.selection[t.project] != t.sessionId { s.terminals[t.sessionId] = nil }
+                if s.selection[t.project] != t.sessionId || s.sleeping[t.sessionId] != nil { s.terminals[t.sessionId] = nil }
                 s.tick += 1
                 s.rescan(t.project)
             }
         }
+        sleeping[id] = nil
         terminals[id] = t
         t.start(resume: resume)
         selection[project] = id
@@ -618,17 +664,148 @@ final class AppStore {
     /// Closes a session open here; false if you chose to leave it running.
     @discardableResult
     func stop(_ id: String) -> Bool {
+        if sleeping.removeValue(forKey: id) != nil { return true }
         guard let t = terminals[id], t.running else { return true }
         if state(of: id) == .working {
             let a = NSAlert()
-            a.messageText = "Esta sesión está trabajando"
-            a.informativeText = "Si la cierras ahora se corta lo que está haciendo. La conversación no se pierde."
-            a.addButton(withTitle: "Cancelar")
-            a.addButton(withTitle: "Cerrar igualmente")
+            a.messageText = tr("Esta sesión está trabajando")
+            a.informativeText = tr("Si la cierras ahora se corta lo que está haciendo. La conversación no se pierde.")
+            a.addButton(withTitle: tr("Cancelar"))
+            a.addButton(withTitle: tr("Cerrar igualmente"))
             guard a.runModal() == .alertSecondButtonReturn else { return false }
         }
         t.stop()
         return true
+    }
+
+    // MARK: Sleep (free the memory of idle sessions)
+
+    /// Closes a session's process and keeps it in the lists; it resumes when you go back to it.
+    func putToSleep(_ id: String) {
+        guard let t = terminals[id], t.running, t.kind == .claude else { return }
+        sleeping[id] = SleepingSession(id: id, project: t.project, cwd: t.cwd, pid: t.pid)
+        attention.remove(id)
+        t.stop()
+        saveOpenSessions()
+        tick += 1
+    }
+
+    /// Every 10 s: sleeps the sessions that have been idle for a while and have nothing to lose.
+    private func sleepIdleSessions() {
+        let minutes = sleepMinutes
+        guard minutes > 0, !inspecting else { return }
+        let due = terminals.values.filter { t in
+            t.running && t.kind == .claude && t.sessionId != visibleSession && !attention.contains(t.sessionId)
+                && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, statusDate(t)])
+        }
+        guard !due.isEmpty else { return }
+        inspecting = true
+        inspect(due) { found in
+            let s = AppStore.shared
+            s.inspecting = false
+            for (t, info) in found where t.running && t.sessionId != s.visibleSession
+                && s.blockers(t, info).isEmpty
+                && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, s.statusDate(t), info.lastWrite]) {
+                s.putToSleep(t.sessionId)
+            }
+        }
+    }
+
+    /// Right click → sleep now. Says why not if something would be lost.
+    func sleepNow(_ id: String) {
+        guard let t = terminals[id], t.running else { return }
+        inspect([t]) { found in
+            let s = AppStore.shared
+            guard let (t, info) = found.first else { return }
+            let why = s.blockers(t, info)
+            guard !why.isEmpty else {
+                // The one on screen would wake up at once: leave it first.
+                if s.selection[t.project] == id { s.selection[t.project] = nil; s.save() }
+                s.putToSleep(id)
+                return
+            }
+            let a = NSAlert()
+            a.messageText = tr("Esta sesión no se puede dormir ahora")
+            a.informativeText = why.map { "• " + $0.text }.joined(separator: "\n")
+            a.runModal()
+        }
+    }
+
+    /// Resumes the session on screen if it was asleep. Waits a moment, so passing through with ⌃Tab wakes nothing.
+    private func wakeVisible() {
+        guard let id = visibleSession, sleeping[id] != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            MainActor.assumeIsolated {
+                let s = AppStore.shared
+                guard s.visibleSession == id, let z = s.sleeping[id] else { return }
+                // Its old process is still ending: wait for it.
+                if s.terminals[id] != nil || kill(z.pid, 0) == 0 && s.live.contains(where: { $0.pid == z.pid && $0.sessionId == id }) { s.wakeVisible(); return }
+                if s.isOpenElsewhere(id) { s.sleeping[id] = nil; return }
+                s.launch(id: id, project: z.project, cwd: z.cwd, resume: true)
+            }
+        }
+    }
+
+    private func statusDate(_ t: TerminalSession) -> Date {
+        let at = live.first { $0.pid == t.pid }?.statusUpdatedAt ?? 0
+        return at > 0 ? Date(timeIntervalSince1970: at / 1000) : Date()
+    }
+
+    /// Reads what each session is running and has written, off the main thread.
+    private func inspect(_ list: [TerminalSession], then done: @escaping @MainActor ([(TerminalSession, SessionInspection)]) -> Void) {
+        let asks = list.map { (pid: $0.pid, file: file(of: $0.sessionId, in: $0.project)) }
+        DispatchQueue.global(qos: .utility).async {
+            let infos = asks.map { SessionInspection.read(pid: $0.pid, file: $0.file) }
+            DispatchQueue.main.async { MainActor.assumeIsolated { done(Array(zip(list, infos))) } }
+        }
+    }
+
+    private func blockers(_ t: TerminalSession, _ info: SessionInspection) -> [StopBlocker] {
+        SleepPolicy.blockers(status: live.first { $0.pid == t.pid }?.status, draft: t.draft.hasDraft,
+                             hasHistory: file(of: t.sessionId, in: t.project) != nil, scheduled: info.scheduled,
+                             children: info.children, sessionStarted: info.started)
+    }
+
+    // MARK: Restart (new version or language)
+
+    /// Restarts with the same sessions. If any would lose something, asks whether to wait for it.
+    func requestRestart() {
+        if restartPending { restartPending = false; return }
+        inspect(terminals.values.filter(\.running)) { found in
+            let s = AppStore.shared
+            let busy = found.map { ($0.0, s.blockers($0.0, $0.1)) }.filter { !$0.1.isEmpty }
+            guard !busy.isEmpty else { s.restartNow(); return }
+            let a = NSAlert()
+            a.messageText = tr("Hay sesiones que perderían algo al reiniciar")
+            a.informativeText = busy.prefix(8).map { t, why in
+                "• \(s.row(t.sessionId, in: t.project)?.title ?? tr("Sesión")): " + why.map(\.text).joined(separator: ", ")
+            }.joined(separator: "\n") + "\n\n" + tr("Las conversaciones no se pierden y las sesiones se vuelven a abrir. Las tareas programadas no se recuperan.")
+            a.addButton(withTitle: tr("Reiniciar cuando acaben"))
+            a.addButton(withTitle: tr("Cancelar"))
+            a.addButton(withTitle: tr("Reiniciar ya"))
+            switch a.runModal() {
+            case .alertFirstButtonReturn: s.restartPending = true
+            case .alertThirdButtonReturn: s.restartNow()
+            default: break
+            }
+        }
+    }
+
+    /// While waiting: restarts once only timers are left (they may never end; the alert already said so).
+    private func restartIfReady() {
+        inspect(terminals.values.filter(\.running)) { found in
+            let s = AppStore.shared
+            guard s.restartPending, found.allSatisfy({ s.blockers($0.0, $0.1).allSatisfy { $0 == .scheduled || $0 == .noHistory } }) else { return }
+            s.restartNow()
+        }
+    }
+
+    private func restartNow() {
+        restartPending = false
+        guard !restarting else { return }
+        guard Relauncher.openAfterExit() else { NSSound.beep(); return }
+        restarting = true
+        NSApp.terminate(nil)
     }
 
     func reopen(_ id: String) {
@@ -640,41 +817,41 @@ final class AppStore {
     /// Fork: a new session branching off this one (from the end or from one of your messages), opened alongside.
     func fork(_ id: String, in project: String, atUserUuid: String? = nil) {
         guard let row = row(id, in: project), row.kind == .claude, let file = row.file else {
-            let a = NSAlert(); a.messageText = "Solo se puede hacer fork de sesiones de Claude con mensajes"; a.runModal(); return
+            let a = NSAlert(); a.messageText = tr("Solo se puede hacer fork de sesiones de Claude con mensajes"); a.runModal(); return
         }
-        let title = "Fork · " + row.title + (atUserUuid == nil ? "" : " (desde un punto)")
+        let title = "Fork · " + row.title + (atUserUuid == nil ? "" : " " + tr("(desde un punto)"))
         do {
             let newId = try scanner.queue.sync { try Scanner.fork(file: file, atUserUuid: atUserUuid, title: title) }
             launch(id: newId, project: project, cwd: row.cwd, resume: true, kind: .claude)
             rescan(project)
         } catch {
-            let e = NSAlert(); e.messageText = "No se ha podido hacer el fork"; e.informativeText = error.localizedDescription; e.runModal()
+            let e = NSAlert(); e.messageText = tr("No se ha podido hacer el fork"); e.informativeText = error.localizedDescription; e.runModal()
         }
     }
 
     func rename(_ row: SessionRow) {
         guard row.kind == .claude else {
             let a = NSAlert()
-            a.messageText = "Solo se pueden renombrar las sesiones de Claude"
-            a.informativeText = "Las de \(row.kind.label) se renombran desde el propio \(row.kind.label)."
+            a.messageText = tr("Solo se pueden renombrar las sesiones de Claude")
+            a.informativeText = tr("Las de \(row.kind.label) se renombran desde el propio \(row.kind.label).")
             a.runModal()
             return
         }
         guard let file = row.file else {
             let a = NSAlert()
-            a.messageText = "Todavía no se puede renombrar"
-            a.informativeText = "Esta sesión aún no tiene ningún mensaje guardado. Escríbele algo y vuelve a intentarlo."
+            a.messageText = tr("Todavía no se puede renombrar")
+            a.informativeText = tr("Esta sesión aún no tiene ningún mensaje guardado. Escríbele algo y vuelve a intentarlo.")
             a.runModal()
             return
         }
         let a = NSAlert()
-        a.messageText = "Renombrar sesión"
-        a.informativeText = "El nombre nuevo también se verá en claude -r y en Cursor."
+        a.messageText = tr("Renombrar sesión")
+        a.informativeText = tr("El nombre nuevo también se verá en claude -r y en Cursor.")
         let field = NSTextField(string: row.title)
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         a.accessoryView = field
-        a.addButton(withTitle: "Renombrar")
-        a.addButton(withTitle: "Cancelar")
+        a.addButton(withTitle: tr("Renombrar"))
+        a.addButton(withTitle: tr("Cancelar"))
         a.window.initialFirstResponder = field
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -683,7 +860,7 @@ final class AppStore {
             try scanner.queue.sync { try Scanner.appendTitle(name, sessionId: row.id, file: file) }
         } catch {
             let e = NSAlert()
-            e.messageText = "No se ha podido renombrar"
+            e.messageText = tr("No se ha podido renombrar")
             e.informativeText = error.localizedDescription
             e.runModal()
         }
@@ -748,6 +925,7 @@ final class AppStore {
         guard let t = terminals[id], t.running else { return }
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !msg.isEmpty else { return }
+        t.lastUsed = Date()
         let term = t.view.getTerminal()
         if term.bracketedPasteMode && msg.contains("\n") {
             t.view.send(txt: "\u{1b}[200~" + msg + "\u{1b}[201~")
@@ -771,6 +949,7 @@ final class AppStore {
     /// Answers a terminal question with options by pressing its number.
     func answer(_ id: String, option: String) {
         terminals[id]?.view.send(txt: option)
+        terminals[id]?.clearDraft()   // a menu key, not unsent text
         prompts[id] = nil
     }
 
@@ -784,11 +963,11 @@ final class AppStore {
 
     private func notify(sessionId: String, project: String) {
         guard Bundle.main.bundleIdentifier != nil else { return }
-        let title = row(sessionId, in: project)?.title ?? "Sesión"
+        let title = row(sessionId, in: project)?.title ?? tr("Sesión")
         let c = UNMutableNotificationContent()
         c.title = title
         c.subtitle = (project as NSString).lastPathComponent
-        c.body = "Claude ha terminado o te necesita."
+        c.body = tr("Claude ha terminado o te necesita.")
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: sessionId + "-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
@@ -803,19 +982,21 @@ final class AppStore {
     // MARK: Quit
 
     func confirmQuit() -> Bool {
+        if restarting { return true }
         let open = terminals.values.filter(\.running)
         guard !open.isEmpty else { return true }
         let working = open.filter { state(of: $0.sessionId) == .working }
         let a = NSAlert()
-        a.messageText = open.count == 1 ? "Hay 1 sesión abierta" : "Hay \(open.count) sesiones abiertas"
-        var info = "Si sales de Hypercoder se cerrarán. Las conversaciones no se pierden: las retomas al volver."
+        a.messageText = open.count == 1 ? tr("Hay 1 sesión abierta") : tr("Hay \(open.count) sesiones abiertas")
+        var info = tr("Si sales de Hypercoder se cerrarán. Las conversaciones no se pierden: las retomas al volver.")
         if !working.isEmpty {
             let names = working.compactMap { row($0.sessionId, in: $0.project)?.title }.prefix(5).map { "• " + $0 }.joined(separator: "\n")
-            info = "\(working.count == 1 ? "Una está trabajando" : "\(working.count) están trabajando") y se cortará lo que hacen:\n\(names)\n\n" + info
+            info = (working.count == 1 ? tr("Una está trabajando y se cortará lo que hace:") : tr("\(working.count) están trabajando y se cortará lo que hacen:"))
+                + "\n\(names)\n\n" + info
         }
         a.informativeText = info
-        a.addButton(withTitle: "Cancelar")
-        a.addButton(withTitle: "Salir y cerrarlas")
+        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Salir y cerrarlas"))
         return a.runModal() == .alertSecondButtonReturn
     }
 
@@ -865,10 +1046,10 @@ final class AppStore {
     func syncGit(_ project: String) {
         guard let g = git[project], g.isRepo else { return }
         let a = NSAlert()
-        a.messageText = "Sincronizar «\((project as NSString).lastPathComponent)» con GitHub"
-        a.informativeText = "Rama \(g.branch). Se bajan los cambios del remoto (git pull --rebase) y se suben los tuyos (git push). Los cambios sin commit no se tocan."
-        a.addButton(withTitle: "Sincronizar")
-        a.addButton(withTitle: "Cancelar")
+        a.messageText = tr("Sincronizar «\((project as NSString).lastPathComponent)» con GitHub")
+        a.informativeText = tr("Rama \(g.branch). Se bajan los cambios del remoto (git pull --rebase) y se suben los tuyos (git push). Los cambios sin commit no se tocan.")
+        a.addButton(withTitle: tr("Sincronizar"))
+        a.addButton(withTitle: tr("Cancelar"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             func run(_ args: [String]) -> (Int32, String) {
@@ -885,7 +1066,7 @@ final class AppStore {
                     AppStore.shared.git[project] = g2
                     if pull.0 != 0 || push.0 != 0 {
                         let e = NSAlert()
-                        e.messageText = "No se ha podido sincronizar"
+                        e.messageText = tr("No se ha podido sincronizar")
                         e.informativeText = String((pull.0 != 0 ? pull.1 : push.1).suffix(800))
                         e.runModal()
                     }
@@ -962,22 +1143,32 @@ final class AppStore {
 
     // MARK: State on quit and launch
 
-    /// Saves which sessions were open here, to reopen them next time.
+    /// Saves which sessions were open or asleep here, to bring them back next time.
     func saveOpenSessions() {
-        let open = terminals.values.filter(\.running).map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
-        defaults.set(open, forKey: "openSessions")
+        // A session without messages has nothing to resume.
+        let open = terminals.values.filter { $0.running && sleeping[$0.sessionId] == nil && ($0.kind != .claude || file(of: $0.sessionId, in: $0.project) != nil) }
+            .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
+        let asleep = sleeping.values.map { ["id": $0.id, "project": $0.project, "cwd": $0.cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"] }
+        defaults.set(open + asleep, forKey: "openSessions")
         defaults.set(chatMode, forKey: "chatMode")
     }
 
     /// Reopens the sessions that were open when Hypercoder quit (except those now open elsewhere).
+    /// The ones asleep stay asleep, unless one is on screen.
     func restoreOpenSessions() {
         guard let saved = defaults.array(forKey: "openSessions") as? [[String: String]], !saved.isEmpty else { return }
         let keepSelection = selection
+        let onScreen = visibleSession
         let busyElsewhere = Set(live.map(\.sessionId))
         for s in saved {
             guard let id = s["id"], let project = s["project"], terminals[id] == nil, !busyElsewhere.contains(id),
                   projects.contains(where: { $0.path == project }) else { continue }
-            launch(id: id, project: project, cwd: s["cwd"] ?? project, resume: true,
+            let cwd = s["cwd"] ?? project
+            if s["asleep"] == "1", id != onScreen {
+                sleeping[id] = SleepingSession(id: id, project: project, cwd: cwd, pid: 0)
+                continue
+            }
+            launch(id: id, project: project, cwd: cwd, resume: true,
                    kind: AgentKind(rawValue: s["kind"] ?? "claude") ?? .claude)
         }
         selection = keepSelection

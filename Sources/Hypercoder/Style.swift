@@ -19,7 +19,7 @@ struct StyleFlags: Codable, Equatable {
     static let apple = StyleFlags(tipografia: true, reticula: true, proporcion: true, esquinas: true, color: true,
                                   separadores: true, materiales: true, minimal: true, movimiento: true, lectura: true, serif: false)
 
-    static let parts: [(key: WritableKeyPath<StyleFlags, Bool>, name: String, detail: String)] = [
+    static let parts: [(key: WritableKeyPath<StyleFlags, Bool>, name: String.LocalizationValue, detail: String.LocalizationValue)] = [
         (\.tipografia, "Tipografía", "Solo cuatro tamaños de letra, siempre los mismos"),
         (\.lectura, "Lectura del chat", "15 pt, 680 pt de ancho, interlineado 1,45"),
         (\.serif, "Letra serif en las respuestas", "New York, la serif de Apple, para leer"),
@@ -98,13 +98,13 @@ struct StyleMenu: View {
             ForEach(Array(StyleFlags.parts.enumerated()), id: \.offset) { _, p in
                 Toggle(isOn: Binding(get: { store.style[keyPath: p.key] },
                                      set: { var s = store.style; s[keyPath: p.key] = $0; store.style = s })) {
-                    Text(p.name)
+                    Text(tr(p.name))
                 }
             }
         } label: {
             HStack(spacing: 3) {
                 Image(systemName: "paintbrush").font(.system(size: fs(11)))
-                Text(store.styleName).font(.system(size: fs(10.5)))
+                Text(store.styleLabel).font(.system(size: fs(10.5)))
             }
         }
         .menuStyle(.borderlessButton)

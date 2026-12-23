@@ -12,6 +12,7 @@ let package = Package(
             name: "Hypercoder",
             dependencies: [.product(name: "SwiftTerm", package: "SwiftTerm")],
             path: "Sources/Hypercoder"
-        )
+        ),
+        .testTarget(name: "HypercoderTests", dependencies: ["Hypercoder"], path: "Tests/HypercoderTests")
     ]
 )

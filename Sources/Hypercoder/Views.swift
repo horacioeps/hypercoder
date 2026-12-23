@@ -52,6 +52,7 @@ struct TabBar: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 40)
+            RestartPill().padding(.trailing, sp(12))
             if store.showMemory, store.memory.app > 0 {
                 HStack(spacing: sp(4)) {
                     Image(systemName: "memorychip").font(.system(size: fs(10)))
@@ -80,6 +81,25 @@ struct TabBar: View {
         .frame(height: 30)
         .background(WindowDragArea())
         .background(.bar)
+    }
+}
+
+/// "New version" notice in the tab bar: restarts now, or waits for the sessions that are busy.
+struct RestartPill: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        if store.updateAvailable || store.restartPending {
+            Button { store.requestRestart() } label: {
+                Label(store.restartPending ? "Se reiniciará al acabar · Cancelar" : "Versión nueva · Reiniciar",
+                      systemImage: store.restartPending ? "hourglass" : "arrow.clockwise")
+                    .font(.system(size: fs(11), weight: .medium)).lineLimit(1).fixedSize()
+                    .padding(.horizontal, sp(8)).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(store.restartPending ? "Espera a que ninguna sesión pierda nada; clic para cancelar" : "Reinicia Hypercoder y vuelve a abrir tus sesiones")
+        }
     }
 }
 
@@ -295,6 +315,10 @@ struct SessionList: View {
                     Button("Renombrar…") { store.rename(r) }
                     if store.terminals[id]?.running == true {
                         Divider()
+                        if r.kind == .claude { Button("Dormir ahora") { store.sleepNow(id) } }
+                        Button("Cerrar sesión") { store.stop(id) }
+                    } else if r.state == .asleep {
+                        Divider()
                         Button("Cerrar sesión") { store.stop(id) }
                     }
                     Divider()
@@ -315,9 +339,13 @@ struct SessionRowView: View {
 
     var body: some View {
         HStack(spacing: sp(7)) {
-            Circle()
-                .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
-                .frame(width: 9, height: 9)
+            if row.state == .asleep {
+                Image(systemName: "moon.fill").font(.system(size: 9)).foregroundStyle(.secondary).frame(width: 9, height: 9)
+            } else {
+                Circle()
+                    .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
+                    .frame(width: 9, height: 9)
+            }
             Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
             if row.kind != .claude {
                 Text(row.kind == .codex ? "Codex" : "Cursor")
@@ -339,12 +367,12 @@ struct SessionRowView: View {
 func compactAge(_ date: Date) -> String {
     let s = max(0, Date().timeIntervalSince(date))
     switch s {
-    case ..<60: return "ahora"
+    case ..<60: return tr("ahora")
     case ..<3600: return "\(Int(s / 60))m"
     case ..<86_400: return "\(Int(s / 3600))h"
     case ..<(86_400 * 30): return "\(Int(s / 86_400))d"
     case ..<(86_400 * 365): return "\(Int(s / (86_400 * 30)))mo"
-    default: return "\(Int(s / (86_400 * 365)))a"
+    default: return tr("\(Int(s / (86_400 * 365)))a")
     }
 }
 
@@ -449,12 +477,12 @@ struct SessionPreview: View {
     }
 
     private var details: String {
-        var parts = ["Última actividad " + row.modified.formatted(date: .abbreviated, time: .shortened)]
+        var parts = [tr("Última actividad \(row.modified.formatted(date: .abbreviated, time: .shortened))")]
         let cwd = normPath(row.cwd), proj = normPath(project.path)
         if cwd != proj, cwd.hasPrefix(proj + "/") {
-            parts.append("en " + String(cwd.dropFirst(proj.count + 1)))
+            parts.append(tr("en \(String(cwd.dropFirst(proj.count + 1)))"))
         }
-        if case .elsewhere(let place, _) = row.state { parts.append("abierta ahora en " + place) }
+        if case .elsewhere(let place, _) = row.state { parts.append(tr("abierta ahora en \(place)")) }
         return parts.joined(separator: " · ")
     }
 }

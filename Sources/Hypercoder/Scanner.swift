@@ -41,9 +41,9 @@ struct LiveInfo: Equatable {
         if kind == "bg" { return "claude agents" }
         switch entrypoint {
         case "claude-vscode": return "Cursor"
-        case "claude-desktop": return "la app de Claude"
-        case "cli": return "otra terminal"
-        default: return entrypoint.isEmpty ? "otro sitio" : entrypoint
+        case "claude-desktop": return tr("la app de Claude")
+        case "cli": return tr("otra terminal")
+        default: return entrypoint.isEmpty ? tr("otro sitio") : entrypoint
         }
     }
 }
@@ -72,9 +72,10 @@ struct PreviewMessage: Identifiable, Equatable {
 }
 
 enum Paths {
-    static let home = FileManager.default.homeDirectoryForCurrentUser
-    static let projects = home.appendingPathComponent(".claude/projects")
-    static let liveSessions = home.appendingPathComponent(".claude/sessions")
+    /// Your home folder; the tests point it to a temporary one.
+    nonisolated(unsafe) static var home = FileManager.default.homeDirectoryForCurrentUser
+    static var projects: URL { home.appendingPathComponent(".claude/projects") }
+    static var liveSessions: URL { home.appendingPathComponent(".claude/sessions") }
 }
 
 /// Compares paths regardless of Unicode normalization of accents or a trailing slash.
@@ -102,21 +103,24 @@ final class Scanner: @unchecked Sendable {
     }
     private var cache: [String: Cached] = [:]
     private var cacheDirty = false
-    private static let cacheFile: URL = {
+    static let defaultCacheFile: URL = {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypercoder")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("sesiones-v3.json")
     }()
 
-    init() {
-        if let d = try? Data(contentsOf: Self.cacheFile),
+    private let cacheFile: URL
+
+    init(cacheFile: URL = Scanner.defaultCacheFile) {
+        self.cacheFile = cacheFile
+        if let d = try? Data(contentsOf: cacheFile),
            let c = try? JSONDecoder().decode([String: Cached].self, from: d) { cache = c }
     }
 
     /// Saves what was read to disk so the list shows up instantly next time.
     func saveCacheIfNeeded() {
         guard cacheDirty, let d = try? JSONEncoder().encode(cache) else { return }
-        try? d.write(to: Self.cacheFile, options: .atomic)
+        try? d.write(to: cacheFile, options: .atomic)
         cacheDirty = false
     }
 
@@ -242,8 +246,8 @@ final class Scanner: @unchecked Sendable {
             guard !toolNames.isEmpty else { return }
             let count = toolNames.count
             let label = toolNames.allSatisfy({ $0 == "Bash" })
-                ? (count == 1 ? "Ejecutó 1 comando" : "Ejecutó \(count) comandos")
-                : (count == 1 ? "Usó 1 herramienta" : "Usó \(count) herramientas")
+                ? (count == 1 ? tr("Ejecutó 1 comando") : tr("Ejecutó \(count) comandos"))
+                : (count == 1 ? tr("Usó 1 herramienta") : tr("Usó \(count) herramientas"))
             n += 1
             msgs.append(PreviewMessage(id: n, kind: .tools, text: label))
             toolNames = []
@@ -313,7 +317,7 @@ final class Scanner: @unchecked Sendable {
         let oldId = file.deletingPathExtension().lastPathComponent
         if let target = atUserUuid {
             guard let i = lines.firstIndex(where: { $0.range(of: Data("\"uuid\":\"\(target)\"".utf8)) != nil }) else {
-                throw NSError(domain: "Hypercoder", code: 1, userInfo: [NSLocalizedDescriptionKey: "No encuentro ese mensaje en la sesión."])
+                throw NSError(domain: "Hypercoder", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("No encuentro ese mensaje en la sesión.")])
             }
             var cut = lines.count
             for j in (i + 1)..<lines.count {
@@ -441,6 +445,8 @@ private let isoFrac: ISO8601DateFormatter = {
 }()
 private let isoPlain = ISO8601DateFormatter()
 
+func parseISODate(_ s: String) -> Date? { isoFrac.date(from: s) ?? isoPlain.date(from: s) }
+
 /// Date of the last message from you or Claude (how Cursor sorts), not the file's date.
 func lastMessageDate(in data: Data) -> Date? {
     let markers = ["\"type\":\"assistant\"", "\"type\":\"user\""].map { Data($0.utf8) }
@@ -456,7 +462,7 @@ func lastMessageDate(in data: Data) -> Date? {
             guard let o = try? JSONSerialization.jsonObject(with: data.subdata(in: start..<end)) as? [String: Any],
                   let t = o["timestamp"] as? String,
                   (o["isSidechain"] as? Bool) != true else { continue }
-            if let d = isoFrac.date(from: t) ?? isoPlain.date(from: t) {
+            if let d = parseISODate(t) {
                 if best == nil || d > best! { best = d }
                 break
             }

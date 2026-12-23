@@ -68,6 +68,9 @@ struct MemorySnapshot: Equatable {
 
 func formatMemory(_ bytes: UInt64) -> String {
     let mb = Double(bytes) / 1_048_576
-    if mb >= 1024 { return String(format: "%.1f GB", mb / 1024).replacingOccurrences(of: ".", with: ",") }
+    if mb >= 1024 {
+        let gb = String(format: "%.1f GB", mb / 1024)
+        return AppLanguage.isSpanish ? gb.replacingOccurrences(of: ".", with: ",") : gb
+    }
     return String(format: "%.0f MB", mb)
 }

@@ -88,7 +88,7 @@ struct ChatPane: View {
     private func composer(id: String, working: Bool) -> some View {
         VStack(alignment: .leading, spacing: sp(6)) {
             if images > 0 {
-                Label(images == 1 ? "1 imagen adjunta" : "\(images) imágenes adjuntas", systemImage: "photo")
+                Label(images == 1 ? tr("1 imagen adjunta") : tr("\(images) imágenes adjuntas"), systemImage: "photo")
                     .font(.system(size: fc(11.5))).foregroundStyle(.secondary)
             }
             TextField("Escribe a Claude…  (Intro envía · ⇧Intro nueva línea · ⌘V pega imágenes)", text: $draft, axis: .vertical)
@@ -142,7 +142,7 @@ struct ChatPane: View {
     private func submit(_ id: String) {
         let text = draft
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || images > 0 else { return }
-        store.send(text.isEmpty ? "Mira la imagen." : text, to: id)
+        store.send(text.isEmpty ? tr("Mira la imagen.") : text, to: id)
         draft = ""
         images = 0
     }
@@ -166,7 +166,7 @@ struct PromptCard: View {
         VStack(alignment: .leading, spacing: sp(8)) {
             HStack(spacing: sp(6)) {
                 Image(systemName: "questionmark.circle.fill").foregroundStyle(.orange)
-                Text(prompt.question.isEmpty ? "Claude te pregunta:" : prompt.question)
+                Text(prompt.question.isEmpty ? tr("Claude te pregunta:") : prompt.question)
                     .font(.system(size: fc(12.5), weight: .semibold))
                     .lineLimit(3)
                 Spacer()

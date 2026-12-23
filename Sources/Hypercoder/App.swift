@@ -3,6 +3,13 @@ import AppKit
 import UserNotifications
 
 @main
+enum Launcher {
+    static func main() {
+        AppLanguage.prepare()
+        HypercoderApp.main()
+    }
+}
+
 struct HypercoderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
@@ -45,6 +52,9 @@ struct HypercoderApp: App {
                 Button("Alternar chat / terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
                     .keyboardShortcut("t")
             }
+            CommandGroup(before: .appTermination) {
+                Button("Reiniciar Hypercoder…") { AppStore.shared.requestRestart() }
+            }
             CommandGroup(replacing: .help) {
                 ShortcutsMenuItem()
             }
@@ -80,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let icon = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = icon
         }
-        if Bundle.main.bundleIdentifier != nil {
+        if Bundle.main.bundleIdentifier != nil, ProcessInfo.processInfo.environment["HYPERCODER_TEST"] == nil {
             let c = UNUserNotificationCenter.current()
             c.delegate = self
             c.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }

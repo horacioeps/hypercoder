@@ -1,0 +1,138 @@
+import Foundation
+import Testing
+@testable import Hypercoder
+
+private func scanned(custom: String? = nil, ai: String? = nil, first: String? = nil, last: String? = nil) -> ScannedSession {
+    ScannedSession(id: "12345678-aaaa", cwd: "/w/p", file: URL(fileURLWithPath: "/x.jsonl"), modified: Date(),
+                   customTitle: custom, aiTitle: ai, firstPrompt: first, lastPrompt: last)
+}
+
+private func live(name: String?, source: String?) -> LiveInfo {
+    LiveInfo(pid: 1, sessionId: "12345678-aaaa", cwd: "/w/p", status: "idle", kind: "", entrypoint: "cli", name: name, nameSource: source,
+             promptedAt: 0, statusUpdatedAt: 0)
+}
+
+@Suite struct TitleTests {
+    @Test func yourNameWinsThenClaudesThenThePrompts() {
+        let auto = live(name: "apps-mac-os-8a", source: "auto"), mine = live(name: "Mío", source: "user")
+        #expect(AppStore.title(of: scanned(custom: "Menu bar", ai: "x"), live: mine) == "Menu bar")
+        #expect(AppStore.title(of: scanned(ai: "De Claude"), live: mine) == "Mío")
+        #expect(AppStore.title(of: scanned(ai: "De Claude"), live: auto) == "De Claude")
+        #expect(AppStore.title(of: scanned(first: "a", last: "b"), live: auto) == "apps-mac-os-8a")
+        #expect(AppStore.title(of: scanned(first: "a", last: "b\nc"), live: nil) == "b c")
+        #expect(AppStore.title(of: scanned(first: "a"), live: nil) == "a")
+        #expect(AppStore.title(of: scanned(), live: nil).contains("12345678"))
+    }
+}
+
+@Suite struct ArchiveTests {
+    private func row(_ s: RowState) -> SessionRow { SessionRow(id: "a", title: "", cwd: "", modified: Date(), file: nil, state: s) }
+
+    @Test func archivedHereHidesUnlessRunningHere() {
+        #expect(AppStore.isArchived(row(.archived), here: ["a"], inCursor: [], runningHere: false))
+        #expect(AppStore.isArchived(row(.elsewhere("Cursor", busy: true)), here: ["a"], inCursor: [], runningHere: false))
+        #expect(!AppStore.isArchived(row(.idleHere), here: ["a"], inCursor: [], runningHere: true))
+    }
+
+    @Test func archivedInCursorHidesOnlyWhileInactive() {
+        #expect(AppStore.isArchived(row(.archived), here: [], inCursor: ["a"], runningHere: false))
+        #expect(!AppStore.isArchived(row(.asleep), here: [], inCursor: ["a"], runningHere: false))
+        #expect(!AppStore.isArchived(row(.archived), here: [], inCursor: ["b"], runningHere: false))
+    }
+}
+
+@Suite struct SleepTests {
+    let start = Date(timeIntervalSince1970: 1_000_000)
+
+    private func blockers(_ status: String? = "idle", draft: Bool = false, history: Bool = true, scheduled: Bool = false,
+                          children: [ChildProcess] = []) -> [StopBlocker] {
+        SleepPolicy.blockers(status: status, draft: draft, hasHistory: history, scheduled: scheduled, children: children, sessionStarted: start)
+    }
+
+    @Test func onlyAQuietSessionCanSleep() {
+        #expect(blockers() == [])
+        #expect(blockers("busy") == [.working])
+        #expect(blockers(nil) == [.working])
+        #expect(blockers("waiting") == [.asking])
+        #expect(blockers(draft: true) == [.draft])
+        #expect(blockers(history: false) == [.noHistory])
+        #expect(blockers(scheduled: true) == [.scheduled])
+    }
+
+    @Test func helpersCanBeClosedButRunningCommandsCannot() {
+        let boot = start.addingTimeInterval(3), later = start.addingTimeInterval(900)
+        #expect(blockers(children: [ChildProcess(name: "caffeinate", started: later), ChildProcess(name: "sourcekit-lsp", started: later),
+                          ChildProcess(name: "node", started: boot)]) == [])
+        #expect(blockers(children: [ChildProcess(name: "node", started: later)]) == [.background])
+        #expect(blockers(children: [ChildProcess(name: "zsh", started: boot)]) == [.background])
+    }
+
+    @Test func theLatestActivityCounts() {
+        let now = start
+        let hourAgo = now.addingTimeInterval(-3600), justNow = now.addingTimeInterval(-60)
+        #expect(SleepPolicy.isDue(minutes: 30, lastActivity: [hourAgo, hourAgo], now: now))
+        #expect(!SleepPolicy.isDue(minutes: 30, lastActivity: [hourAgo, justNow], now: now))
+        #expect(!SleepPolicy.isDue(minutes: 0, lastActivity: [hourAgo], now: now))
+        #expect(!SleepPolicy.isDue(minutes: 30, lastActivity: [], now: now))
+    }
+
+    @Test func draftFollowsTheKeyboard() {
+        func after(_ keys: String...) -> Bool {
+            var d = DraftTracker()
+            for k in keys { d.typed(ArraySlice(Array(k.utf8))) }
+            return d.hasDraft
+        }
+        #expect(after("h", "o"))
+        #expect(!after("h", "\r"))
+        #expect(!after("hola\r"))
+        #expect(after("h", "\\", "\r"))                      // "\" + Return: new line, still unsent
+        #expect(!after("\u{1b}[A", "\u{1b}[I"))              // arrow, focus
+        #expect(after("\u{1b}[200~pegado\u{1b}[201~"))
+        #expect(!after("h", "\u{03}"))
+    }
+
+    @Test func seesARunningChildProcess() throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sleep"); p.arguments = ["20"]
+        try p.run()
+        defer { p.terminate() }
+        let info = SessionInspection.read(pid: getpid(), file: nil)
+        #expect(info.children.contains { $0.name == "sleep" })
+        #expect(info.started < Date())
+    }
+}
+
+@Suite struct UpdateTests {
+    private func stamp(_ n: UInt64) -> BundleStamp { BundleStamp(inode: n, size: 1, modified: 1) }
+
+    @Test func needsTheNewAppToSettle() {
+        var w = UpdateWatcher(atLaunch: stamp(1))
+        w.check(stamp(1)); #expect(!w.available)
+        w.check(nil); #expect(!w.available)          // being replaced
+        w.check(stamp(2)); #expect(!w.available)     // just appeared
+        w.check(stamp(2)); #expect(w.available)
+        w.check(stamp(1)); w.check(stamp(1)); #expect(!w.available)
+    }
+
+    @Test func withoutABundleItNeverWarns() {
+        var w = UpdateWatcher(atLaunch: nil)
+        w.check(stamp(2)); w.check(stamp(2))
+        #expect(!w.available)
+    }
+}
+
+@Suite struct PathAndAgeTests {
+    @Test func aFolderDoesNotContainItsLookalike() {
+        #expect(isInside("/w/app/src", "/w/app"))
+        #expect(isInside("/w/app/", "/w/app"))
+        #expect(!isInside("/w/app-2", "/w/app"))
+    }
+
+    @Test func agesUseTheShortestUnit() {
+        func age(_ s: Double) -> String { compactAge(Date().addingTimeInterval(-s)) }
+        #expect(age(125) == "2m")
+        #expect(age(7300) == "2h")
+        #expect(age(3 * 86_400 + 5) == "3d")
+        #expect(age(65 * 86_400) == "2mo")
+    }
+}

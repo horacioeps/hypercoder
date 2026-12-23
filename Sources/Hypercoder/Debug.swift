@@ -31,6 +31,27 @@ enum DebugSnapshot {
                 }
             }
         }
+        // `--commands <file>`: runs the lines written there (select <id> · sleep <id> · restart · restart-when-done), once each.
+        if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
+            let file = URL(fileURLWithPath: args[j + 1])
+            Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+                guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else { return }
+                try? Data().write(to: file)
+                MainActor.assumeIsolated {
+                    let s = AppStore.shared
+                    for line in text.split(separator: "\n") {
+                        let w = line.split(separator: " ").map(String.init)
+                        switch w.first {
+                        case "select": if w.count > 1, let p = s.currentPath { s.select(session: w[1], in: p) }
+                        case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
+                        case "restart": s.requestRestart()
+                        case "restart-when-done": s.restartPending = true
+                        default: break
+                        }
+                    }
+                }
+            }
+        }
         var shot = 0
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             shot += 1

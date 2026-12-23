@@ -26,8 +26,8 @@ enum AgentKind: String, Codable {
 // MARK: - Codex (~/.codex/sessions/YYYY/MM/DD/rollout-…-<id>.jsonl)
 
 enum CodexSessions {
-    static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions")
-    static let index = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/session_index.jsonl")
+    static var root: URL { Paths.home.appendingPathComponent(".codex/sessions") }
+    static var index: URL { Paths.home.appendingPathComponent(".codex/session_index.jsonl") }
 
     private static let lock = NSLock()
     private static var cache: [String: (size: Int, id: String, cwd: String, last: Date, firstPrompt: String?)] = [:]
@@ -90,7 +90,7 @@ enum CodexSessions {
         func flush() {
             guard tools > 0 else { return }
             n += 1
-            msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? "Usó 1 herramienta" : "Usó \(tools) herramientas"))
+            msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? tr("Usó 1 herramienta") : tr("Usó \(tools) herramientas")))
             tools = 0
         }
         for line in data.split(separator: 10) {
@@ -117,7 +117,7 @@ enum CodexSessions {
 // MARK: - Cursor CLI (~/.cursor/chats/<hash>/<chatId>/{meta.json, store.db})
 
 enum CursorCLISessions {
-    static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cursor/chats")
+    static var root: URL { Paths.home.appendingPathComponent(".cursor/chats") }
     private static let lock = NSLock()
     private static var cache: [String: (mtime: Date, title: String?, first: String?)] = [:]
 
@@ -238,7 +238,7 @@ enum CursorCLISessions {
         for m in messages(db) {
             if m.isTool { tools += 1; continue }
             if tools > 0 {
-                n += 1; msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? "Usó 1 herramienta" : "Usó \(tools) herramientas")); tools = 0
+                n += 1; msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? tr("Usó 1 herramienta") : tr("Usó \(tools) herramientas"))); tools = 0
             }
             n += 1
             msgs.append(PreviewMessage(id: n, kind: m.role == "user" ? .user : .assistant, text: String(m.text.prefix(20_000))))
@@ -282,8 +282,8 @@ enum ClaudeUsage {
             let scope = m.range(at: 2).location != NSNotFound ? ns.substring(with: m.range(at: 2)) : ""
             let pct = Double(ns.substring(with: m.range(at: 3))) ?? 0
             let rest = ns.substring(with: m.range(at: 4))
-            var name = period == "week" ? "Semana" : "Sesión (5 h)"
-            if !scope.isEmpty { name += scope == "all models" ? " · todos los modelos" : " · \(scope)" }
+            var name = period == "week" ? tr("Semana") : tr("Sesión (5 h)")
+            if !scope.isEmpty { name += scope == "all models" ? " · " + tr("todos los modelos") : " · \(scope)" }
             var resets: String?
             if let r = rest.range(of: "resets ") {
                 resets = String(rest[r.upperBound...]).replacingOccurrences(of: " (Europe/Madrid)", with: "")
