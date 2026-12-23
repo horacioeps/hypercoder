@@ -51,8 +51,3 @@ Necesita macOS 14 o posterior y las Command Line Tools (no hace falta Xcode).
 - **Terminal:** [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Cada sesión abierta es un `claude --resume <id>` (o `claude --session-id <id>` si es nueva), con el mismo entorno que tu shell de inicio.
 - **Renombrar:** añade al `.jsonl` el mismo registro que escribe `/rename` (`{"type":"custom-title",…}`).
 
-## Repos
-
-- **Público** ([horacioeps/hypercoder](https://github.com/horacioeps/hypercoder)): solo el código. Se actualiza con `./scripts/publicar.sh`, que copia `Sources/`, `scripts/build-app.sh`, `scripts/make-icon.swift`, `Package.*` y este README sin esta parte, y firma como Horacio Pérez Sánchez <horacio@horacio-ps.com>.
-- **Privado** (`origin`, horacioeps/hypercoder-privado): todo, con `sesiones/` e `HISTORICO.md`.
-
