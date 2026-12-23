@@ -223,3 +223,34 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(!s.toSave(panelsDragged: false).proporcion)
     }
 }
+
+@Suite struct RemoteTests {
+    @Test func onlyPlainMachineNamesReachSSH() {
+        for ok in ["labserver", "me@server.example.org", "10.0.0.3"] { #expect(Remote.isValidHost(ok)) }
+        for bad in ["", "-oProxyCommand=x", "a b", "a;b", "$(x)"] { #expect(!Remote.isValidHost(bad)) }
+    }
+    @Test func projectFoldersAreSafeThere() {
+        #expect(Remote.folder(for: "/x/Investigación ampliada") == "Investigacion-ampliada")
+        #expect(Remote.folder(for: "/x/a'; rm -rf b") == "a-rm--rf-b")
+        #expect(Remote.folder(for: "/x/..") == "project")
+    }
+    @Test func titlesComeFromTheTerminal() {
+        func t(_ s: String) -> String? { Remote.sessionTitle(s, folder: "Grants", host: "labserver") }
+        #expect(t("✳ Buscar convocatorias") == "Buscar convocatorias")
+        #expect(t("Números del 1 al 5 - grok") == "Números del 1 al 5")
+        for none in ["✳ Claude Code", "Grants", "labserver", "horacio@labserver: ~", "~/hypercoder", ""] { #expect(t(none) == nil) }
+    }
+    @Test func automaticAnswersAreToldFromTyping() {
+        func k(_ s: String) -> String? { Remote.reply(Array(s.utf8)[...]) }
+        #expect(k("\u{1b}[?65;20;1c") == "da1" && k("\u{1b}[>65;20;1c") == "da2" && k("\u{1b}P>|SwiftTerm 1.21.0\u{1b}\\") == "dcs")
+        for typed in ["c", "hola", "\u{1b}", "\u{1b}[A", "\u{1b}[13;2u", "\u{1b}[200~abc\u{1b}[201~"] { #expect(k(typed) == nil) }
+    }
+    @Test func theScriptIsValidBash() throws {
+        let p = Process(), i = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash"); p.arguments = ["-n"]; p.standardInput = i
+        try p.run()
+        i.fileHandleForWriting.write(Data(Remote.script.utf8)); try i.fileHandleForWriting.close()
+        p.waitUntilExit()
+        #expect(p.terminationStatus == 0)
+    }
+}

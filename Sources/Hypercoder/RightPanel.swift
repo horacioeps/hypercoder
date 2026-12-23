@@ -56,7 +56,7 @@ struct RightPanel: View {
     // MARK: Terminal theme
 
     private var themeCard: some View {
-        let mismatched = store.terminals.values.filter { $0.running && $0.isLight != store.terminalIsLight }.count
+        let mismatched = store.terminals.values.filter { $0.running && $0.remote == nil && $0.isLight != store.terminalIsLight }.count
         return card("Tema de la terminal", key: "tema", icon: "circle.lefthalf.filled") {
             Picker("", selection: Binding(get: { store.claudeTheme }, set: { store.claudeTheme = $0 })) {
                 Text("Automático (como el sistema)").tag("auto")
@@ -290,6 +290,7 @@ struct RightPanel: View {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
+                        if let host = store.remotes[id]?.host { HostTag(host: host) }
                     }
                     Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (isHere ? " · Hypercoder" : "") + " · " + state)
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(1)
@@ -302,7 +303,7 @@ struct RightPanel: View {
         }
         .buttonStyle(.plain)
         .help("Ir a esta sesión · clic derecho: archivar o eliminar")
-        .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor) }
+        .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor || store.remotes[id] != nil) }
     }
 
     // MARK: Building blocks
@@ -406,6 +407,8 @@ struct SessionActions: View {
         }
         if !deletable {
             EmptyView()
+        } else if let r = store.remotes[id] {
+            Button("Terminar en \(r.host)…") { store.deleteSession(id, title: title, cwd: cwd) }
         } else if store.isOpenElsewhere(id) {
             Button("Eliminar… (ciérrala antes donde está abierta)") {}.disabled(true)
         } else {

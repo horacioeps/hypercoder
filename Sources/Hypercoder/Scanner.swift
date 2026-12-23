@@ -31,6 +31,8 @@ struct LiveInfo: Equatable {
     let statusUpdatedAt: Double
     /// Codex and Cursor CLI sessions appear here only when they run in Hypercoder.
     var agent: AgentKind = .claude
+    /// Machine it runs on, if it isn't this Mac.
+    var host: String? = nil
 
     /// Automatic sessions (scripts using `claude -p`, or launched by another app from the temp folder):
     /// they aren't your conversations and aren't shown in the activity list.

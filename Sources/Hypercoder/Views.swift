@@ -476,14 +476,18 @@ struct SessionList: View {
                     Button("Renombrar…") { store.rename(r) }
                     if store.terminals[id]?.running == true {
                         Divider()
-                        if r.kind == .claude { Button("Dormir ahora") { store.sleepNow(id) } }
-                        Button("Cerrar sesión") { store.stop(id) }
+                        if let host = r.host {
+                            Button("Desconectar (sigue en \(host))") { store.stop(id) }
+                        } else {
+                            if r.kind == .claude { Button("Dormir ahora") { store.sleepNow(id) } }
+                            Button("Cerrar sesión") { store.stop(id) }
+                        }
                     } else if r.state == .asleep {
                         Divider()
                         Button("Cerrar sesión") { store.stop(id) }
                     }
                     Divider()
-                    SessionActions(id: id, title: r.title, cwd: r.cwd, deletable: r.kind != .cursor)
+                    SessionActions(id: id, title: r.title, cwd: r.cwd, deletable: r.kind != .cursor || r.host != nil)
                 }
             } primaryAction: { ids in
                 if let id = ids.first, let r = all.first(where: { $0.id == id }) {
@@ -509,6 +513,7 @@ struct NewSessionItems: View {
         Button(AgentKind.claude.label) { AppStore.shared.newSession() }
         Button(AgentKind.cursor.label) { AppStore.shared.newSession(.cursor) }
         Button(AgentKind.codex.label) { AppStore.shared.newSession(.codex) }
+        RemoteSessionItems()
     }
 }
 
@@ -570,12 +575,16 @@ struct SessionRowView: View {
         ViewThatFits(in: .horizontal) {
             if let memory { content(memory: memory) }
             content(memory: nil)
+            if row.host != nil {
+                content(memory: nil, compact: true)
+                content(memory: nil, compact: true, agent: false)
+            }
         }
         .padding(.vertical, sp(2))
         .help(row.state.label.isEmpty ? row.title : "\(row.title) — \(row.state.label)")
     }
 
-    private func content(memory: UInt64?) -> some View {
+    private func content(memory: UInt64?, compact: Bool = false, agent: Bool = true) -> some View {
         HStack(spacing: sp(7)) {
             if row.state == .asleep {
                 Image(systemName: "moon.fill").font(.system(size: 9)).foregroundStyle(.secondary).frame(width: 9, height: 9)
@@ -594,9 +603,10 @@ struct SessionRowView: View {
                 }
             }
             if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
-            if row.kind != .claude {
+            if agent, row.kind != .claude {
                 AgentTag(kind: row.kind)
             }
+            if let host = row.host { HostTag(host: host, compact: compact) }
             Spacer(minLength: 6)
             Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
                 .monospacedDigit().lineLimit(1).fixedSize()
@@ -661,18 +671,18 @@ struct SessionDetail: View {
             if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id)) {
-                        if t.running { ModeSwitch() }
+                        if let r = t.remote { HostTag(host: r.host) } else if t.running { ModeSwitch() }
                     }
                     if !t.running {
                         HStack {
-                            Text("La sesión se ha cerrado.").font(.system(size: fs(12)))
+                            Text(t.remote == nil ? "La sesión se ha cerrado." : "Desconectada o terminada. Al reabrirla sigue donde estaba.").font(.system(size: fs(12)))
                             Spacer()
                             Button("Reabrir") { store.reopen(id) }
                         }
                         .padding(.horizontal, sp(12)).padding(.vertical, sp(6))
                         .background(Color.orange.opacity(0.15))
                     }
-                    if t.running && store.chatMode && !t.unidentified {
+                    if t.running && store.chatMode && !t.unidentified && t.remote == nil {
                         ChatPane(session: t, project: project)
                     } else {
                         TerminalHost(view: t.view)

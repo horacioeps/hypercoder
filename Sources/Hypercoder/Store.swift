@@ -49,6 +49,8 @@ struct SessionRow: Identifiable, Hashable {
     let file: URL?
     let state: RowState
     var kind: AgentKind = .claude
+    /// Machine it runs on, if it isn't this Mac.
+    var host: String? = nil
 
     static func == (a: SessionRow, b: SessionRow) -> Bool {
         a.id == b.id && a.title == b.title && a.modified == b.modified && a.state == b.state && a.cwd == b.cwd
@@ -228,6 +230,10 @@ final class AppStore {
         showRightPanel = defaults.object(forKey: "showRightPanel") as? Bool ?? false
         terminalFontSize = defaults.object(forKey: "terminalFontSize") as? Double ?? 13
         terminalLineSpacing = defaults.object(forKey: "terminalLineSpacing2") as? Double ?? 1.32
+        remoteHost = defaults.string(forKey: "remoteHost") ?? ""
+        if let d = defaults.data(forKey: "remoteSessions"), let list = try? JSONDecoder().decode([RemoteSession].self, from: d) {
+            remotes = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        }
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
         useCursorArchive = defaults.object(forKey: "useCursorArchive") as? Bool ?? true
@@ -256,11 +262,11 @@ final class AppStore {
     // MARK: Periodic refresh
 
     func refresh() {
-        let lv = scanner.liveSessions() + terminals.values.filter { $0.running && $0.kind != .claude }.map(\.liveInfo).sorted { $0.pid < $1.pid }
+        let lv = scanner.liveSessions() + terminals.values.filter { $0.running && ($0.kind != .claude || $0.remote != nil) }.map(\.liveInfo).sorted { $0.pid < $1.pid }
         if lv != live {
             // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
-            for old in live where !old.isAutomatic && (old.agent == .claude || scannedTitle(old.sessionId) != nil) && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
+            for old in live where !old.isAutomatic && old.host == nil && (old.agent == .claude || scannedTitle(old.sessionId) != nil) && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
                 recentlyEnded.insert((old, Date()), at: 0)
             }
             recentlyEnded.removeAll { now.contains($0.info.sessionId) || Date().timeIntervalSince($0.at) > 3600 }
@@ -313,7 +319,7 @@ final class AppStore {
     /// Passes the times of its answers to the terminal on screen; while it works, the last one isn't finished.
     private func updateTurns(_ t: TerminalSession) {
         let id = t.sessionId
-        guard t.running, t.kind == .claude, !chatMode, let msgs = conversations[id] else { t.view.turns = []; return }
+        guard t.running, t.kind == .claude, t.remote == nil, !chatMode, let msgs = conversations[id] else { t.view.turns = []; return }
         let stamp = conversationStamp[id] ?? 0
         if turnsCache?.id != id || turnsCache?.stamp != stamp || turnsCache?.count != msgs.count {
             turnsCache = (id, stamp, msgs.count, FinishedTurn.from(msgs))
@@ -401,7 +407,8 @@ final class AppStore {
     /// Same title as the left list for any session already read from disk, so both panels agree;
     /// otherwise the live name Claude gave it.
     func title(forSession id: String, liveName: String?) -> String {
-        scannedTitle(id) ?? liveName ?? tr("Sesión \(String(id.prefix(8)))")
+        if let r = remotes[id] { return r.title ?? tr("Nueva sesión") }
+        return scannedTitle(id) ?? liveName ?? tr("Sesión \(String(id.prefix(8)))")
     }
 
     func title(of l: LiveInfo) -> String {
@@ -411,6 +418,7 @@ final class AppStore {
     }
 
     private func scannedTitle(_ id: String) -> String? {
+        if let r = remotes[id] { return r.title }
         for list in scanned.values {
             if let s = list.first(where: { $0.id == id }) { return title(of: s) }
         }
@@ -424,6 +432,11 @@ final class AppStore {
         for s in scanned[project] ?? [] {
             seen.insert(s.id)
             rows.append(SessionRow(id: s.id, title: title(of: s), cwd: s.cwd, modified: s.modified, file: s.file, state: state(of: s.id), kind: s.kind ?? .claude))
+        }
+        // On another machine.
+        for r in remotes.values where r.project == project {
+            seen.insert(r.id)
+            rows.append(SessionRow(id: r.id, title: r.title ?? tr("Nueva sesión"), cwd: project, modified: r.modified, file: nil, state: state(of: r.id), kind: r.kind, host: r.host))
         }
         // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
@@ -488,6 +501,7 @@ final class AppStore {
     /// Moves the session to the Trash (recoverable from there) after asking. Closes it first if it
     /// is open here; refuses if it is open elsewhere, because that program would keep writing to it.
     func deleteSession(_ id: String, title: String, cwd: String?) {
+        if let r = remotes[id] { deleteRemote(r, title: title); return }
         if isOpenElsewhere(id) {
             let a = NSAlert()
             a.messageText = tr("Esta sesión está abierta en otro sitio")
@@ -703,6 +717,70 @@ final class AppStore {
         launch(id: UUID().uuidString.lowercased(), project: project, cwd: project, resume: false, kind: kind)
     }
 
+    // MARK: Sessions on another machine
+
+    /// Machine for those sessions, as you would write it after `ssh` (Settings); empty: none.
+    var remoteHost = "" { didSet { defaults.set(remoteHost, forKey: "remoteHost") } }
+    var validRemoteHost: String? {
+        let h = remoteHost.trimmingCharacters(in: .whitespaces)
+        return Remote.isValidHost(h) ? h : nil
+    }
+    private(set) var remotes: [String: RemoteSession] = [:] {
+        didSet { if let d = try? JSONEncoder().encode(Array(remotes.values)) { defaults.set(d, forKey: "remoteSessions") } }
+    }
+
+    func newSession(_ kind: AgentKind, on host: String) {
+        guard let project = currentPath else { addProjectViaPanel(); return }
+        let id = UUID().uuidString.lowercased()
+        remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight)
+        launch(id: id, project: project, cwd: project, resume: false, kind: kind)
+    }
+
+    /// Name the program gives the conversation, unless you named it.
+    func remoteTitle(_ title: String, for id: String) {
+        guard let r = remotes[id], !r.named, r.title != title else { return }
+        remotes[id]?.title = title
+        tick += 1
+    }
+
+    func remoteActivity(_ id: String) { remotes[id]?.modified = Date() }
+
+    private func renameRemote(_ r: RemoteSession) {
+        let a = NSAlert()
+        a.messageText = tr("Renombrar sesión")
+        let field = NSTextField(string: r.title ?? "")
+        field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
+        a.accessoryView = field
+        a.addButton(withTitle: tr("Renombrar"))
+        a.addButton(withTitle: tr("Cancelar"))
+        a.window.initialFirstResponder = field
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        remotes[r.id]?.named = !name.isEmpty
+        if !name.isEmpty { remotes[r.id]?.title = name }
+        tick += 1
+    }
+
+    private func deleteRemote(_ r: RemoteSession, title: String) {
+        let a = NSAlert()
+        a.messageText = tr("¿Terminar «\(title)» en \(r.host)?")
+        a.informativeText = tr("Se corta lo que esté haciendo y desaparece de esta lista. La conversación y sus ficheros se quedan en \(r.host).")
+        a.alertStyle = .warning
+        a.addButton(withTitle: tr("Terminar"))
+        a.addButton(withTitle: tr("Cancelar"))
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        Remote.end(r)
+        terminals[r.id]?.stop()
+        terminals[r.id] = nil
+        remotes[r.id] = nil
+        localArchived.remove(r.id)
+        attention.remove(r.id)
+        for (p, sel) in selection where sel == r.id { selection[p] = nil }
+        saveOpenSessions()
+        save()
+        tick += 1
+    }
+
     /// Gives new Codex and Cursor sessions their real id as soon as the program has chosen it.
     private func identifyNewSessions() {
         for t in terminals.values where t.unidentified && t.running {
@@ -721,7 +799,7 @@ final class AppStore {
     }
 
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
-        let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind)
+        let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
         t.applyFont(scale: fontScale)
         t.onExit = { t in
             MainActor.assumeIsolated {
@@ -750,7 +828,8 @@ final class AppStore {
     func stop(_ id: String) -> Bool {
         if sleeping.removeValue(forKey: id) != nil { return true }
         guard let t = terminals[id], t.running else { return true }
-        if state(of: id) == .working {
+        // On another machine closing only disconnects: the session goes on there.
+        if t.remote == nil, state(of: id) == .working {
             let a = NSAlert()
             a.messageText = tr("Esta sesión está trabajando")
             a.informativeText = tr("Si la cierras ahora se corta lo que está haciendo. La conversación no se pierde.")
@@ -771,7 +850,7 @@ final class AppStore {
 
     /// Closes a session's process and keeps it in the lists; it resumes when you go back to it.
     func putToSleep(_ id: String) {
-        guard let t = terminals[id], t.running, t.kind == .claude else { return }
+        guard let t = terminals[id], t.running, t.kind == .claude, t.remote == nil else { return }
         sleeping[id] = SleepingSession(id: id, project: t.project, cwd: t.cwd, pid: t.pid)
         attention.remove(id)
         t.stop()
@@ -784,7 +863,7 @@ final class AppStore {
         let minutes = sleepMinutes
         guard minutes > 0, !inspecting else { return }
         let due = terminals.values.filter { t in
-            t.running && t.kind == .claude && t.sessionId != visibleSession && !attention.contains(t.sessionId)
+            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId)
                 && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, statusDate(t)])
         }
         guard !due.isEmpty else { return }
@@ -860,7 +939,7 @@ final class AppStore {
     /// Restarts with the same sessions. If any would lose something, asks whether to wait for it.
     func requestRestart() {
         if restartPending { restartPending = false; return }
-        inspect(terminals.values.filter(\.running)) { found in
+        inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             let busy = found.map { ($0.0, s.blockers($0.0, $0.1)) }.filter { !$0.1.isEmpty }
             guard !busy.isEmpty else { s.restartNow(); return }
@@ -882,7 +961,7 @@ final class AppStore {
 
     /// While waiting: restarts once only timers are left (they may never end; the alert already said so).
     private func restartIfReady() {
-        inspect(terminals.values.filter(\.running)) { found in
+        inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             guard s.restartPending, found.allSatisfy({ s.blockers($0.0, $0.1).allSatisfy { $0 == .scheduled || $0 == .noHistory } }) else { return }
             s.restartNow()
@@ -919,6 +998,7 @@ final class AppStore {
     }
 
     func rename(_ row: SessionRow) {
+        if let r = remotes[row.id] { renameRemote(r); return }
         guard row.kind == .claude else {
             let a = NSAlert()
             a.messageText = tr("Solo se pueden renombrar las sesiones de Claude")
@@ -1072,7 +1152,8 @@ final class AppStore {
 
     func confirmQuit() -> Bool {
         if restarting { return true }
-        let open = terminals.values.filter(\.running)
+        // The ones on another machine go on there.
+        let open = terminals.values.filter { $0.running && $0.remote == nil }
         guard !open.isEmpty else { return true }
         let working = open.filter { state(of: $0.sessionId) == .working }
         let a = NSAlert()
@@ -1201,7 +1282,7 @@ final class AppStore {
 
     /// Reopens the sessions open here (unless working) so they pick up the current theme.
     func reopenForTheme() {
-        for t in terminals.values where t.running && !t.unidentified && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
+        for t in terminals.values where t.running && t.remote == nil && !t.unidentified && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
             let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
             t.onExit = { _ in
                 MainActor.assumeIsolated {
@@ -1237,7 +1318,7 @@ final class AppStore {
     /// Saves which sessions were open or asleep here, to bring them back next time.
     func saveOpenSessions() {
         // A session without messages has nothing to resume.
-        let open = terminals.values.filter { $0.running && !$0.unidentified && sleeping[$0.sessionId] == nil && ($0.kind != .claude || file(of: $0.sessionId, in: $0.project) != nil) }
+        let open = terminals.values.filter { $0.running && !$0.unidentified && sleeping[$0.sessionId] == nil && ($0.kind != .claude || $0.remote != nil || file(of: $0.sessionId, in: $0.project) != nil) }
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         let asleep = sleeping.values.map { ["id": $0.id, "project": $0.project, "cwd": $0.cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"] }
         defaults.set(open + asleep, forKey: "openSessions")

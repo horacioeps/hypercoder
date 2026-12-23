@@ -10,6 +10,7 @@ A lightweight native macOS app to manage your **Claude Code** sessions (plus **C
 - **One-click links** in the chat and the terminal: web addresses and files that exist (full paths, with spaces, cut across lines, or relative to the project, like `Sources/App.swift:12`). Programs and scripts are never run: they are shown in the Finder.
 - **Full-width terminal**, up to the panels with a margin; you can limit it in Settings.
 - **New Claude, Cursor CLI or Codex sessions:** “New” starts a Claude one and its arrow lets you choose. For Codex it runs the newest version found (PATH, the ChatGPT app, or the Cursor / VS Code extension).
+- **Sessions on another machine over SSH:** type its name in Settings and the arrow of “New” offers Claude, Cursor CLI and Codex there. They run inside `tmux`, in `~/hypercoder/<project>`: they use none of your Mac's memory, go on when you quit the app and reconnect by themselves. That machine (Linux) needs `tmux` and the programs installed and signed in.
 - **Every project in sight:** when the tabs don’t fit, the longest names are shortened, except the selected one.
 - **Title bar above the session:** project › session name, in large type and in the color of the project tab, with the Chat / Terminal switch on the right.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.

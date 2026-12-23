@@ -1,0 +1,239 @@
+import AppKit
+import SwiftUI
+
+/// A session that runs on another machine over SSH: this Mac only holds the connection.
+/// There it lives inside tmux, so it goes on when Hypercoder quits, the Mac sleeps or the network drops.
+struct RemoteSession: Codable, Equatable {
+    let id: String
+    let project: String
+    let host: String
+    let kind: AgentKind
+    /// Theme it was started with: the program keeps it when you reconnect.
+    let light: Bool
+    var title: String?
+    /// The title is yours: the program's no longer replaces it.
+    var named = false
+    var modified = Date()
+}
+
+enum Remote {
+    /// Something ssh takes as a machine name, never as an option.
+    static func isValidHost(_ h: String) -> Bool {
+        h.range(of: "^[A-Za-z0-9_][A-Za-z0-9._@-]*$", options: .regularExpression) != nil
+    }
+
+    static func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+    /// Folder of the project there (~/hypercoder/<name>), without accents or odd characters.
+    static func folder(for project: String) -> String {
+        let name = (project as NSString).lastPathComponent.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en"))
+        let clean = name.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: ".-"))
+        return clean.isEmpty ? "project" : clean
+    }
+
+    static let sshOptions = ["-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
+
+    /// What the terminal runs: connects, and connects again whenever the connection (not the session) is lost.
+    static func command(_ r: RemoteSession) -> (path: String, args: [String]) {
+        let b64 = Data(script.utf8).base64EncodedString()
+        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(folder(for: r.project))) \(r.light ? "light" : "dark")"
+        let lost = tr("Sin conexión con \(r.host). Lo intento otra vez en 5 segundos… (¿necesita VPN?)")
+        let loop = """
+        while :; do
+          /usr/bin/ssh -t "$@"
+          r=$?
+          [ $r -ne 255 ] && exit $r
+          printf '\\033[?1049l\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?2004l\\r\\n%s\\r\\n' \(quote(lost))
+          sleep 5
+        done
+        """
+        return ("/bin/sh", ["-c", loop, "hypercoder-ssh"] + sshOptions + [r.host, there])
+    }
+
+    /// Ends the session there. The conversation stays in that machine.
+    static func end(_ r: RemoteSession) {
+        run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", r.host, "tmux -S ~/hypercoder/.hc/tmux.sock kill-session -t \(quote("=hc-" + r.id))"]) { _ in }
+    }
+
+    /// Copies files there and gives their paths on that machine (nil if it fails).
+    static func upload(_ files: [URL], to host: String, then done: @escaping @MainActor ([String]?) -> Void) {
+        let batch = String(UUID().uuidString.prefix(8)).lowercased()
+        let dir = "hypercoder/.hc/files/\(batch)"
+        run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", host, "mkdir -p ~/\(dir) && cd ~/\(dir) && pwd"]) { out in
+            guard let base = out?.split(separator: "\n").last.map(String.init), base.hasPrefix("/") else {
+                DispatchQueue.main.async { MainActor.assumeIsolated { done(nil) } }
+                return
+            }
+            run("/usr/bin/scp", ["-q", "-r"] + sshOptions + ["-o", "BatchMode=yes"] + files.map(\.path) + ["\(host):\(dir)/"]) { ok in
+                DispatchQueue.main.async { MainActor.assumeIsolated { done(ok == nil ? nil : files.map { base + "/" + $0.lastPathComponent }) } }
+            }
+        }
+    }
+
+    /// Runs a program off the main thread and gives what it printed, or nil if it failed.
+    private static func run(_ path: String, _ args: [String], then done: @escaping @Sendable (String?) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process(), out = Pipe()
+            p.executableURL = URL(fileURLWithPath: path)
+            p.arguments = args
+            p.environment = ShellEnv.get().env
+            p.standardInput = FileHandle.nullDevice
+            p.standardOutput = out
+            p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { done(nil); return }
+            let d = out.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            done(p.terminationStatus == 0 ? String(decoding: d, as: UTF8.self) : nil)
+        }
+    }
+
+    /// Which question of the program this is the terminal's automatic answer to; nil if it's something you typed.
+    static func reply(_ d: ArraySlice<UInt8>) -> String? {
+        let s = String(decoding: d, as: UTF8.self)
+        if s.hasPrefix("\u{1b}P") { return "dcs" }
+        if s.hasPrefix("\u{1b}]") { return "osc" }
+        if s.hasSuffix("c"), s.hasPrefix("\u{1b}[?") { return "da1" }
+        if s.hasSuffix("c"), s.hasPrefix("\u{1b}[>") { return "da2" }
+        return nil
+    }
+
+    /// Session name in a terminal title («✳ Topic», «Topic - grok»); nil if it says nothing about the conversation.
+    static func sessionTitle(_ title: String, folder: String, host: String) -> String? {
+        guard !title.hasPrefix("~"), !title.hasPrefix("/") else { return nil } // a folder
+        var t = title
+        while let f = t.unicodeScalars.first, !CharacterSet.alphanumerics.contains(f), !"«¿¡\"(".unicodeScalars.contains(f) { t.unicodeScalars.removeFirst() }
+        for tail in [" - grok", " - Cursor Agent", " | " + folder] where t.hasSuffix(tail) { t.removeLast(tail.count) }
+        t = t.trimmingCharacters(in: .whitespaces)
+        let generic = ["", "claude", "claude code", "codex", "grok", "cursor", "cursor agent", "cursor-agent", "bash", "tmux", "node", folder.lowercased(), host.lowercased()]
+        guard !generic.contains(t.lowercased()), !t.contains("@") else { return nil }
+        return String(t.prefix(90))
+    }
+
+    /// Runs on the other machine (Linux). `open` attaches to the session or starts it; `inner` is what runs inside tmux.
+    static let script = #"""
+    # Written by Hypercoder on every connection; changes here are lost.
+    H="$HOME/hypercoder/.hc"
+    mkdir -p "$H/ids"; chmod 700 "$H"
+
+    newest() {
+      for p in "$@"; do
+        [ -x "$p" ] || continue
+        v=$(timeout 10 "$p" --version </dev/null 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+        [ -n "$v" ] && echo "$v $p"
+      done | sort -V | tail -1 | cut -d' ' -f2-
+    }
+    last() { ls -d "$@" 2>/dev/null | sort -V | tail -1; }
+    family() { echo "$1"; for c in $(pgrep -P "$1"); do family "$c"; done; }
+
+    # Codex chooses its own session id. It is in the path of the file it keeps open; if that can't be read,
+    # the first conversation started in this folder since then that no other session here has.
+    watch_codex() {
+      while sleep 3 && kill -0 "$1" 2>/dev/null; do
+        f=$(for p in $(family "$1"); do ls -l "/proc/$p/fd" 2>/dev/null; done | grep -oE 'rollout-[^/]*\.jsonl' | sort | head -1)
+        if [ -z "$f" ]; then
+          for c in $(find "$HOME/.codex/sessions" -name 'rollout-*.jsonl' -newer "$H/ids/$2.start" 2>/dev/null | sort); do
+            head -1 "$c" | grep -qF "\"cwd\":\"$PWD\"" || continue
+            n=${c%.jsonl}; grep -qsxF "${n: -36}" "$H"/ids/* && continue
+            f=${c##*/}; break
+          done
+        fi
+        [ -n "$f" ] && { f=${f%.jsonl}; echo "${f: -36}" > "$H/ids/$2"; rm -f "$H/ids/$2.start"; return; }
+      done
+    }
+
+    inner() {
+      kind=$1 id=$2 dir=$3 theme=$4
+      export COLORTERM=truecolor
+      cd "$HOME/hypercoder/$dir" || exit 1
+      saved=$(cat "$H/ids/$id" 2>/dev/null)
+      case "$kind" in
+        claude)
+          name="Claude Code"
+          exe=$(newest "$(command -v claude)" "$(last "$HOME"/.cursor/extensions/anthropic.claude-code-*/resources/native-binary/claude)")
+          if ls "$HOME"/.claude/projects/*/"$id.jsonl" >/dev/null 2>&1; then set -- --resume "$id"; else set -- --session-id "$id"; fi
+          set -- "$@" --settings "{\"theme\":\"$theme\"}";;
+        codex)
+          name="Codex"
+          exe=$(newest "$(command -v codex)" "$(last "$HOME"/.cursor/extensions/openai.chatgpt-*/bin/linux-*/codex)")
+          set --
+          [ -n "$saved" ] && set -- resume "$saved"
+          [ -n "$exe" ] && "$exe" --help 2>/dev/null | grep -q -- --no-daemon && set -- "$@" --no-daemon
+          if [ -n "$exe" ] && ! "$exe" login status >/dev/null 2>&1; then "$exe" login --device-auth; fi;;
+        cursor)
+          name="Cursor CLI"
+          exe=$(command -v cursor-agent)
+          set --
+          # Resuming a session without messages would open its session picker instead.
+          if ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$id" >/dev/null 2>&1; then set -- --resume "$id"
+          elif [ -n "$exe" ] && "$exe" --help 2>/dev/null | grep -q -- --session-id; then set -- --session-id "$id"; fi;;
+      esac
+      if [ -z "$exe" ]; then echo "$name: not installed on $(hostname)"; read -r _; exit 1; fi
+      if [ "$kind" = codex ] && [ -z "$saved" ]; then : > "$H/ids/$id.start"; watch_codex $$ "$id" & fi
+      began=$SECONDS
+      "$exe" "$@"
+      r=$?
+      if [ $r -ne 0 ] && [ $((SECONDS - began)) -lt 10 ]; then echo; echo "$name: exit $r"; read -r _; fi
+      exit $r
+    }
+
+    open() {
+      command -v tmux >/dev/null || { echo "tmux is not installed on $(hostname)"; exit 1; }
+      mkdir -p "$HOME/hypercoder/$3"
+      cat > "$H/tmux.conf" <<'CONF'
+    set -g default-terminal "tmux-256color"
+    set -ga terminal-overrides ",*:Tc"
+    set -g status off
+    set -g prefix None
+    set -g mouse on
+    set -g set-titles on
+    set -g set-titles-string "#T"
+    set -s escape-time 10
+    set -s extended-keys on
+    set -s set-clipboard on
+    set -g focus-events on
+    set -g history-limit 50000
+    CONF
+      set -- "$1" "$2" "$3" "$4" tmux -u -S "$H/tmux.sock" -f "$H/tmux.conf"
+      k=$1 i=$2 d=$3 t=$4; shift 4
+      if "$@" has-session -t "=hc-$i" 2>/dev/null; then exec "$@" attach-session -d -t "=hc-$i"; fi
+      exec "$@" new-session -s "hc-$i" -c "$HOME/hypercoder/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
+    }
+
+    cmd=$1; shift
+    case "$cmd" in open) open "$@";; inner) inner "$@";; esac
+    exit
+    """#
+}
+
+/// Marks a session that runs on another machine.
+struct HostTag: View {
+    let host: String
+    /// Just the icon, in a narrow list.
+    var compact = false
+    var body: some View {
+        HStack(spacing: sp(3)) {
+            Image(systemName: "server.rack").font(.system(size: fs(8)))
+            if !compact { Text(verbatim: host).font(.system(size: fs(9.5), weight: .semibold)) }
+        }
+        .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
+        .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.blue.opacity(0.18)))
+        .foregroundStyle(.secondary)
+        .lineLimit(1).fixedSize()
+        .help("Corre en \(host): sigue aunque cierres Hypercoder o el Mac")
+    }
+}
+
+/// New session on the other machine, with any of the three agents (menu bar and arrow of «Nueva»).
+struct RemoteSessionItems: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        if let host = store.validRemoteHost {
+            Section("En \(host), sin gastar memoria de este Mac") {
+                ForEach([AgentKind.claude, .cursor, .codex], id: \.self) { k in
+                    Button { store.newSession(k, on: host) } label: { Text(verbatim: "\(k.label) · \(host)") }
+                }
+            }
+        }
+    }
+}

@@ -81,7 +81,15 @@ final class HCTerminalView: LocalProcessTerminalView {
     /// Sees what goes to the program, to know whether there is unsent text.
     var onInput: ((ArraySlice<UInt8>) -> Void)?
 
+    /// tmux asks what terminal this is once, when it connects. Later questions come from the program inside it,
+    /// and tmux would type those answers into its message box.
+    private var answered = Set<String>()
+
     override func send(source: TerminalView, data: ArraySlice<UInt8>) {
+        if remoteHost != nil, let r = Remote.reply(data) {
+            if answered.insert(r).inserted { super.send(source: source, data: data) }
+            return
+        }
         onInput?(data)
         super.send(source: source, data: data)
     }
@@ -177,11 +185,36 @@ final class HCTerminalView: LocalProcessTerminalView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Set when the program runs on another machine: files are copied there first.
+    var remoteHost: String?
+
+    private func give(_ files: [URL]) {
+        guard let host = remoteHost else { send(txt: files.map { shellQuote($0.path) }.joined(separator: " ") + " "); return }
+        Remote.upload(files, to: host) { [weak self] paths in
+            guard let self, let paths else {
+                let a = NSAlert()
+                a.messageText = tr("No se ha podido copiar a \(host)")
+                a.informativeText = tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")
+                a.runModal()
+                return
+            }
+            self.send(txt: paths.map { self.shellQuote($0) }.joined(separator: " ") + " ")
+        }
+    }
+
+    /// The clipboard's image as a file, to copy it to the other machine.
+    private func clipboardImage() -> URL? {
+        let pb = NSPasteboard.general
+        guard let png = pb.data(forType: .png) ?? pb.data(forType: .tiff).flatMap({ NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }) else { return nil }
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("hypercoder-\(UUID().uuidString.prefix(8)).png")
+        return (try? png.write(to: f)) == nil ? nil : f
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty else { return false }
-        send(txt: urls.map { shellQuote($0.path) }.joined(separator: " ") + " ")
+        give(urls)
         return true
     }
 
@@ -189,10 +222,11 @@ final class HCTerminalView: LocalProcessTerminalView {
         let pb = NSPasteboard.general
         if pb.string(forType: .string) == nil {
             if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-                send(txt: urls.map { shellQuote($0.path) }.joined(separator: " ") + " ")
+                give(urls)
                 return
             }
             if pb.canReadItem(withDataConformingToTypes: [NSPasteboard.PasteboardType.png.rawValue, NSPasteboard.PasteboardType.tiff.rawValue]) {
+                if remoteHost != nil { if let f = clipboardImage() { give([f]) }; return }
                 send([0x16]) // Ctrl+V: Claude Code reads the image from the clipboard
                 return
             }
@@ -211,6 +245,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private(set) var sessionId: String
     /// New Codex or Cursor session whose real id isn't known yet (`sessionId` is provisional).
     private(set) var unidentified = false
+    /// Runs on another machine: the process here is just the SSH connection.
+    let remote: RemoteSession?
     func identify(_ id: String) { sessionId = id; unidentified = false }
     let project: String
     let cwd: String
@@ -241,18 +277,26 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     private func titleChanged(_ title: String) {
         // They also spin it while starting; that isn't work you asked for.
-        guard kind != .claude, asked else { return }
+        guard kind != .claude || remote != nil else { return }
+        if let r = remote, Self.agentStatus(title: title) == .idle, let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
+            AppStore.shared.remoteTitle(name, for: sessionId)
+        }
+        guard asked else { return }
         let new = Self.agentStatus(title: title)
         guard new != status else { return }
         statusAt = Date().timeIntervalSince1970 * 1000
         if status == .idle { promptedAt = statusAt }
         status = new
+        if remote != nil { AppStore.shared.remoteActivity(sessionId) }
     }
 
     /// The same data Claude publishes about its own sessions.
     var liveInfo: LiveInfo {
-        LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: status.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
-                 promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind)
+        var status = status
+        // Claude doesn't say in the title that it is asking for something: look for the menu on screen.
+        if kind == .claude, status == .idle, asked, TerminalPrompt.detect(in: view.getTerminal()) != nil { status = .waiting }
+        return LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: status.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                        promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind, host: remote?.host)
     }
 
     /// Color theme of this terminal (fixed when it opens).
@@ -280,15 +324,17 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         (view.superview?.superview as? TerminalHost.Frame)?.setCard(light: isLight)
     }
 
-    init(sessionId: String, project: String, cwd: String, kind: AgentKind = .claude) {
+    init(sessionId: String, project: String, cwd: String, kind: AgentKind = .claude, remote: RemoteSession? = nil) {
         self.kind = kind
+        self.remote = remote
         self.sessionId = sessionId
         self.project = project
         self.cwd = cwd
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
-        view.linkFolder = cwd
+        view.linkFolder = remote == nil ? cwd : ""
+        view.remoteHost = remote?.host
         view.onInput = { [weak self] bytes in
             MainActor.assumeIsolated {
                 self?.draft.typed(bytes)
@@ -302,7 +348,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         view.caretColor = NSColor.systemOrange
         // Light or dark according to the theme the session opens with (it doesn't change while open,
         // because Claude colors its text according to its own theme).
-        isLight = MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
+        isLight = remote?.light ?? MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
         applyColors()
     }
 
@@ -320,7 +366,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         let (env, found) = ShellEnv.get()
         var exe: String
         var args: [String]
-        if kind == .claude {
+        if let remote {
+            (exe, args) = Remote.command(remote)
+            asked = resume // it may be working since before connecting
+        } else if kind == .claude {
             let custom = AppStore.shared.claudePathOverride.trimmingCharacters(in: .whitespaces)
             exe = !custom.isEmpty && FileManager.default.isExecutableFile(atPath: custom) ? custom : found
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
