@@ -339,12 +339,12 @@ struct ProjectView: View {
                     SessionList(project: project)
                         .frame(width: lw)
                         .transition(.move(edge: .leading).combined(with: .opacity))
-                    PanelDivider { d in store.style.proporcion = false; store.leftWidth = min(520, max(180, lw + d)) }
+                    PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
                 }
                 SessionDetail(project: project)
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                 if store.showRightPanel {
-                    PanelDivider { d in store.style.proporcion = false; store.rightWidth = min(560, max(220, rw - d)) }
+                    PanelDivider { d in store.freePanels(left: lw, right: rw); store.rightWidth = min(560, max(220, rw - d)) }
                     RightPanel(project: project)
                         .frame(width: rw)
                         .transition(.move(edge: .trailing).combined(with: .opacity))

@@ -185,11 +185,16 @@ private func live(name: String?, source: String?) -> LiveInfo {
 }
 
 @Suite struct AgentStatusTests {
-    @Test func theWheelInTheTitleMeansWorking() {
-        #expect(TerminalSession.isSpinning(title: "⠴ - Responding - Números - grok"))
-        #expect(TerminalSession.isSpinning(title: "⠋ Grants MASTER"))
-        #expect(!TerminalSession.isSpinning(title: "Números - grok"))
-        #expect(!TerminalSession.isSpinning(title: ""))
+    @Test func theTitleTellsWhatTheAgentIsDoing() {
+        func status(_ t: String) -> TerminalSession.AgentStatus { TerminalSession.agentStatus(title: t) }
+        #expect(status("⠴ - Responding - Números - grok") == .busy)
+        #expect(status("⠋ Grants MASTER") == .busy)
+        #expect(status("[ ! ] Action Required | Ejecuta comando") == .waiting)
+        #expect(status("[ . ] Action Required | Ejecuta comando") == .waiting)
+        #expect(status("? Action required - ⠙ - Delete the named file") == .waiting)
+        #expect(status("Números - grok") == .idle)
+        #expect(status("A long session name about an action required by the bank") == .idle)
+        #expect(status("") == .idle)
     }
 }
 
@@ -206,5 +211,15 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(l.map(\.project) == ["/b", nil, "/a", "/c"])
         #expect(l[0].sessions.map(\.bytes) == [70, 20])
         #expect(l[3].sessions.isEmpty)
+    }
+}
+
+@Suite struct GoldenRatioTests {
+    @Test func onByDefaultAndBackAfterDraggingAPanel() {
+        #expect(StyleFlags.classic.proporcion && StyleFlags.apple.proporcion)
+        var s = StyleFlags.apple
+        s.proporcion = false
+        #expect(s.toSave(panelsDragged: true).proporcion)
+        #expect(!s.toSave(panelsDragged: false).proporcion)
     }
 }

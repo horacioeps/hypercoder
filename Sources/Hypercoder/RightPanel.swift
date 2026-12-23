@@ -1,6 +1,17 @@
 import SwiftUI
 import AppKit
 
+/// Version and build date, written into Info.plist by scripts/build-app.sh.
+enum AppVersion {
+    static let text: String? = {
+        let info = Bundle.main.infoDictionary
+        guard let v = info?["CFBundleShortVersionString"] as? String, let built = info?["HCBuildDate"] as? String,
+              let date = ISO8601DateFormatter().date(from: built) else { return nil }
+        let locale = Locale(identifier: AppLanguage.isSpanish ? "es_ES" : "en_GB")
+        return "Hypercoder \(v) · " + tr("compilado el \(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))")
+    }()
+}
+
 /// Right panel: indicators (context, tokens, plan limits, git) and activity across all projects.
 struct RightPanel: View {
     @Environment(AppStore.self) private var store
@@ -29,6 +40,15 @@ struct RightPanel: View {
             }
             .padding(.horizontal, sp(14)).padding(.bottom, sp(14)).padding(.top, PanelRows.top)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let version = AppVersion.text {
+                Text(verbatim: version).font(.system(size: fs(10))).foregroundStyle(.tertiary)
+                    .lineLimit(1).minimumScaleFactor(0.7).textSelection(.enabled)
+                    .padding(.horizontal, sp(14)).padding(.vertical, sp(6))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(PanelBackground())
+            }
         }
         .background(PanelBackground())
     }

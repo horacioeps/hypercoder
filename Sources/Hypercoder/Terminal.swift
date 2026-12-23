@@ -226,26 +226,32 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     let kind: AgentKind
 
     // Codex and Cursor don't publish what they are doing, but they spin a wheel in the terminal's title while they work.
-    private var busy = false
+    private var status = AgentStatus.idle
     private var statusAt = Date().timeIntervalSince1970 * 1000
     private var promptedAt = 0.0
     private var asked = false
 
-    nonisolated static func isSpinning(title: String) -> Bool {
-        title.unicodeScalars.first.map { (0x2801...0x28FF).contains($0.value) } ?? false
+    enum AgentStatus: String { case idle, busy, waiting }
+
+    /// «⠋ …» working · «[ ! ] Action Required | …» (Codex) or «? Action required - ⠋ - …» (Cursor) asking for permission.
+    nonisolated static func agentStatus(title: String) -> AgentStatus {
+        if title.prefix(24).range(of: "action required", options: .caseInsensitive) != nil { return .waiting }
+        return title.unicodeScalars.first.map { (0x2801...0x28FF).contains($0.value) } ?? false ? .busy : .idle
     }
 
     private func titleChanged(_ title: String) {
         // They also spin it while starting; that isn't work you asked for.
-        guard kind != .claude, asked, Self.isSpinning(title: title) != busy else { return }
-        busy.toggle()
+        guard kind != .claude, asked else { return }
+        let new = Self.agentStatus(title: title)
+        guard new != status else { return }
         statusAt = Date().timeIntervalSince1970 * 1000
-        if busy { promptedAt = statusAt }
+        if status == .idle { promptedAt = statusAt }
+        status = new
     }
 
     /// The same data Claude publishes about its own sessions.
     var liveInfo: LiveInfo {
-        LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: busy ? "busy" : "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+        LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: status.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
                  promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind)
     }
 

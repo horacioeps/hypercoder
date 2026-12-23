@@ -112,7 +112,19 @@ final class AppStore {
 
     /// Style, part by part (brush menu, Settings, ⌃⌘E).
     var style = StyleFlags() {
-        didSet { if let d = try? JSONEncoder().encode(style) { defaults.set(d, forKey: "style") }; tick += 1 }
+        didSet {
+            if style.proporcion { panelsDragged = false }
+            if let d = try? JSONEncoder().encode(style.toSave(panelsDragged: panelsDragged)) { defaults.set(d, forKey: "style") }
+            tick += 1
+        }
+    }
+    /// Dragging a panel's edge leaves the golden ratio only until the next launch; unticking it in the menu is for good.
+    private var panelsDragged = false
+    func freePanels(left: CGFloat, right: CGFloat) {
+        guard style.proporcion else { return }
+        leftWidth = left; rightWidth = right // the other panel stays as it is
+        panelsDragged = true
+        style.proporcion = false
     }
     /// Collapsed right-panel sections. On every launch all start folded except the sessions one.
     static let rightCards = ["sesiones", "tema", "fork", "contexto", "tokens", "limites", "git"]
@@ -126,6 +138,7 @@ final class AppStore {
     var styleLabel: String { styleName == "Clásico" ? tr("Clásico") : (styleName == "Apple" ? "Apple" : tr("Personalizado")) }
     var styleName: String { style == .classic ? "Clásico" : (style == .apple ? "Apple" : "Personalizado") }
     func applyPreset(_ p: StyleFlags) {
+        panelsDragged = false
         style = p
         showHints = (p == .classic)
     }
@@ -191,6 +204,11 @@ final class AppStore {
         showHints = defaults.object(forKey: "showHints") as? Bool ?? true
         claudeTheme = defaults.string(forKey: "claudeTheme") ?? "auto"
         if let d = defaults.data(forKey: "style"), let st = try? JSONDecoder().decode(StyleFlags.self, from: d) { style = st }
+        // Dragging an edge used to turn the golden ratio off for good: back on, once.
+        if !defaults.bool(forKey: "goldenRatioRestored") {
+            defaults.set(true, forKey: "goldenRatioRestored")
+            style.proporcion = true
+        }
         systemIsDark = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             || (UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark")
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { _ in

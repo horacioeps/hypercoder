@@ -5,7 +5,7 @@ import AppKit
 struct StyleFlags: Codable, Equatable {
     var tipografia = false   // 1. a fixed set of font sizes (10·11·13·15·20)
     var reticula = false     // 4. margins and spacing on the 8-pt grid
-    var proporcion = false   // 5. golden-ratio columns
+    var proporcion = true    // 5. golden-ratio columns (on in every preset)
     var esquinas = false     // 6. the same corner radius everywhere (10 / 6, continuous curve)
     var color = false        // 7. a single accent color
     var separadores = false  // 8. separate with space, not boxes or borders
@@ -13,6 +13,13 @@ struct StyleFlags: Codable, Equatable {
     var movimiento = false   // 13. smooth 0.2 s animations
     var lectura = false      // 3. chat at 15 pt, 1.45 line height
     var serif = false        // 2. Claude's answers in New York (Apple's serif)
+
+    /// What is written to disk: a ratio lost by dragging a panel comes back on the next launch.
+    func toSave(panelsDragged: Bool) -> StyleFlags {
+        var s = self
+        if panelsDragged { s.proporcion = true }
+        return s
+    }
 
     static let classic = StyleFlags()
     static let apple = StyleFlags(tipografia: true, reticula: true, proporcion: true, esquinas: true, color: true,
