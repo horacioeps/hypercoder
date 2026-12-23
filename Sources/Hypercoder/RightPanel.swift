@@ -216,7 +216,7 @@ struct RightPanel: View {
             if !store.recentlyEnded.isEmpty {
                 heading("Cerradas hace poco")
                 ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
-                    activityRow(id: e.info.sessionId, title: e.info.name ?? String(e.info.sessionId.prefix(8)), cwd: e.info.cwd,
+                    activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
                                 state: "cerrada · \(compactAge(e.at))", color: .secondary.opacity(0.5),
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
@@ -231,7 +231,7 @@ struct RightPanel: View {
         if !items.isEmpty {
             heading("\(title) · \(items.count)")
             ForEach(items, id: \.pid) { l in
-                activityRow(id: l.sessionId, title: l.name ?? String(l.sessionId.prefix(8)), cwd: l.cwd, state: state(l), color: color,
+                activityRow(id: l.sessionId, title: store.title(forSession: l.sessionId, liveName: l.name), cwd: l.cwd, state: state(l), color: color,
                             place: l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }

@@ -310,19 +310,32 @@ final class AppStore {
         return .archived
     }
 
+    /// The title the left list shows: the one you gave it, then Claude's, then the prompts.
+    func title(of s: ScannedSession) -> String {
+        let liveName = live.first { $0.sessionId == s.id }
+        let userName: String? = liveName?.nameSource == "user" ? liveName?.name : nil
+        let autoName: String? = liveName?.nameSource == "auto" ? liveName?.name : nil
+        let lastPrompt = s.lastPrompt.map { String($0.replacingOccurrences(of: "\n", with: " ").prefix(90)) }
+        let candidates: [String?] = [s.customTitle, userName, s.aiTitle, autoName, lastPrompt, s.firstPrompt]
+        return candidates.compactMap { $0 }.first ?? "Sesión \(s.id.prefix(8))"
+    }
+
+    /// Same title as the left list for any session on disk in an open project, so both panels agree;
+    /// otherwise the live name Claude gave it.
+    func title(forSession id: String, liveName: String?) -> String {
+        for list in scanned.values {
+            if let s = list.first(where: { $0.id == id }) { return title(of: s) }
+        }
+        return liveName ?? "Sesión \(id.prefix(8))"
+    }
+
     func rows(for project: String) -> (active: [SessionRow], archived: [SessionRow]) {
         let ours = ourPids()
         var seen = Set<String>()
         var rows: [SessionRow] = []
         for s in scanned[project] ?? [] {
             seen.insert(s.id)
-            let liveName = live.first { $0.sessionId == s.id }
-            let userName: String? = liveName?.nameSource == "user" ? liveName?.name : nil
-            let autoName: String? = liveName?.nameSource == "auto" ? liveName?.name : nil
-            let lastPrompt = s.lastPrompt.map { String($0.replacingOccurrences(of: "\n", with: " ").prefix(90)) }
-            let candidates: [String?] = [s.customTitle, userName, s.aiTitle, autoName, lastPrompt, s.firstPrompt]
-            let title: String = candidates.compactMap { $0 }.first ?? "Sesión \(s.id.prefix(8))"
-            rows.append(SessionRow(id: s.id, title: title, cwd: s.cwd, modified: s.modified, file: s.file, state: state(of: s.id), kind: s.kind ?? .claude))
+            rows.append(SessionRow(id: s.id, title: title(of: s), cwd: s.cwd, modified: s.modified, file: s.file, state: state(of: s.id), kind: s.kind ?? .claude))
         }
         // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
