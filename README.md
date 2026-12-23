@@ -7,6 +7,7 @@ A lightweight native macOS app to manage your **Claude Code** sessions (plus **C
 - **When each answer ended** is shown under it in the chat, and on the blank line after it in the terminal.
 - **One click opens a session;** with the arrow keys you only preview it (Return opens it). A session running elsewhere is just previewed.
 - **The open session on the right,** either as a **chat** that looks like the Claude panel in Cursor (Markdown, tables, bubbles, smooth scrolling) or as the **real terminal** running Claude Code (⌘T switches). Permission prompts and menus from the terminal show up as buttons in the chat.
+- **Title bar above the session:** project › session name, in large type and in the color of the project tab, with the Chat / Terminal switch on the right.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.
 - **Right panel (⌥⌘I):** the open sessions of every project always on top; below them, context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, and **fork** (from the end, or from any of your messages). Only the sessions section starts unfolded; click a title to fold it, or fold / unfold everything with ⌥⌘P.
 - **Archive or delete sessions** with a right click, in the session list or the right panel. Deleting moves the conversation to the Trash after asking; a session open in Cursor or another terminal must be closed there first.

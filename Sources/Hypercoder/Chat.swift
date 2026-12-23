@@ -52,7 +52,7 @@ struct ChatPane: View {
                         Color.clear.frame(height: 4).id("fin")
                     }
                     .frame(maxWidth: store.style.lectura ? 680 : 860, alignment: .leading)
-                    .padding(.horizontal, sp(28)).padding(.top, sp(52)).padding(.bottom, sp(12))
+                    .padding(.horizontal, sp(28)).padding(.top, sp(24)).padding(.bottom, sp(12))
                     .frame(maxWidth: .infinity)
                 }
                 .onChange(of: msgs.last?.id) { _, _ in

@@ -439,6 +439,40 @@ func compactAge(_ date: Date) -> String {
     }
 }
 
+/// Large bar on top of the open session: which project and which session you are looking at.
+/// It has the color of the project's tab and the height of the side panels' two top rows.
+struct SessionBar<Trailing: View>: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    let project: Project
+    let title: String
+    let state: RowState
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: sp(8)) {
+            Circle().fill(state == .archived || state == .asleep ? Color.secondary.opacity(0.45) : state.color)
+                .frame(width: 11, height: 11)
+            HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
+                Text(verbatim: project.name).font(.system(size: fs(15), weight: .medium))
+                    .foregroundStyle(Color.primary.opacity(0.72)).truncationMode(.middle)
+                    .layoutPriority(1)
+                Text(verbatim: "›").font(.system(size: fs(15), weight: .regular)).foregroundStyle(.tertiary)
+                Text(verbatim: title).font(.system(size: fs(15), weight: .bold)).truncationMode(.tail)
+            }
+            .lineLimit(1)
+            .help("\(project.name) › \(title)")
+            Spacer(minLength: sp(12))
+            HStack(spacing: sp(8)) { trailing }.fixedSize()
+        }
+        .padding(.horizontal, sp(16))
+        .frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)
+        .frame(maxWidth: .infinity)
+        .background(store.tintTabs ? store.tint(for: project).opacity(scheme == .dark ? 0.40 : 0.28) : Color.primary.opacity(0.07))
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.10)).frame(height: 1) }
+    }
+}
+
 struct SessionDetail: View {
     @Environment(AppStore.self) private var store
     let project: Project
@@ -448,6 +482,9 @@ struct SessionDetail: View {
         if let id = store.selection[project.path] {
             if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
+                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id)) {
+                        if t.running { ModeSwitch() }
+                    }
                     if !t.running {
                         HStack {
                             Text("La sesión se ha cerrado.").font(.system(size: fs(12)))
@@ -462,9 +499,6 @@ struct SessionDetail: View {
                     } else {
                         TerminalHost(view: t.view)
                     }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if t.running { ModeSwitch().padding(.top, sp(16)).padding(.trailing, sp(26)) }
                 }
             } else if let row = store.row(id, in: project.path) {
                 SessionPreview(row: row, project: project)
@@ -503,19 +537,16 @@ struct SessionPreview: View {
     var body: some View {
         let msgs: [PreviewMessage] = store.conversations[row.id] ?? []
         VStack(alignment: .leading, spacing: sp(0)) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: sp(4)) {
-                    Text(row.title).font(.system(size: fs(17), weight: .semibold)).lineLimit(2)
-                    Text(details).font(.system(size: fs(11.5))).foregroundStyle(.secondary)
-                }
-                Spacer()
+            SessionBar(project: project, title: row.title, state: row.state) {
                 Button("Renombrar…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {
                     HStack(spacing: sp(5)) { Text("Abrir sesión"); Text("↩").foregroundStyle(.white.opacity(0.7)) }
                 }
                 .keyboardShortcut(.defaultAction)
             }
-            .padding(sp(16))
+            Text(details).font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.tail)
+                .padding(.horizontal, sp(16)).padding(.vertical, sp(8))
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
