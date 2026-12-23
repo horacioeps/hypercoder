@@ -1,61 +1,55 @@
 # Hypercoder
 
-App nativa de Mac, muy ligera, para manejar las sesiones de Claude Code (CLI) como en Cursor, pero sin editor.
+A lightweight native macOS app to manage your **Claude Code** sessions (plus **Codex CLI** and **Cursor CLI**) by project, the way the Claude panel works in Cursor, without an editor behind it.
 
-- **Una pestaña arriba por proyecto.** Se añaden con ⌘O o con el botón `+`.
-- **A la izquierda, las sesiones del proyecto:**
-  - **Activas:** abiertas ahora, aquí, en Cursor, en otra terminal o en `claude agents`.
-  - **Archivadas:** todo el resto del historial.
-- **A la derecha, la sesión como chat** (igual que el panel de Claude Code en Cursor: markdown, tablas, burbujas, scroll suave). Claude corre por detrás en su terminal real; ⌘T alterna chat ↔ terminal. Las preguntas con opciones (permisos, menús) salen como botones en el chat.
-- **Avisos:** punto naranja «te espera» y notificación del Mac cuando una sesión abierta aquí termina o te pide algo.
-- **Renombrar sesiones** con clic derecho o el botón *Renombrar…*. El nombre también se ve en `claude -r` y en Cursor.
+- **One tab per project.** Add projects with ⌘O, from the same "recent projects" list Cursor uses.
+- **Sessions on the left,** sorted by last message, with the same titles and archive as Cursor's Claude panel. Status dots: green = working, orange = waiting for you, gray = idle.
+- **The open session on the right,** either as a **chat** that looks like the Claude panel in Cursor (Markdown, tables, bubbles, smooth scrolling) or as the **real terminal** running Claude Code (⌘T switches). Permission prompts and menus from the terminal show up as buttons in the chat.
+- **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.
+- **Right panel (⌥⌘I):** context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, the open sessions of every project, and **fork** (from the end, or from any of your messages).
+- **Light and dark** follow the system, including the Claude Code theme inside the terminal (or pick any of its themes).
+- **Style presets:** "Clásico" (classic) or "Apple", with eleven parts you can toggle one by one (type scale, 8-pt grid, golden-ratio columns, materials, motion…) to see what each one does.
+- Restores the sessions that were open when you quit. Memory use per project in the tab bar. Every shortcut is listed in a window under the Help menu (⌘/) and can be shown next to each button (⌃⌘K).
+- The interface is in Spanish.
 
-## Uso
+The app itself uses about 100 MB; each open Claude session adds whatever Claude Code uses.
 
-| Quiero… | Hago |
+## Shortcuts (main ones)
+
+| Action | Keys |
 |---|---|
-| Añadir un proyecto | ⌘O o `+`: selector con los recientes de Cursor (escribe para filtrar, ↑↓, Intro) |
-| Cambiar de proyecto | Clic en la pestaña, ⌘1…⌘9, o ⌘W / ⌘⇧W (siguiente / anterior) |
-| Cambiar de sesión | ⌃Tab / ⌃⇧Tab (recorre las activas del proyecto) |
-| Sesión nueva | ⌘N o «+ Nueva» |
-| Ver de qué iba una sesión | Clic: salen sus últimos mensajes |
-| Abrirla | Doble clic, Intro o «Abrir sesión» |
-| Renombrar | Clic derecho → Renombrar… |
-| Cerrar una sesión abierta aquí | Clic derecho → Cerrar sesión |
-| Texto más grande o más pequeño | ⌘+ / ⌘- (⌘0 vuelve al normal), o los botones «A A» arriba a la derecha |
-| Quitar un proyecto | Pasar el ratón por la pestaña → ✕, o menú Archivo → Cerrar proyecto |
+| Open project | ⌘O |
+| Next / previous project | ⌘W / ⇧⌘W, or ⌘1…⌘9 |
+| New session | ⌘N |
+| Next / previous session | ⌃Tab / ⌃⇧Tab |
+| Next open session in any project | ⌥⌘↓ / ⌥⌘↑ |
+| Chat ↔ terminal | ⌘T |
+| Fork session | ⌥⌘F |
+| Show / hide side panels | ⌃⌘S / ⌥⌘I |
+| Text size (chat & terminal / panels) | ⌘± / ⌥⌘± |
+| Style Classic ↔ Apple | ⌃⌘E |
+| All shortcuts | ⌘/ |
 
-- **Cerrar la ventana no cierra las sesiones:** siguen trabajando y vuelves con un clic en el icono del Dock.
-- **Salir con ⌘Q:** te avisa si hay sesiones abiertas, y cuáles están trabajando.
-- **Sesión abierta en otro sitio:** si intentas abrirla también aquí, te avisa antes, porque dos copias a la vez pueden perder mensajes.
-- **Ejecuciones de `claude -p`:** las de scripts y automatismos no salen en la lista.
+## How it works
 
-## Memoria y ajustes
+- Sessions are read from `~/.claude/projects/*/<id>.jsonl` (Claude Code), `~/.codex/sessions` (Codex) and `~/.cursor/chats` (Cursor CLI). Live status comes from `~/.claude/sessions/<pid>.json`.
+- Each open session is a real `claude --resume <id>` (or `codex resume`, `cursor-agent --resume`) in a [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) terminal, with the same environment as your login shell.
+- The chat view renders the session file live and types your messages into that terminal.
+- Renaming writes the same record as `/rename`, so the new name also shows in `claude -r` and in Cursor.
 
-- **Arriba a la derecha:** memoria total (Hypercoder + las sesiones de Claude de los proyectos abiertos). En cada pestaña, `Nombre | memoria del proyecto` (sus sesiones, estén aquí, en Cursor o en la terminal, con lo que hayan lanzado).
-- **Ajustes (⌘,):** tamaño del texto, vista por defecto (chat o terminal), mostrar memoria, letra e interlineado de la terminal, ruta de `claude`, usar recientes y archivadas de Cursor. Se guardan en `~/Library/Preferences/com.horacio.hypercoder.plist` (para editarlo a mano, cierra antes la app).
+## Build
 
-## Compilar e instalar
-
-Necesita macOS 14 o posterior y las Command Line Tools (no hace falta Xcode).
+Requires macOS 14+ and the Command Line Tools (Xcode is not needed).
 
 ```bash
-./scripts/build-app.sh            # crea build/Hypercoder.app
-./scripts/build-app.sh --install  # y la copia a ~/Applications
+./scripts/build-app.sh            # builds build/Hypercoder.app
+./scripts/build-app.sh --install  # and copies it to ~/Applications
 ```
 
-## Cómo funciona
+## License
 
-- **Sesiones:** se leen de `~/.claude/projects/*/<id>.jsonl`. El título sale del nombre que le hayas puesto; si no hay, del título automático de Claude Code y, si tampoco, del primer mensaje.
-- **Estado en vivo:** se lee de `~/.claude/sessions/<pid>.json`, que escriben la CLI, Cursor, la app y `claude agents`. Se mira cada segundo.
-- **Terminal:** [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Cada sesión abierta es un `claude --resume <id>` (o `claude --session-id <id>` si es nueva), con el mismo entorno que tu shell de inicio.
-- **Renombrar:** añade al `.jsonl` el mismo registro que escribe `/rename` (`{"type":"custom-title",…}`).
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, copy and modify for **noncommercial** purposes (personal use, research, education, nonprofits).
 
-## Licencia
-
-[PolyForm Noncommercial 1.0.0](LICENSE): uso, copia y cambios libres para fines **no comerciales** (personal, investigación, educación, entidades sin ánimo de lucro).
-
-**Uso comercial:** necesita una licencia aparte. Escríbeme a horacio@horacio-ps.com y lo hablamos.
+**Commercial use** requires a separate license. Contact horacio@horacio-ps.com.
 
 Required Notice: Copyright (c) 2026 Horacio Pérez Sánchez (horacio@horacio-ps.com)
-
