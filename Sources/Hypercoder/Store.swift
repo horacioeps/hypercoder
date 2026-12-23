@@ -96,6 +96,7 @@ final class AppStore {
     var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
     /// "Archived" group expanded.
     var showArchived = false
+    @ObservationIgnored private var turnsCache: (id: String, stamp: Int, count: Int, turns: [FinishedTurn])?
     /// Memory of Hypercoder and of each project's sessions (measured every 5 s).
     var memory = MemorySnapshot()
 
@@ -172,7 +173,8 @@ final class AppStore {
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     private init() {
-        projects = (defaults.array(forKey: "projects") as? [String] ?? []).map(Project.init(path:))
+        projects = withoutDeadWorktrees(defaults.array(forKey: "projects") as? [String] ?? [],
+                                        exists: FileManager.default.fileExists(atPath:)).map(Project.init(path:))
         tabColors = defaults.dictionary(forKey: "tabColors") as? [String: Int] ?? [:]
         assignTabColors()
         currentPath = defaults.string(forKey: "currentPath") ?? projects.first?.path
@@ -274,11 +276,26 @@ final class AppStore {
             updates.check(BundleStamp.read(Bundle.main.executableURL))
             if updates.available != updateAvailable { updateAvailable = updates.available }
         }
-        if let id = visibleSession { terminals[id]?.lastUsed = Date() }
+        if let id = visibleSession, let t = terminals[id] {
+            t.lastUsed = Date()
+            updateTurns(t)
+        }
         if ticks % 20 == 15 { sleepIdleSessions() }
         if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
         refreshPreviewIfNeeded()
+    }
+
+    /// Passes the times of its answers to the terminal on screen; while it works, the last one isn't finished.
+    private func updateTurns(_ t: TerminalSession) {
+        let id = t.sessionId
+        guard t.running, t.kind == .claude, !chatMode, let msgs = conversations[id] else { t.view.turns = []; return }
+        let stamp = conversationStamp[id] ?? 0
+        if turnsCache?.id != id || turnsCache?.stamp != stamp || turnsCache?.count != msgs.count {
+            turnsCache = (id, stamp, msgs.count, FinishedTurn.from(msgs))
+        }
+        let all = turnsCache?.turns ?? []
+        t.view.turns = state(of: id) == .working ? all.filter { $0.next != nil } : all
     }
 
     /// The session on screen.
@@ -618,6 +635,15 @@ final class AppStore {
         wakeVisible()
     }
 
+    /// Click in the session list: selects it and opens it right away. If it is running somewhere else
+    /// it only shows its messages, because two copies at once could lose some.
+    func clicked(_ id: String, in project: String) {
+        if selection[project] != id { select(session: id, in: project) }
+        guard terminals[id]?.running != true, sleeping[id] == nil, !isOpenElsewhere(id),
+              let row = row(id, in: project) else { return }
+        launch(id: id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
+    }
+
     func open(_ row: SessionRow, project: String) {
         if let t = terminals[row.id], t.running { select(session: row.id, in: project); return }
         if case .elsewhere(let place, _) = row.state {
@@ -676,6 +702,11 @@ final class AppStore {
         }
         t.stop()
         return true
+    }
+
+    /// Whether that live process is one of the sessions opened in this app.
+    func runsHere(_ l: LiveInfo) -> Bool {
+        terminals.values.contains { $0.running && $0.pid == l.pid }
     }
 
     // MARK: Sleep (free the memory of idle sessions)
@@ -1100,7 +1131,9 @@ final class AppStore {
     /// Jumps to a session in any project (opening its tab if needed).
     func jump(to sessionId: String, cwd: String) {
         let target = projects.first { isInside(cwd, $0.path) }?.path ?? {
-            addProject(cwd); return normPath(cwd)
+            // A session working in a worktree belongs to its repository's tab.
+            let folder = repoFolder(normPath(cwd))
+            addProject(folder); return folder
         }()
         select(project: target)
         select(session: sessionId, in: target)

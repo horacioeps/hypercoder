@@ -138,7 +138,7 @@
 "Tamaño del texto" = "Text size";
 "Al abrir una sesión, ver" = "When opening a session, show";
 "Chat (como Cursor)" = "Chat (like Cursor)";
-"Mostrar la memoria en la barra de pestañas" = "Show memory in the tab bar";
+"Mostrar la memoria (pestañas y sesiones)" = "Show memory (tabs and sessions)";
 "Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)" = "Color on the selected project; the others from white to grey (black to grey in dark mode)";
 "Estilo" = "Style";
 "Conjunto" = "Preset";
@@ -323,3 +323,5 @@
 "Texto del chat y la terminal" = "Chat and terminal text";
 "Se reiniciará al acabar · Cancelar" = "Restarting when done · Cancel";
 "Versión nueva · Reiniciar" = "New version · Restart";
+"Esta sesión corre fuera de Hypercoder: %@" = "This session runs outside Hypercoder: %@";
+"Cuándo terminó esta respuesta" = "When this answer ended";

@@ -135,4 +135,42 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(age(3 * 86_400 + 5) == "3d")
         #expect(age(65 * 86_400) == "2mo")
     }
+
+    @Test func aSessionShowsItsProjectEvenInAWorktree() {
+        let wt = "/a/Repo/.claude/worktrees/fix"
+        #expect(projectName(of: wt, projects: ["/a", "/a/Repo"]) == "Repo")
+        #expect(projectName(of: wt, projects: []) == "Repo")
+        #expect(projectName(of: "/b/Other", projects: ["/a/Repo"]) == "Other")
+    }
+
+    @Test func tabsOfDeletedWorktreesBecomeTheirRepository() {
+        let dead = "/a/Repo/.claude/worktrees/old", alive = "/a/Repo/.claude/worktrees/new"
+        #expect(withoutDeadWorktrees(["/b", dead, "/a/Repo", alive], exists: { $0 != dead }) == ["/b", "/a/Repo", alive])
+        #expect(withoutDeadWorktrees(["/gone"], exists: { _ in false }) == ["/gone"])
+    }
+}
+
+@Suite struct TurnTimeTests {
+    let first = Date(timeIntervalSince1970: 1000), second = Date(timeIntervalSince1970: 2000)
+
+    private var turns: [FinishedTurn] {
+        var a = PreviewMessage(id: 2, kind: .assistant, text: "Hecho.\n\nEstá subido a `main`. Mira [la nota](nota.md).")
+        a.finished = first
+        var b = PreviewMessage(id: 5, kind: .assistant, text: "Enviado a **Rui**, con Marta en copia.")
+        b.finished = second
+        return FinishedTurn.from([PreviewMessage(id: 1, kind: .user, text: "hazlo"), a,
+                                  PreviewMessage(id: 3, kind: .user, text: "envía AvePark"),
+                                  PreviewMessage(id: 4, kind: .tools, text: "Usó 1 herramienta"), b])
+    }
+
+    @Test func eachAnswerGetsItsTimeInTheBlankRowBelowIt() {
+        let rows = ["  Hecho.", "", "  Está subido a main. Mira la nota.", "", "❯ envía AvePark", "", "● Enviado a Rui, con Marta en", "  copia.", "", "────── Título ─", "❯ ", "──────"]
+        #expect(FinishedTurn.labels(rows: rows, turns: turns) == [3: first, 8: second])
+    }
+
+    @Test func nothingIsShownWhenItIsNotSureOrClaudeAlreadySaysIt() {
+        #expect(FinishedTurn.labels(rows: ["  otra cosa", "", "❯ /model"], turns: turns).isEmpty)
+        #expect(FinishedTurn.labels(rows: ["  copia.", "✻ Cogitated for 1s · done 9:58 PM", "", "────", "❯ "], turns: turns).isEmpty)
+        #expect(FinishedTurn.labels(rows: ["  copia.", "────", "❯ "], turns: turns).isEmpty)
+    }
 }

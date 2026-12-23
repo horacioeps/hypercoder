@@ -57,6 +57,8 @@ struct PreviewMessage: Identifiable, Equatable {
     let blocks: [MDBlock]
     /// Message id in Claude's .jsonl (to fork from there).
     var uuid: String? = nil
+    /// When Claude finished answering; only on the last text of each answer.
+    var finished: Date? = nil
 
     init(id: Int, kind: Kind, text: String, uuid: String? = nil) {
         self.uuid = uuid
@@ -67,7 +69,7 @@ struct PreviewMessage: Identifiable, Equatable {
     }
 
     static func == (a: PreviewMessage, b: PreviewMessage) -> Bool {
-        a.id == b.id && a.kind == b.kind && a.text == b.text
+        a.id == b.id && a.kind == b.kind && a.text == b.text && a.finished == b.finished
     }
 }
 
@@ -88,6 +90,30 @@ func normPath(_ p: String) -> String {
 func isInside(_ cwd: String, _ project: String) -> Bool {
     let c = normPath(cwd), p = normPath(project)
     return c == p || c.hasPrefix(p + "/")
+}
+
+/// Name to show for a session's folder: the open project that contains it (the innermost one) or,
+/// failing that, the folder itself. A Claude worktree counts as its repository.
+func projectName(of cwd: String, projects: [String]) -> String {
+    if let p = projects.filter({ isInside(cwd, $0) }).max(by: { normPath($0).count < normPath($1).count }) {
+        return (p as NSString).lastPathComponent
+    }
+    return (repoFolder(cwd) as NSString).lastPathComponent
+}
+
+/// The repository a Claude worktree belongs to; any other folder, unchanged.
+func repoFolder(_ cwd: String) -> String {
+    cwd.range(of: "/.claude/worktrees/").map { String(cwd[..<$0.lowerBound]) } ?? cwd
+}
+
+/// Tabs left over from worktrees that no longer exist become their repository's tab.
+func withoutDeadWorktrees(_ paths: [String], exists: (String) -> Bool) -> [String] {
+    var out: [String] = []
+    for p in paths {
+        let q = repoFolder(p) != p && !exists(p) ? repoFolder(p) : p
+        if !out.contains(q) { out.append(q) }
+    }
+    return out
 }
 
 /// Reads sessions from disk. Everything runs on its own queue, never the main one.
@@ -242,6 +268,12 @@ final class Scanner: @unchecked Sendable {
         var msgs: [PreviewMessage] = []
         var n = 0
         var toolNames: [String] = []
+        // Last text of the current answer and when it was written.
+        var answer: (index: Int, date: Date)?
+        func endAnswer() {
+            if let a = answer { msgs[a.index].finished = a.date }
+            answer = nil
+        }
         func flushTools() {
             guard !toolNames.isEmpty else { return }
             let count = toolNames.count
@@ -267,6 +299,7 @@ final class Scanner: @unchecked Sendable {
                         flushTools()
                         n += 1
                         msgs.append(PreviewMessage(id: n, kind: .assistant, text: String(t.prefix(20_000))))
+                        if let at = (obj["timestamp"] as? String).flatMap(parseISODate) { answer = (msgs.count - 1, at) }
                     default: continue
                     }
                 }
@@ -274,11 +307,13 @@ final class Scanner: @unchecked Sendable {
             }
             guard let text = readableText(msg["content"]), !text.isEmpty else { continue }
             flushTools()
+            if type == "user" { endAnswer() }
             n += 1
             msgs.append(PreviewMessage(id: n, kind: type == "user" ? .user : .assistant, text: String(text.prefix(4000)),
                                        uuid: obj["uuid"] as? String))
         }
         flushTools()
+        endAnswer()
         return Array(msgs.suffix(limit))
     }
 

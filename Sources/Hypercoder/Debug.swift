@@ -3,6 +3,22 @@ import AppKit
 
 /// Testing only: `--snapshot <path.png>` periodically saves an image of the window.
 enum DebugSnapshot {
+    /// A real click on this app's window, in points from its top left corner.
+    @MainActor private static func click(_ x: Double, _ y: Double) {
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
+        let p = NSPoint(x: x, y: w.frame.height - y)
+        func event(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        guard let down = event(.leftMouseDown), let up = event(.leftMouseUp) else { return }
+        let hit = w.contentView?.superview?.hitTest(p)
+        FileHandle.standardError.write(Data("click on \(hit.map { String(describing: type(of: $0)) } ?? "nothing") key=\(w.isKeyWindow)\n".utf8))
+        // A window in the background swallows clicks, so this one goes straight to the view under the point.
+        hit?.mouseDown(with: down)
+        hit?.mouseUp(with: up)
+    }
+
     static func startIfRequested() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return }
@@ -31,7 +47,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -44,6 +60,7 @@ enum DebugSnapshot {
                         switch w.first {
                         case "select": if w.count > 1, let p = s.currentPath { s.select(session: w[1], in: p) }
                         case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
+                        case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
                         case "restart": s.requestRestart()
                         case "restart-when-done": s.restartPending = true
                         default: break

@@ -4,13 +4,15 @@ A lightweight native macOS app to manage your **Claude Code** sessions (plus **C
 
 - **One tab per project.** Add projects with ⌘O, from the same "recent projects" list Cursor uses. Only the selected tab is colored, with its own color kept across launches; the others range from white to grey, or black to grey in dark mode (can be turned off in Settings).
 - **Sessions on the left,** sorted by last message, with the same titles and archive as Cursor's Claude panel. Status dots: green = working, orange = waiting for you, gray = idle.
+- **When each answer ended** is shown under it in the chat, and on the blank line after it in the terminal.
+- **One click opens a session;** with the arrow keys you only preview it (Return opens it). A session running elsewhere is just previewed.
 - **The open session on the right,** either as a **chat** that looks like the Claude panel in Cursor (Markdown, tables, bubbles, smooth scrolling) or as the **real terminal** running Claude Code (⌘T switches). Permission prompts and menus from the terminal show up as buttons in the chat.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.
 - **Right panel (⌥⌘I):** the open sessions of every project always on top; below them, context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, and **fork** (from the end, or from any of your messages). Only the sessions section starts unfolded; click a title to fold it, or fold / unfold everything with ⌥⌘P.
 - **Archive or delete sessions** with a right click, in the session list or the right panel. Deleting moves the conversation to the Trash after asking; a session open in Cursor or another terminal must be closed there first.
 - **Light and dark** follow the system, including the Claude Code theme inside the terminal (or pick any of its themes).
 - **Style presets:** Classic or Apple, with eleven parts you can toggle one by one (type scale, 8-pt grid, golden-ratio columns, materials, motion…) to see what each one does.
-- Restores the sessions that were open when you quit. Memory use per project in the tab bar. Every shortcut is listed in a window under the Help menu (⌘/) and can be shown next to each button (⌃⌘K).
+- Restores the sessions that were open when you quit. Memory use per project in the tab bar, and per running session next to its name. Sessions running elsewhere (another terminal, `claude agents`, Cursor) carry an orange tag. Every shortcut is listed in a window under the Help menu (⌘/) and can be shown next to each button (⌃⌘K).
 - **Idle sessions go to sleep:** after 30 minutes unused (adjustable, or never) a Claude session's process is closed to free its memory; it stays in the lists with a moon and resumes when you go back to it. Sessions that are working, waiting for you, hold unsent text, or left a command or a timer running stay awake.
 - **Restart notice:** when a newer build is installed over the running app, the tab bar offers to restart. Your sessions reopen, and if any would lose something you can wait for it to finish.
 - **English and Spanish** interface (Settings → Language).

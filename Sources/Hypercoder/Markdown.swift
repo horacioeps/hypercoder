@@ -118,8 +118,8 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
     let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
     guard var s = try? AttributedString(markdown: text, options: opts) else { return AttributedString(text) }
     for run in s.runs where run.inlinePresentationIntent?.contains(.code) == true {
-        s[run.range].backgroundColor = Color.primary.opacity(0.09)
-        s[run.range].font = .system(size: fc(12), design: .monospaced)
+        s[run.range].backgroundColor = Color.primary.opacity(0.07)
+        s[run.range].font = .system(size: fc(13) * 0.88, design: .monospaced)
     }
     return s
 }
@@ -127,19 +127,36 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
 struct MarkdownView: View {
     @Environment(AppStore.self) private var store
     let blocks: [MDBlock]
-    /// Extra line spacing: with "chat reading" on, line height ≈ 1.45.
-    private var lineGap: CGFloat { store.style.lectura ? fc(13) * 0.3 : 4.5 }
+
+    /// Body size: every gap is a proportion of it, so the rhythm holds at any zoom.
+    private var em: CGFloat { fc(13) }
+    /// Line height ≈ 1.5.
+    private var lineGap: CGFloat { em * 0.34 }
+    private var design: Font.Design { store.style.serif ? .serif : .default }
 
     init(_ text: String) { blocks = parseMarkdown(text) }
     init(blocks: [MDBlock]) { self.blocks = blocks }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: sp(12)) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in
-                block(b)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
+                block(b).padding(.top, i == 0 ? 0 : (em * Self.gap(after: blocks[i - 1], before: b)).rounded())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Space between two blocks, in ems: clearly more than between lines, so paragraphs don't run together;
+    /// list items stay close to each other, and a heading closer to its text than to what precedes it.
+    static func gap(after a: MDBlock, before b: MDBlock) -> CGFloat {
+        switch (a, b) {
+        case (.heading, _): return 0.7
+        case (_, .heading): return 1.9
+        case (.rule, _), (_, .rule): return 1.5
+        case (.item, .item): return 0.65
+        case (.paragraph, .item): return 0.8
+        default: return 1.15
+        }
     }
 
     @ViewBuilder
@@ -147,30 +164,35 @@ struct MarkdownView: View {
         switch b {
         case .heading(let level, let text):
             Text(inlineMarkdown(text))
-                .font(.system(size: fc(level == 1 ? 19 : level == 2 ? 16.5 : 14.5), weight: .semibold))
-                .padding(.top, sp(6))
+                .font(.system(size: em * (level == 1 ? 1.45 : level == 2 ? 1.25 : 1.1), weight: .semibold, design: design))
+                .lineSpacing(em * 0.15)
+                .fixedSize(horizontal: false, vertical: true)
         case .paragraph(let text):
             Text(inlineMarkdown(text)).lineSpacing(lineGap)
-        case .item(let indent, let marker, let text):
-            HStack(alignment: .firstTextBaseline, spacing: sp(7)) {
-                Text(marker).foregroundStyle(.secondary).frame(minWidth: 12, alignment: .trailing)
-                Text(inlineMarkdown(text)).lineSpacing(lineGap)
-            }
-            .padding(.leading, CGFloat(indent) * 18 + 4)
-        case .code(let code):
-            Text(code).font(.system(size: fc(12), design: .monospaced)).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(sp(12))
+        case .item(let indent, let marker, let text):
+            HStack(alignment: .firstTextBaseline, spacing: em * 0.55) {
+                Text(marker).monospacedDigit().foregroundStyle(.secondary).frame(minWidth: em * 1.1, alignment: .trailing)
+                Text(inlineMarkdown(text)).lineSpacing(lineGap)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.leading, CGFloat(indent) * em * 1.6)
+        case .code(let code):
+            Text(code).font(.system(size: em * 0.86, design: .monospaced)).lineSpacing(em * 0.25)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, em).padding(.vertical, em * 0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.primary.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: rad(8), style: .continuous).fill(Color.primary.opacity(0.045)))
+                .overlay(RoundedRectangle(cornerRadius: rad(8), style: .continuous).strokeBorder(Color.primary.opacity(0.07)))
         case .table(let header, let rows):
             TableBlock(header: header, rows: rows)
         case .quote(let text):
-            Text(inlineMarkdown(text)).foregroundStyle(.secondary)
-                .padding(.leading, sp(12))
-                .overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 3) }
+            Text(inlineMarkdown(text)).foregroundStyle(Color.primary.opacity(0.72)).lineSpacing(lineGap)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, em * 1.1).padding(.vertical, em * 0.15)
+                .overlay(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.18)).frame(width: 3) }
         case .rule:
-            Divider().padding(.vertical, sp(4))
+            Divider()
         }
     }
 }
@@ -239,12 +261,19 @@ struct TableBlock: View {
     }
 }
 
+/// Surface the conversations are read on: the same as the terminal's card.
+let readingSurface = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? terminalCardDark : terminalCardLight
+})
+
 /// A preview message, styled like the Claude Code panel in Cursor.
 struct PreviewItemView: View {
     @Environment(AppStore.self) private var store
     let item: PreviewMessage
     /// If set, your messages get "Fork from here" in their context menu.
     var onFork: ((String) -> Void)? = nil
+    /// Whether to show when the answer ended (not while Claude is still writing it).
+    var showsTime = true
     @State private var expanded = false
 
     var body: some View {
@@ -255,17 +284,17 @@ struct PreviewItemView: View {
                 Spacer(minLength: 80)
                 VStack(alignment: .trailing, spacing: sp(4)) {
                     Text(inlineMarkdown(long && !expanded ? String(item.text.prefix(600)) + "…" : item.text))
-                        .font(.system(size: fc(13))).lineSpacing(4.5)
+                        .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
                         .textSelection(.enabled)
                     if long {
                         Button(expanded ? "Ver menos" : "Ver todo") { expanded.toggle() }
                             .buttonStyle(.link).font(.system(size: fc(11)))
                     }
                 }
-                .padding(.horizontal, sp(14)).padding(.vertical, sp(10))
-                .background(RoundedRectangle(cornerRadius: rad(10)).fill(Color.primary.opacity(0.08)))
+                .padding(.horizontal, fc(13)).padding(.vertical, fc(13) * 0.7)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.065)))
             }
-            .padding(.vertical, sp(6))
+            .padding(.vertical, fc(13) * 0.7)
             .contextMenu {
                 if let onFork, let u = item.uuid {
                     Button("Hacer fork desde aquí") { onFork(u) }
@@ -276,9 +305,15 @@ struct PreviewItemView: View {
                 }
             }
         case .assistant:
-            MarkdownView(blocks: item.blocks)
-                .font(.system(size: fc(13), design: store.style.serif ? .serif : .default))
-                .textSelection(.enabled)
+            VStack(alignment: .leading, spacing: fc(13) * 0.9) {
+                MarkdownView(blocks: item.blocks)
+                    .font(.system(size: fc(13), design: store.style.serif ? .serif : .default))
+                    .textSelection(.enabled)
+                if showsTime, let at = item.finished {
+                    Text(verbatim: "✓ " + finishedText(at)).font(.system(size: fc(11))).foregroundStyle(.tertiary)
+                        .help("Cuándo terminó esta respuesta")
+                }
+            }
         case .tools:
             HStack(spacing: sp(7)) {
                 Circle().fill(Color.green).frame(width: 6, height: 6)

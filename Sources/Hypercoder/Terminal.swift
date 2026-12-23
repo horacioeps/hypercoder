@@ -86,6 +86,52 @@ final class HCTerminalView: LocalProcessTerminalView {
         super.send(source: source, data: data)
     }
 
+    /// Claude's finished answers, to write next to each one when it ended.
+    var turns: [FinishedTurn] = [] { didSet { if turns != oldValue { updateTurnTimes() } } }
+    private var timeLabels: [TurnTimeLabel] = []
+    private var timesQueued = false
+
+    /// Any change on screen (output, scrolling, size) goes through here.
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        guard !timesQueued, !turns.isEmpty || !timeLabels.isEmpty else { return }
+        timesQueued = true
+        DispatchQueue.main.async { [weak self] in
+            self?.timesQueued = false
+            self?.updateTurnTimes()
+        }
+    }
+
+    private func updateTurnTimes() {
+        let term = getTerminal()
+        let cell = caretFrame.height
+        var found: [(row: Int, date: Date)] = []
+        if cell > 0, !turns.isEmpty {
+            let rows = (0..<term.rows).map { term.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+            found = FinishedTurn.labels(rows: rows, turns: turns).map { ($0.key, $0.value) }.sorted { $0.row < $1.row }
+        }
+        while timeLabels.count < found.count {
+            let l = TurnTimeLabel(labelWithString: "")
+            timeLabels.append(l)
+            addSubview(l)
+        }
+        for (i, l) in timeLabels.enumerated() {
+            guard i < found.count else { if !l.isHidden { l.isHidden = true }; continue }
+            let text = "✓ " + finishedText(found[i].date)
+            if l.stringValue != text { l.stringValue = text }
+            let font = NSFont.systemFont(ofSize: max(9, self.font.pointSize * 0.8))
+            if l.font != font { l.font = font }
+            let color = nativeForegroundColor.withAlphaComponent(0.5)
+            if l.textColor != color { l.textColor = color }
+            let size = l.intrinsicContentSize
+            let right = min(frame.width - 18, getOptimalFrameSize().width)
+            let y = frame.height - cell * CGFloat(found[i].row + 1) + (cell - size.height) / 2
+            let f = NSRect(x: (right - size.width - 6).rounded(), y: y.rounded(), width: size.width + 6, height: size.height)
+            if l.frame != f { l.frame = f }
+            if l.isHidden { l.isHidden = false }
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])

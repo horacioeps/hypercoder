@@ -50,7 +50,7 @@ struct SettingsView: View {
                     Text("Chat (como Cursor)").tag(true)
                     Text("Terminal").tag(false)
                 }
-                Toggle("Mostrar la memoria en la barra de pestañas", isOn: $s.showMemory)
+                Toggle("Mostrar la memoria (pestañas y sesiones)", isOn: $s.showMemory)
                 Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }
             Section("Estilo") {

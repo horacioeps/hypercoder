@@ -35,17 +35,19 @@ struct ChatPane: View {
         let id = session.sessionId
         let msgs = store.conversations[id] ?? []
         let working = store.state(of: id) == .working
+        let lastAnswer = msgs.last { $0.finished != nil }.flatMap { a in msgs.contains { $0.id > a.id && $0.kind == .user } ? nil : a.id }
         VStack(spacing: sp(0)) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: sp(16)) {
+                    LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
                         if msgs.isEmpty {
                             Text("Escribe abajo para empezar.").foregroundStyle(.tertiary)
                                 .font(.system(size: fc(13)))
                                 .padding(.top, sp(40))
                         }
                         ForEach(msgs) { m in
-                            PreviewItemView(item: m, onFork: session.kind == .claude ? { u in store.fork(id, in: project.path, atUserUuid: u) } : nil).id(m.id)
+                            PreviewItemView(item: m, onFork: session.kind == .claude ? { u in store.fork(id, in: project.path, atUserUuid: u) } : nil,
+                                            showsTime: !(working && m.id == lastAnswer)).id(m.id)
                         }
                         Color.clear.frame(height: 4).id("fin")
                     }
@@ -81,6 +83,11 @@ struct ChatPane: View {
             .padding(.horizontal, sp(28)).padding(.bottom, sp(16)).padding(.top, sp(6))
             .frame(maxWidth: .infinity)
         }
+        // The same card as the terminal, so switching between both views doesn't move anything.
+        .background(readingSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+        .padding(TerminalHost.Frame.outer)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { focused = true }
     }
@@ -127,7 +134,7 @@ struct ChatPane: View {
             }
         }
         .padding(.horizontal, sp(14)).padding(.vertical, sp(10))
-        .background(RoundedRectangle(cornerRadius: rad(12)).fill(Color.primary.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: rad(12), style: .continuous).fill(Color.primary.opacity(0.035)))
         .overlay(RoundedRectangle(cornerRadius: rad(12)).stroke(Color.primary.opacity(focused ? 0.18 : 0.08)))
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             for p in providers {

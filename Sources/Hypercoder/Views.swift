@@ -268,14 +268,22 @@ struct SessionList: View {
         let all = rows.active + rows.archived
         let sel = Binding<String?>(
             get: { store.selection[project.path] },
-            set: { store.select(session: $0, in: project.path) })
+            set: { id in
+                // A click opens the session; moving with the arrow keys only previews it (Return opens it).
+                if let id, NSApp.currentEvent.map({ $0.type == .leftMouseDown || $0.type == .leftMouseUp }) == true {
+                    store.clicked(id, in: project.path)
+                } else {
+                    store.select(session: id, in: project.path)
+                }
+            })
         VStack(spacing: sp(0)) {
             // Project name on top, so you always know which project these sessions belong to.
             Text(project.name)
                 .font(.system(size: fs(14), weight: .bold))
                 .lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, sp(12)).padding(.top, sp(9))
+                .frame(height: PanelRows.title)
+                .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
                 .help(project.path)
             HStack {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
@@ -290,18 +298,20 @@ struct SessionList: View {
                 .buttonStyle(.borderless)
                 .help("Nueva sesión en \(project.name) (⌘N)")
             }
-            .padding(.horizontal, sp(12)).padding(.top, sp(7))
+            .frame(height: PanelRows.header)
+            .padding(.horizontal, sp(12)).padding(.top, PanelRows.boxInset)
             HStack {
                 Spacer()
                 PanelFontButtons()
             }
-            .padding(.horizontal, sp(12)).padding(.bottom, sp(4))
+            .frame(height: PanelRows.group)
+            .padding(.horizontal, sp(12)).padding(.bottom, 4)
             List(selection: sel) {
                 // Like Cursor: a single list by last activity, with the archived ones collapsed at the end.
-                ForEach(rows.active) { r in SessionRowView(row: r).tag(r.id) }
+                ForEach(rows.active) { r in clickable(r) }
                 if !rows.archived.isEmpty {
                     Section(isExpanded: Binding(get: { store.showArchived }, set: { store.showArchived = $0 })) {
-                        ForEach(rows.archived) { r in SessionRowView(row: r).tag(r.id) }
+                        ForEach(rows.archived) { r in clickable(r) }
                     } header: {
                         Text("Archivadas · \(rows.archived.count)").font(.system(size: fs(12)))
                     }
@@ -332,10 +342,55 @@ struct SessionList: View {
         }
         .background(PanelBackground())
     }
+
+    /// The list reports no change when the row is already selected, so that click is caught here.
+    private func clickable(_ r: SessionRow) -> some View {
+        SessionRowView(row: r)
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { store.clicked(r.id, in: project.path) })
+            .tag(r.id)
+    }
+}
+
+/// Heights shared by the top rows of both side panels, so their texts line up:
+/// project name · fold all / Sessions · Open sessions / first group heading.
+@MainActor enum PanelRows {
+    static var top: CGFloat { sp(8) }
+    static var title: CGFloat { (fs(14) * 1.5).rounded() }
+    static var header: CGFloat { (fs(12) * 1.7).rounded() }
+    static var group: CGFloat { (fs(11) * 1.7).rounded() }
+    /// The right panel's sections may be drawn as boxes with an inner margin.
+    static var boxInset: CGFloat { AppStore.shared.style.separadores ? 0 : sp(12) }
+}
+
+/// Marks a session that runs outside Hypercoder: Cursor, another terminal, claude agents…
+struct PlaceTag: View {
+    let place: String
+    /// Just the icon (the session list is narrow); the place is in the tooltip.
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: sp(3)) {
+            Image(systemName: place == "Cursor" ? "cursorarrow" : "terminal").font(.system(size: fs(8.5), weight: .semibold))
+            if !compact { Text(verbatim: place).font(.system(size: fs(9.5), weight: .semibold)) }
+        }
+        .padding(.horizontal, sp(5)).padding(.vertical, sp(1))
+        .background(Capsule().fill(Color.orange.opacity(0.18)))
+        .overlay(Capsule().strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.5))
+        .lineLimit(1).fixedSize()
+        .help("Esta sesión corre fuera de Hypercoder: \(place)")
+    }
 }
 
 struct SessionRowView: View {
+    @Environment(AppStore.self) private var store
     let row: SessionRow
+
+    /// Memory of the session's process and whatever it launched; nil when it isn't running.
+    private var memory: UInt64? {
+        guard store.showMemory, row.state != .asleep, row.state != .archived, let bytes = store.memory.perSession[row.id], bytes > 0 else { return nil }
+        return bytes
+    }
 
     var body: some View {
         HStack(spacing: sp(7)) {
@@ -346,7 +401,15 @@ struct SessionRowView: View {
                     .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
                     .frame(width: 9, height: 9)
             }
-            Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
+            HStack(alignment: .firstTextBaseline, spacing: sp(4)) {
+                Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
+                if let memory {
+                    // Three points smaller than the title; a long title is cut before this is.
+                    Text(verbatim: "- \(formatMemory(memory))").font(.system(size: fs(10)).monospacedDigit())
+                        .foregroundStyle(.secondary).fixedSize()
+                }
+            }
+            if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
             if row.kind != .claude {
                 Text(row.kind == .codex ? "Codex" : "Cursor")
                     .font(.system(size: fs(9.5), weight: .semibold))
@@ -456,7 +519,7 @@ struct SessionPreview: View {
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: sp(14)) {
+                    LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
                         if msgs.isEmpty {
                             Text(row.file == nil ? "Sin mensajes todavía." : "Cargando…").foregroundStyle(.tertiary)
                         }
@@ -464,14 +527,15 @@ struct SessionPreview: View {
                             PreviewItemView(item: m, onFork: row.kind == .claude ? { u in store.fork(row.id, in: project.path, atUserUuid: u) } : nil).id(m.id)
                         }
                     }
-                    .frame(maxWidth: 900, alignment: .leading)
-                    .padding(.horizontal, sp(24)).padding(.vertical, sp(18))
+                    .frame(maxWidth: store.style.lectura ? 680 : 860, alignment: .leading)
+                    .padding(.horizontal, sp(28)).padding(.vertical, sp(24))
                     .frame(maxWidth: .infinity)
                 }
                 .onChange(of: msgs.last?.id) { _, last in
                     if let last { proxy.scrollTo(last, anchor: .bottom) }
                 }
                 .onAppear { if let last = msgs.last?.id { proxy.scrollTo(last, anchor: .bottom) } }
+                .background(readingSurface)
             }
         }
     }

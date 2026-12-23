@@ -11,12 +11,15 @@ struct RightPanel: View {
         let id = store.selection[project.path]
         ScrollView {
             VStack(alignment: .leading, spacing: store.style.separadores ? sp(24) : sp(14)) {
-                HStack(spacing: sp(8)) {
-                    FoldAllButton()
-                    Spacer()
-                    PanelFontButtons()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: sp(8)) {
+                        FoldAllButton()
+                        Spacer()
+                        PanelFontButtons()
+                    }
+                    .frame(height: PanelRows.title)
+                    activityCard
                 }
-                activityCard
                 themeCard
                 if let id { forkCard(id) }
                 if let id { contextCard(id) }
@@ -24,7 +27,7 @@ struct RightPanel: View {
                 limitsCard
                 gitCard
             }
-            .padding(sp(14))
+            .padding(.horizontal, sp(14)).padding(.bottom, sp(14)).padding(.top, PanelRows.top)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(PanelBackground())
@@ -243,7 +246,7 @@ struct RightPanel: View {
             heading("\(tr(title)) · \(items.count)")
             ForEach(items, id: \.pid) { l in
                 activityRow(id: l.sessionId, title: store.title(forSession: l.sessionId, liveName: l.name), cwd: l.cwd, state: state(l), color: color,
-                            place: l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
+                            place: store.runsHere(l) ? nil : l.placeLabel, isHere: store.runsHere(l), selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }
             }
@@ -251,10 +254,11 @@ struct RightPanel: View {
     }
 
     private func heading(_ t: String) -> some View {
-        Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary).padding(.top, sp(4))
+        Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary)
+            .frame(height: PanelRows.group)
     }
 
-    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, place: String?, isHere: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
                 Group {
@@ -262,8 +266,11 @@ struct RightPanel: View {
                 }
                 .frame(width: 10, height: 10).padding(.top, sp(3.5))
                 VStack(alignment: .leading, spacing: sp(1)) {
-                    Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
-                    Text(((cwd as NSString).lastPathComponent) + (place.map { " · \($0)" } ?? "") + " · " + state)
+                    HStack(spacing: sp(6)) {
+                        Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
+                        if let place { PlaceTag(place: place) }
+                    }
+                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (isHere ? " · Hypercoder" : "") + " · " + state)
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -294,6 +301,7 @@ struct RightPanel: View {
                 if let hint { Hint(hint) }
                 Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(.tertiary)
             }
+            .frame(height: key == "sesiones" ? PanelRows.header : nil)
             .contentShape(Rectangle())
             .onTapGesture {
                 withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) {
@@ -303,7 +311,7 @@ struct RightPanel: View {
             if open { content() }
         }
         .padding(plain ? 0 : sp(12))
-        .padding(.vertical, plain ? sp(4) : 0)
+        .padding(.vertical, plain && key != "sesiones" ? sp(4) : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: rad(10), style: .continuous).fill(Color.primary.opacity(plain ? 0 : 0.04)))
     }
