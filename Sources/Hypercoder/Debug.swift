@@ -1,0 +1,60 @@
+import SwiftUI
+import AppKit
+
+/// Solo para pruebas: `--snapshot <ruta.png>` guarda cada 3 s una imagen de la ventana.
+enum DebugSnapshot {
+    static func startIfRequested() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return }
+        let path = args[i + 1]
+        if args.contains("--atajos") {
+            MainActor.assumeIsolated {
+                let r = ImageRenderer(content: ShortcutsContent().frame(width: 760).background(Color(white: 0.16)).environment(\.colorScheme, .dark))
+                r.scale = 2
+                if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path.replacingOccurrences(of: ".png", with: "-atajos.png")))
+                }
+            }
+        }
+        if args.contains("--picker") { MainActor.assumeIsolated { AppStore.shared.showPicker = true } }
+        // `--type <texto>`: a los 8 s lo escribe en la sesión elegida (para probar sin teclado).
+        if let j = args.firstIndex(of: "--type"), j + 1 < args.count {
+            let text = args[j + 1].replacingOccurrences(of: "\\r", with: "\r")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                MainActor.assumeIsolated {
+                    let s = AppStore.shared
+                    if let p = s.currentPath, let id = s.selection[p] {
+                        if text.hasPrefix("RAW:") { s.terminals[id]?.view.send(txt: String(text.dropFirst(4))) }
+                        else { s.send(text, to: id) }
+                    }
+                }
+            }
+        }
+        var shot = 0
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            shot += 1
+            guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+                  let v = w.contentView?.superview ?? w.contentView,
+                  let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+            v.cacheDisplay(in: v.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path.replacingOccurrences(of: ".png", with: "-\(shot)s.png")))
+            MainActor.assumeIsolated {
+                let dump = AppStore.shared.prompts.map { "\($0.key): \($0.value.question) | " + $0.value.options.map { "\($0.key)=\($0.label)" }.joined(separator: " ; ") }.joined(separator: "\n")
+                try? dump.write(toFile: path + ".prompts.txt", atomically: true, encoding: .utf8)
+            }
+            // Segunda imagen pintando las capas (fondos, esquinas, bordes), que cacheDisplay no incluye.
+            if let layer = v.layer, let ctx = CGContext(data: nil, width: Int(v.bounds.width * 2), height: Int(v.bounds.height * 2),
+                                                        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                ctx.scaleBy(x: 2, y: 2)
+                if !v.isFlipped { } else { ctx.translateBy(x: 0, y: v.bounds.height); ctx.scaleBy(x: 1, y: -1) }
+                layer.render(in: ctx)
+                if let img = ctx.makeImage() {
+                    try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                        .write(to: URL(fileURLWithPath: path.replacingOccurrences(of: ".png", with: "-capas.png")))
+                }
+            }
+        }
+    }
+}

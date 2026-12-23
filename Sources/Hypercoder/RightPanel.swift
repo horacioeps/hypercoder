@@ -1,0 +1,326 @@
+import SwiftUI
+import AppKit
+
+/// Panel derecho: indicadores (contexto, tokens, límites del plan, git) y la actividad de todos los proyectos.
+struct RightPanel: View {
+    @Environment(AppStore.self) private var store
+    let project: Project
+
+    var body: some View {
+        let _ = store.tick
+        let id = store.selection[project.path]
+        ScrollView {
+            VStack(alignment: .leading, spacing: store.style.separadores ? sp(24) : sp(14)) {
+                HStack {
+                    Spacer()
+                    PanelFontButtons()
+                }
+                themeCard
+                if let id { forkCard(id) }
+                if let id { contextCard(id) }
+                tokensCard(id)
+                limitsCard
+                gitCard
+                activityCard
+            }
+            .padding(sp(14))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(PanelBackground())
+    }
+
+    // MARK: Tema de la terminal
+
+    private var themeCard: some View {
+        let mismatched = store.terminals.values.filter { $0.running && $0.isLight != store.terminalIsLight }.count
+        return card("Tema de la terminal", icon: "circle.lefthalf.filled") {
+            Picker("", selection: Binding(get: { store.claudeTheme }, set: { store.claudeTheme = $0 })) {
+                Text("Automático (como el sistema)").tag("auto")
+                Divider()
+                Text("Oscuro").tag("dark")
+                Text("Claro").tag("light")
+                Text("Oscuro, para daltonismo").tag("dark-daltonized")
+                Text("Claro, para daltonismo").tag("light-daltonized")
+                Text("Oscuro, colores de la terminal").tag("dark-ansi")
+                Text("Claro, colores de la terminal").tag("light-ansi")
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            if store.claudeTheme == "auto" {
+                Text("Ahora: \(store.systemIsDark ? "oscuro" : "claro")").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            }
+            if mismatched > 0 {
+                Button { store.reopenForTheme() } label: {
+                    Label(mismatched == 1 ? "Aplicar a la sesión abierta" : "Aplicar a las \(mismatched) abiertas",
+                          systemImage: "arrow.clockwise").font(.system(size: fs(11)))
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+                .help("Las reabre (sin perder nada) para que cojan el tema; las que están trabajando se dejan")
+            }
+        }
+    }
+
+    // MARK: Fork
+
+    private func forkCard(_ id: String) -> some View {
+        let row = store.row(id, in: project.path)
+        return card("Fork de esta sesión", icon: "arrow.triangle.branch", hint: "⌥⌘F") {
+            if row?.kind == .claude, row?.file != nil {
+                Button { store.fork(id, in: project.path) } label: {
+                    Label("Fork desde el final", systemImage: "plus.square.on.square").font(.system(size: fs(11.5)))
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+                Text("Para empezar desde un punto: clic derecho en un mensaje tuyo del chat → «Hacer fork desde aquí». La sesión original no cambia.")
+                    .font(.system(size: fs(10.5))).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Solo para sesiones de Claude que ya tienen mensajes.").font(.system(size: fs(11))).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: Contexto
+
+    private func contextCard(_ id: String) -> some View {
+        let st = statusContextPercent(id)
+        let tokens = store.sessionTokens[id]?.context ?? 0
+        let pct = st?.pct ?? (tokens > 0 ? Double(tokens) / 10_000 : 0) // sin dato de Claude: sobre 1 M
+        return card("Contexto de la sesión", icon: "text.alignleft") {
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(Int(pct.rounded())) %").font(.system(size: fs(20), weight: .semibold)).monospacedDigit()
+                if tokens > 0 { Text(formatTokens(tokens) + " tokens").font(.system(size: fs(11.5))).foregroundStyle(.secondary) }
+                Spacer()
+            }
+            bar(pct / 100, warn: pct >= 70)
+            if pct >= 70 {
+                Text("Conviene compactar pronto (/compactar-horacio).").font(.system(size: fs(11))).foregroundStyle(.orange)
+            }
+            if st == nil {
+                Text("Sin dato de la barra de Claude; calculado sobre 1 M.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    // MARK: Tokens
+
+    private func tokensCard(_ id: String?) -> some View {
+        card("Tokens", icon: "number") {
+            if let id, let u = store.sessionTokens[id] {
+                row("Esta sesión", formatTokens(u.total), sub: "\(formatTokens(u.output)) escritos por Claude · \(u.messages) respuestas")
+            }
+            let t = store.todayTokens
+            row("Hoy, todas las sesiones", t.messages == 0 ? "calculando…" : formatTokens(t.total),
+                sub: t.messages == 0 ? nil : "\(formatTokens(t.output)) escritos · \(t.messages) respuestas")
+        }
+    }
+
+    // MARK: Límites del plan
+
+    private var limitsCard: some View {
+        card("Límites del plan", icon: "gauge.with.dots.needle.50percent") {
+            if !store.planUsage.isEmpty {
+                ForEach(store.planUsage) { u in
+                    VStack(alignment: .leading, spacing: sp(4)) {
+                        HStack {
+                            Text(u.name).foregroundStyle(.secondary).lineLimit(1)
+                            Spacer()
+                            Text("\(Int(u.percent.rounded())) %").monospacedDigit()
+                        }
+                        .font(.system(size: fs(12)))
+                        bar(u.percent / 100, warn: u.percent >= 80)
+                        if let r = u.resets {
+                            Text("se renueva " + r).font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+                Text("De /usage de Claude Code, cada 10 min").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            } else if let l = store.limits {
+                if let p = l.fivePct { limitRow("5 horas", p, l.fiveReset) }
+                if let p = l.sevenPct { limitRow("Semana", p, l.sevenReset) }
+                Text("Dato de Claude Code de \(compactAge(l.at)) atrás").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            } else {
+                Text("Aún sin dato: aparece cuando una sesión de la terminal actualiza su barra.")
+                    .font(.system(size: fs(11))).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func limitRow(_ name: String, _ pct: Double, _ reset: Date?) -> some View {
+        VStack(alignment: .leading, spacing: sp(4)) {
+            HStack {
+                Text(name).foregroundStyle(.secondary)
+                Spacer()
+                Text("\(Int(pct.rounded())) %").monospacedDigit()
+                if let reset { Text("· se renueva en " + untilText(reset)).foregroundStyle(.secondary) }
+            }
+            .font(.system(size: fs(12)))
+            bar(pct / 100, warn: pct >= 80)
+        }
+    }
+
+    // MARK: Git
+
+    private var gitCard: some View {
+        card("Git del proyecto", icon: "arrow.triangle.branch") {
+            if let g = store.git[project.path] {
+                if !g.isRepo {
+                    Text("Esta carpeta no es un repositorio git.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                } else {
+                    row("Rama", g.branch)
+                    row("Sin commit", g.changes == 0 ? "nada" : "\(g.changes) ficheros")
+                    if g.upstream != nil {
+                        row("Remoto", g.ahead == 0 && g.behind == 0 ? "al día" :
+                                [g.ahead > 0 ? "\(g.ahead) por subir" : nil, g.behind > 0 ? "\(g.behind) por bajar" : nil]
+                                    .compactMap { $0 }.joined(separator: " · "))
+                    } else {
+                        row("Remoto", "sin remoto")
+                    }
+                    if !g.lastCommit.isEmpty { row("Último commit", g.lastCommit) }
+                    if g.upstream != nil {
+                        Button { store.syncGit(project.path) } label: {
+                            Label("Sincronizar", systemImage: "arrow.triangle.2.circlepath").font(.system(size: fs(11)))
+                        }
+                        .buttonStyle(.bordered).controlSize(.small)
+                    }
+                }
+            } else {
+                Text("Leyendo…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: Actividad de todos los proyectos
+
+    private var activityCard: some View {
+        let all = store.live.filter { !$0.isAutomatic }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let now = Date().timeIntervalSince1970 * 1000
+        // Trabajando · te esperan (acaban de terminar, piden permiso o no las has mirado) · en reposo.
+        let working = all.filter { $0.status == "busy" }
+        let waiting = all.filter { l in
+            l.status != "busy" && (store.attention.contains(l.sessionId) || l.status != "idle"
+                                   || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
+        }
+        let waitingIds = Set(waiting.map(\.sessionId))
+        let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) }
+        return card("Sesiones abiertas · \(all.count)", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
+            if all.isEmpty && store.recentlyEnded.isEmpty {
+                Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+            }
+            group("Trabajando", working, color: .green) { _ in "trabajando" }
+            group("Te esperan", waiting, color: .orange) { l in
+                l.status == "idle" ? "terminó · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))" : "pide algo"
+            }
+            group("En reposo", idle, color: .gray) { l in
+                "parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))"
+            }
+            if !store.recentlyEnded.isEmpty {
+                heading("Cerradas hace poco")
+                ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
+                    activityRow(title: e.info.name ?? String(e.info.sessionId.prefix(8)), cwd: e.info.cwd,
+                                state: "cerrada · \(compactAge(e.at))", color: .secondary.opacity(0.5),
+                                place: nil, selected: store.selection[project.path] == e.info.sessionId) {
+                        store.jump(to: e.info.sessionId, cwd: e.info.cwd)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, _ items: [LiveInfo], color: Color, state: @escaping (LiveInfo) -> String) -> some View {
+        if !items.isEmpty {
+            heading("\(title) · \(items.count)")
+            ForEach(items, id: \.pid) { l in
+                activityRow(title: l.name ?? String(l.sessionId.prefix(8)), cwd: l.cwd, state: state(l), color: color,
+                            place: l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
+                    store.jump(to: l.sessionId, cwd: l.cwd)
+                }
+            }
+        }
+    }
+
+    private func heading(_ t: String) -> some View {
+        Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary).padding(.top, sp(4))
+    }
+
+    private func activityRow(title: String, cwd: String, state: String, color: Color, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: sp(8)) {
+                Circle().fill(color).frame(width: 7, height: 7).padding(.top, sp(5))
+                VStack(alignment: .leading, spacing: sp(1)) {
+                    Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
+                    Text(((cwd as NSString).lastPathComponent) + (place.map { " · \($0)" } ?? "") + " · " + state)
+                        .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, sp(4)).padding(.horizontal, sp(6))
+            .background(RoundedRectangle(cornerRadius: rad(6)).fill(selected ? Color.accentColor.opacity(0.2) : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Ir a esta sesión")
+    }
+
+    // MARK: Piezas
+
+    private func card<C: View>(_ title: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        let open = !(store.style.minimal && store.collapsedCards.contains(title))
+        let plain = store.style.separadores
+        return VStack(alignment: .leading, spacing: sp(8)) {
+            HStack {
+                if plain {
+                    Text(title.uppercased()).font(.system(size: fs(10), weight: .semibold)).tracking(0.6).foregroundStyle(.secondary)
+                } else {
+                    Label(title, systemImage: icon).font(.system(size: fs(11), weight: .semibold)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let hint { Hint(hint) }
+                if store.style.minimal {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(.tertiary)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard store.style.minimal else { return }
+                if store.collapsedCards.contains(title) { store.collapsedCards.remove(title) } else { store.collapsedCards.insert(title) }
+            }
+            if open { content() }
+        }
+        .padding(plain ? 0 : sp(12))
+        .padding(.vertical, plain ? sp(4) : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: rad(10), style: .continuous).fill(Color.primary.opacity(plain ? 0 : 0.04)))
+    }
+
+    private func row(_ k: String, _ v: String, sub: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: sp(1)) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(k).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(v).monospacedDigit().multilineTextAlignment(.trailing)
+            }
+            .font(.system(size: fs(12)))
+            if let sub { Text(sub).font(.system(size: fs(10.5))).foregroundStyle(.tertiary) }
+        }
+    }
+
+    private func bar(_ value: Double, warn: Bool) -> some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                // «Un solo color»: el naranja solo cuando ya es serio (90 % o más).
+                Capsule().fill(warn && (!store.style.color || value >= 0.9) ? Color.orange : Color.accentColor)
+                    .frame(width: max(4, g.size.width * min(1, max(0, value))))
+            }
+        }
+        .frame(height: 6)
+    }
+
+    private func untilText(_ d: Date) -> String {
+        let s = max(0, d.timeIntervalSinceNow)
+        let days = Int(s / 86_400), hours = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600)
+        if days > 0 { return "\(days) d \(hours) h" }
+        let mins = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
+        return hours > 0 ? "\(hours) h \(mins) min" : "\(mins) min"
+    }
+}

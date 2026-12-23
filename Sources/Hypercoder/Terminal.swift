@@ -1,0 +1,363 @@
+import AppKit
+import SwiftUI
+import SwiftTerm
+
+/// Entorno de una terminal normal: el de tu shell de inicio (PATH, claves, etc.).
+enum ShellEnv {
+    private static let lock = NSLock()
+    private static var cached: (env: [String: String], claude: String)?
+
+    /// Ruta de un programa según el PATH de tu terminal.
+    static func which(_ name: String, env: [String: String]) -> String? {
+        for dir in (env["PATH"] ?? "").split(separator: ":") {
+            let p = "\(dir)/\(name)"
+            if FileManager.default.isExecutableFile(atPath: p) { return p }
+        }
+        return nil
+    }
+
+    static func preload() {
+        DispatchQueue.global(qos: .userInitiated).async { _ = get() }
+    }
+
+    static func get() -> (env: [String: String], claude: String) {
+        lock.lock(); defer { lock.unlock() }
+        if let c = cached { return c }
+        let c = compute()
+        cached = c
+        return c
+    }
+
+    private static func compute() -> (env: [String: String], claude: String) {
+        var env = ProcessInfo.processInfo.environment
+        var claude = ""
+        let shell = env["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: shell)
+        p.arguments = ["-lic", "printf '\\n__HC_CLAUDE__%s\\n' \"$(command -v claude)\"; printf '__HC_ENV__\\n'; env -0"]
+        p.standardInput = FileHandle.nullDevice
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        if (try? p.run()) != nil {
+            let deadline = Date().addingTimeInterval(8)
+            var data = Data()
+            let reader = DispatchQueue(label: "hc.env")
+            let done = DispatchSemaphore(value: 0)
+            reader.async { data = out.fileHandleForReading.readDataToEndOfFile(); done.signal() }
+            if done.wait(timeout: .now() + deadline.timeIntervalSinceNow) == .timedOut { p.terminate() } else { p.waitUntilExit() }
+            if let s = String(data: data, encoding: .utf8) {
+                if let r = s.range(of: "__HC_CLAUDE__") {
+                    claude = String(s[r.upperBound...].prefix { $0 != "\n" })
+                }
+                if let r = s.range(of: "__HC_ENV__\n") {
+                    var shellEnv: [String: String] = [:]
+                    for item in s[r.upperBound...].split(separator: "\0") {
+                        guard let eq = item.firstIndex(of: "=") else { continue }
+                        shellEnv[String(item[..<eq])] = String(item[item.index(after: eq)...])
+                    }
+                    if shellEnv["PATH"] != nil { env = shellEnv }
+                }
+            }
+        }
+        // Que Claude no crea que lo lanza otro Claude.
+        for k in env.keys where k == "CLAUDECODE" || k.hasPrefix("CLAUDE_CODE_ENTRYPOINT") || k.hasPrefix("CLAUDE_CODE_SSE") || k.hasPrefix("CLAUDE_JOB") {
+            env.removeValue(forKey: k)
+        }
+        for k in ["TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TERM_SESSION_ID", "ITERM_SESSION_ID", "_", "SHLVL", "OLDPWD", "PWD"] { env.removeValue(forKey: k) }
+        env["TERM"] = "xterm-256color"
+        env["COLORTERM"] = "truecolor"
+        if env["LANG"] == nil { env["LANG"] = "es_ES.UTF-8" }
+        if claude.isEmpty || !claude.hasPrefix("/") {
+            let fallback = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/claude").path
+            claude = FileManager.default.isExecutableFile(atPath: fallback) ? fallback : "/opt/homebrew/bin/claude"
+        }
+        return (env, claude)
+    }
+}
+
+/// Terminal con arrastrar-y-soltar de archivos y pegado de imágenes para Claude Code.
+final class HCTerminalView: LocalProcessTerminalView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty else { return false }
+        send(txt: urls.map { shellQuote($0.path) }.joined(separator: " ") + " ")
+        return true
+    }
+
+    override func paste(_ sender: Any) {
+        let pb = NSPasteboard.general
+        if pb.string(forType: .string) == nil {
+            if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+                send(txt: urls.map { shellQuote($0.path) }.joined(separator: " ") + " ")
+                return
+            }
+            if pb.canReadItem(withDataConformingToTypes: [NSPasteboard.PasteboardType.png.rawValue, NSPasteboard.PasteboardType.tiff.rawValue]) {
+                send([0x16]) // Ctrl+V: Claude Code lee la imagen del portapapeles
+                return
+            }
+        }
+        super.paste(sender)
+    }
+
+    private func shellQuote(_ s: String) -> String {
+        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}
+
+/// Una sesión de Claude Code abierta dentro de Hypercoder.
+@MainActor
+final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
+    let sessionId: String
+    let project: String
+    let cwd: String
+    let view: HCTerminalView
+    private(set) var pid: Int32 = 0
+    var running = false
+    var onExit: ((TerminalSession) -> Void)?
+
+    let kind: AgentKind
+    /// Tema de colores de esta terminal (se fija al abrirla).
+    private(set) var isLight = false
+
+    func applyColors() {
+        func c(_ hex: UInt32) -> SwiftTerm.Color {
+            SwiftTerm.Color(red: UInt16((hex >> 16) & 0xff) * 257, green: UInt16((hex >> 8) & 0xff) * 257, blue: UInt16(hex & 0xff) * 257)
+        }
+        if isLight {
+            view.nativeBackgroundColor = terminalCardLight
+            view.nativeForegroundColor = NSColor(calibratedRed: 0.12, green: 0.12, blue: 0.14, alpha: 1)
+            view.installColors([
+                c(0x1F1F24), c(0xC4314B), c(0x2E7D4F), c(0x9A6700), c(0x2F6FDB), c(0x8E44C4), c(0x177E8C), c(0x6E6E78),
+                c(0x55555F), c(0xD9485F), c(0x3A9A63), c(0xB07A00), c(0x4A84E6), c(0xA35BD6), c(0x1E96A6), c(0x9A9AA4),
+            ])
+        } else {
+            view.nativeBackgroundColor = terminalCardDark
+            view.nativeForegroundColor = NSColor(calibratedWhite: 0.92, alpha: 1)
+            view.installColors([
+                c(0x2A2A31), c(0xE5787F), c(0x9CCB86), c(0xE8C37A), c(0x6FA8F2), c(0xC792EA), c(0x5FC4CF), c(0xD6D6DC),
+                c(0x5C5C68), c(0xF0959B), c(0xB5DDA0), c(0xF2D49A), c(0x93C0F7), c(0xD8B0F2), c(0x8AD8E0), c(0xF4F4F7),
+            ])
+        }
+        (view.superview?.superview as? TerminalHost.Frame)?.setCard(light: isLight)
+    }
+
+    init(sessionId: String, project: String, cwd: String, kind: AgentKind = .claude) {
+        self.kind = kind
+        self.sessionId = sessionId
+        self.project = project
+        self.cwd = cwd
+        self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        super.init()
+        view.processDelegate = self
+        view.optionAsMetaKey = false // Option+2 = @, Option+º = \ en teclado español
+        view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        view.lineSpacing = 1.22 // más aire entre líneas y párrafos (se cambia en Ajustes)
+        view.caretColor = NSColor.systemOrange
+        // Claro u oscuro según el tema con el que se abre la sesión (no cambia mientras está abierta,
+        // porque Claude pinta su texto según su propio tema).
+        isLight = MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
+        applyColors()
+    }
+
+    func applyFont(scale: Double) {
+        let store = AppStore.shared
+        let size = (store.terminalFontSize * scale).rounded()
+        if view.font.pointSize != size {
+            view.font = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+        }
+        let spacing = CGFloat(store.terminalLineSpacing)
+        if abs(view.lineSpacing - spacing) > 0.001 { view.lineSpacing = spacing }
+    }
+
+    func start(resume: Bool) {
+        let (env, found) = ShellEnv.get()
+        var exe: String
+        var args: [String]
+        if kind == .claude {
+            let custom = AppStore.shared.claudePathOverride.trimmingCharacters(in: .whitespaces)
+            exe = !custom.isEmpty && FileManager.default.isExecutableFile(atPath: custom) ? custom : found
+            args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
+            let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
+            args += ["--settings", "{\"theme\":\"\(theme)\"}"]
+        } else {
+            let cmd = kind.resumeCommand(id: sessionId)
+            exe = ShellEnv.which(cmd.program, env: env) ?? cmd.program
+            args = cmd.args
+        }
+        let dir = FileManager.default.fileExists(atPath: cwd) ? cwd : project
+        view.startProcess(executable: exe, args: args,
+                          environment: env.map { "\($0.key)=\($0.value)" },
+                          execName: (exe as NSString).lastPathComponent, currentDirectory: dir)
+        pid = view.process.shellPid
+        running = pid > 0
+    }
+
+    func stop() {
+        guard running else { return }
+        if pid > 0 { kill(pid, SIGHUP) }
+        view.terminate()
+    }
+
+    nonisolated func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}
+    nonisolated func setTerminalTitle(source: LocalProcessTerminalView, title: String) {}
+    nonisolated func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
+    nonisolated func processTerminated(source: TerminalView, exitCode: Int32?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            MainActor.assumeIsolated {
+                self.running = false
+                self.onExit?(self)
+            }
+        }
+    }
+}
+
+/// Coloca la vista de terminal de una sesión dentro de SwiftUI, sin recrearla al cambiar de sesión.
+/// Color de fondo de la tarjeta de la terminal (el mismo que usa la terminal).
+let terminalCardDark = NSColor(calibratedRed: 0.125, green: 0.125, blue: 0.14, alpha: 1)
+let terminalCardLight = NSColor(calibratedRed: 0.985, green: 0.985, blue: 0.99, alpha: 1)
+
+/// Coloca la terminal de una sesión dentro de una tarjeta con margen y esquinas suaves,
+/// sin recrearla al cambiar de sesión.
+struct TerminalHost: NSViewRepresentable {
+    let view: NSView
+
+    /// Fondo exterior (como la ventana) y, dentro, la tarjeta redondeada con la terminal.
+    final class Frame: NSView {
+        let card = NSView()
+        static let outer: CGFloat = 10      // separación de la tarjeta respecto al panel
+        static let innerX: CGFloat = 28     // margen del texto a izquierda y derecha
+        static let innerY: CGFloat = 20     // margen del texto arriba y abajo
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            card.wantsLayer = true
+            card.layer?.backgroundColor = terminalCardDark.cgColor
+            card.layer?.cornerRadius = 10
+            card.layer?.cornerCurve = .continuous
+            card.layer?.borderWidth = 1
+            card.layer?.borderColor = NSColor.white.withAlphaComponent(0.07).cgColor
+            card.layer?.masksToBounds = true
+            addSubview(card)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        func setCard(light: Bool) {
+            card.layer?.backgroundColor = (light ? terminalCardLight : terminalCardDark).cgColor
+            card.layer?.borderColor = (light ? NSColor.black.withAlphaComponent(0.09) : NSColor.white.withAlphaComponent(0.07)).cgColor
+        }
+
+        override func layout() {
+            super.layout()
+            card.frame = bounds.insetBy(dx: Self.outer, dy: Self.outer)
+            // Ancho de lectura: las líneas muy largas cansan; la terminal se centra con un máximo (Ajustes).
+            let inner = card.bounds.insetBy(dx: Self.innerX, dy: Self.innerY)
+            let maxW = CGFloat(MainActor.assumeIsolated { AppStore.shared.terminalMaxWidth })
+            let w = maxW > 0 ? min(inner.width, maxW) : inner.width
+            card.subviews.first?.frame = NSRect(x: inner.minX + (inner.width - w) / 2, y: inner.minY, width: w, height: inner.height)
+        }
+
+        override func viewDidChangeEffectiveAppearance() {
+            super.viewDidChangeEffectiveAppearance()
+            layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        }
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let c = Frame()
+        attach(c)
+        return c
+    }
+
+    func updateNSView(_ c: NSView, context: Context) {
+        attach(c)
+        c.needsLayout = true // por si cambia el ancho de lectura en Ajustes
+    }
+
+    private func attach(_ c: NSView) {
+        guard let f = c as? Frame, f.card.subviews.first !== view else { return }
+        f.card.subviews.forEach { $0.removeFromSuperview() }
+        view.removeFromSuperview()
+        view.autoresizingMask = []
+        f.card.addSubview(view)
+        if let tv = view as? HCTerminalView { f.setCard(light: tv.nativeBackgroundColor.brightnessComponentSafe > 0.5) }
+        f.needsLayout = true
+        f.layoutSubtreeIfNeeded()
+        DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
+    }
+}
+
+/// Zona vacía de la barra de pestañas que sirve para mover la ventana (y doble clic para ampliarla).
+struct WindowDragArea: NSViewRepresentable {
+    final class DragView: NSView {
+        override var mouseDownCanMoveWindow: Bool { true }
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 { window?.performZoom(nil) } else { window?.performDrag(with: event) }
+        }
+    }
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+/// Una pregunta con opciones numeradas que Claude Code muestra en la terminal (permisos, menús…).
+struct TerminalPrompt: Equatable {
+    let question: String
+    let options: [(key: String, label: String)]
+
+    static func == (a: TerminalPrompt, b: TerminalPrompt) -> Bool {
+        a.question == b.question && a.options.map(\.key) == b.options.map(\.key) && a.options.map(\.label) == b.options.map(\.label)
+    }
+
+    private static let optionRE = try! NSRegularExpression(pattern: "^[\\s│|]*(❯|>)?\\s*(\\d{1,2})[.)]\\s+(.+?)[\\s│|]*$")
+
+    /// Busca en las últimas líneas visibles un bloque de 2+ opciones seguidas, una marcada con ❯.
+    static func detect(in term: Terminal) -> TerminalPrompt? {
+        let rows = term.rows
+        var lines: [String] = []
+        for r in max(0, rows - 30)..<rows {
+            lines.append(term.getLine(row: r)?.translateToString(trimRight: true) ?? "")
+        }
+        var best: (start: Int, opts: [(String, String)], marked: Bool)?
+        var i = 0
+        while i < lines.count {
+            var opts: [(String, String)] = []
+            var marked = false
+            var j = i
+            while j < lines.count {
+                let l = lines[j]
+                let ns = l as NSString
+                guard let m = optionRE.firstMatch(in: l, range: NSRange(location: 0, length: ns.length)) else { break }
+                if m.range(at: 1).location != NSNotFound { marked = true }
+                opts.append((ns.substring(with: m.range(at: 2)), ns.substring(with: m.range(at: 3))))
+                j += 1
+            }
+            if opts.count >= 2, marked { best = (i, opts, marked) }
+            i = max(j, i + 1)
+        }
+        guard let b = best else { return nil }
+        // La pregunta: la última línea con texto antes de las opciones.
+        var q = ""
+        var k = b.start - 1
+        while k >= 0 {
+            let t = lines[k].trimmingCharacters(in: CharacterSet(charactersIn: " │|╭╮╰╯─"))
+            if !t.isEmpty { q = t; break }
+            k -= 1
+        }
+        let clean: (String) -> String = { $0.replacingOccurrences(of: "\\s{2,}", with: " · ", options: .regularExpression) }
+        return TerminalPrompt(question: q, options: b.opts.map { (key: $0.0, label: clean($0.1)) })
+    }
+}
+
+extension NSColor {
+    var brightnessComponentSafe: CGFloat { (usingColorSpace(.deviceRGB) ?? self).brightnessComponent }
+}

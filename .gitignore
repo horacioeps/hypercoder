@@ -1,0 +1,8 @@
+.build/
+build/
+*.app
+.DS_Store
+.swiftpm/
+.claude/
+sesiones/
+HISTORICO.md
