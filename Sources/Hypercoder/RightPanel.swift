@@ -246,7 +246,7 @@ struct RightPanel: View {
     private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
-                Circle().fill(color).frame(width: 7, height: 7).padding(.top, sp(5))
+                Circle().fill(color).frame(width: 10, height: 10).padding(.top, sp(3.5))
                 VStack(alignment: .leading, spacing: sp(1)) {
                     Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
                     Text(((cwd as NSString).lastPathComponent) + (place.map { " · \($0)" } ?? "") + " · " + state)

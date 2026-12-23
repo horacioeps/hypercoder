@@ -306,7 +306,7 @@ struct SessionRowView: View {
         HStack(spacing: sp(7)) {
             Circle()
                 .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
-                .frame(width: 6, height: 6)
+                .frame(width: 9, height: 9)
             Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
             if row.kind != .claude {
                 Text(row.kind == .codex ? "Codex" : "Cursor")

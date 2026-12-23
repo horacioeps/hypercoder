@@ -229,6 +229,11 @@ final class AppStore {
         if ticks % 2 == 0 { updateAttention() }
         ticks += 1
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
+        // The right panel lists live sessions of every project: read those too, so their titles are the real ones.
+        if ticks % 20 == 3 {
+            let paths = Set(live.filter { !$0.isAutomatic }.map { l in projects.first { isInside(l.cwd, $0.path) }?.path ?? l.cwd })
+            for p in paths where p != currentPath { rescan(p) }
+        }
         if ticks % 20 == 9 { saveOpenSessions() }
         if ticks == 2 { restoreOpenSessions() }
         if ticks % 10 == 2, showMemory {
@@ -320,7 +325,7 @@ final class AppStore {
         return candidates.compactMap { $0 }.first ?? "Sesión \(s.id.prefix(8))"
     }
 
-    /// Same title as the left list for any session on disk in an open project, so both panels agree;
+    /// Same title as the left list for any session already read from disk, so both panels agree;
     /// otherwise the live name Claude gave it.
     func title(forSession id: String, liveName: String?) -> String {
         for list in scanned.values {
