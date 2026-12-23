@@ -441,7 +441,7 @@ struct SessionList: View {
                 Menu {
                     NewSessionItems()
                 } label: {
-                    Label("Nueva", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1)
+                    Label("Nueva", systemImage: store.place(for: project.path).icon).font(.system(size: fs(12))).lineLimit(1)
                 } primaryAction: {
                     store.newSession()
                 }
@@ -476,7 +476,7 @@ struct SessionList: View {
                     Button("Renombrar…") { store.rename(r) }
                     if store.terminals[id]?.running == true {
                         Divider()
-                        if let host = r.host {
+                        if let host = r.host, !host.isEmpty {
                             Button("Desconectar (sigue en \(host))") { store.stop(id) }
                         } else {
                             if r.kind == .claude { Button("Dormir ahora") { store.sleepNow(id) } }
@@ -513,7 +513,7 @@ struct NewSessionItems: View {
         Button(AgentKind.claude.label) { AppStore.shared.newSession() }
         Button(AgentKind.cursor.label) { AppStore.shared.newSession(.cursor) }
         Button(AgentKind.codex.label) { AppStore.shared.newSession(.codex) }
-        RemoteSessionItems()
+        RunPlacePicker()
     }
 }
 
@@ -668,16 +668,21 @@ struct SessionDetail: View {
     var body: some View {
         let _ = store.tick
         if let id = store.selection[project.path] {
-            if let t = store.terminals[id] {
+            if let r = store.remotes[id], r.isCloud, let url = r.url {
+                VStack(spacing: 0) {
+                    SessionBar(project: project, title: r.title ?? tr("Sesión"), state: .archived) { HostTag(host: "") }
+                    CloudPane(session: r, url: url).id(id)
+                }
+            } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id)) {
                         if let r = t.remote { HostTag(host: r.host) } else if t.running { ModeSwitch() }
                     }
                     if !t.running {
                         HStack {
-                            Text(t.remote == nil ? "La sesión se ha cerrado." : "Desconectada o terminada. Al reabrirla sigue donde estaba.").font(.system(size: fs(12)))
+                            Text(t.remote?.isCloud == true ? "No se ha creado en la nube. El motivo está abajo." : t.remote == nil ? "La sesión se ha cerrado." : "Desconectada o terminada. Al reabrirla sigue donde estaba.").font(.system(size: fs(12)))
                             Spacer()
-                            Button("Reabrir") { store.reopen(id) }
+                            Button(t.remote?.isCloud == true ? "Reintentar" : "Reabrir") { store.reopen(id) }
                         }
                         .padding(.horizontal, sp(12)).padding(.vertical, sp(6))
                         .background(Color.orange.opacity(0.15))

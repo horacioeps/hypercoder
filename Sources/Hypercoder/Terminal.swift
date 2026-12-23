@@ -278,7 +278,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private func titleChanged(_ title: String) {
         // They also spin it while starting; that isn't work you asked for.
         guard kind != .claude || remote != nil else { return }
-        if let r = remote, Self.agentStatus(title: title) == .idle, let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
+        if let r = remote, !r.isCloud, Self.agentStatus(title: title) == .idle, let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
             AppStore.shared.remoteTitle(name, for: sessionId)
         }
         guard asked else { return }
@@ -334,7 +334,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         super.init()
         view.processDelegate = self
         view.linkFolder = remote == nil ? cwd : ""
-        view.remoteHost = remote?.host
+        view.remoteHost = remote.flatMap { $0.isCloud ? nil : $0.host }
         view.onInput = { [weak self] bytes in
             MainActor.assumeIsolated {
                 self?.draft.typed(bytes)
@@ -362,16 +362,24 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         if abs(view.lineSpacing - spacing) > 0.001 { view.lineSpacing = spacing }
     }
 
+    /// Runs this instead of the agent.
+    var command: TerminalCommand?
+
+    /// Everything printed so far.
+    var output: String { String(decoding: view.getTerminal().getBufferAsData(), as: UTF8.self) }
+
     func start(resume: Bool) {
-        let (env, found) = ShellEnv.get()
+        let env = ShellEnv.get().env
         var exe: String
         var args: [String]
-        if let remote {
+        if let c = command {
+            (exe, args) = (c.path, c.args)
+            unidentified = c.opensSession
+        } else if let remote {
             (exe, args) = Remote.command(remote)
             asked = resume // it may be working since before connecting
         } else if kind == .claude {
-            let custom = AppStore.shared.claudePathOverride.trimmingCharacters(in: .whitespaces)
-            exe = !custom.isEmpty && FileManager.default.isExecutableFile(atPath: custom) ? custom : found
+            exe = AppStore.shared.claudeProgram
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
             let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
             args += ["--settings", "{\"theme\":\"\(theme)\"}"]

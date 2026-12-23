@@ -14,6 +14,10 @@ struct RemoteSession: Codable, Equatable {
     /// The title is yours: the program's no longer replaces it.
     var named = false
     var modified = Date()
+    /// Page of a cloud session, once created.
+    var url: String?
+    /// On Claude's or Cursor's cloud instead of a machine of yours.
+    var isCloud: Bool { host.isEmpty }
 }
 
 enum Remote {
@@ -71,17 +75,35 @@ enum Remote {
         }
     }
 
+    /// Command that saves there, from its input, a conversation started on this Mac.
+    static func receive(_ r: RemoteSession, claudeId: String) -> String {
+        "mkdir -p ~/hypercoder/\(folder(for: r.project)) && d=$(cd ~/hypercoder/\(folder(for: r.project)) && pwd | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p ~/.claude/projects/$d && cat > ~/.claude/projects/$d/\(claudeId).jsonl"
+    }
+
+    /// `path`: under ~/.codex/sessions. If it's already there, that copy may have gone on: it is kept.
+    static func receive(_ r: RemoteSession, codexId: String, path: String) -> String {
+        let f = "~/.codex/sessions/" + quote(path), dir = "~/.codex/sessions/" + quote((path as NSString).deletingLastPathComponent)
+        return "mkdir -p \(dir) ~/hypercoder/.hc/ids && { [ -e \(f) ] || cat > \(f); } && echo \(quote(codexId)) > ~/hypercoder/.hc/ids/\(quote(r.id))"
+    }
+
     /// Runs a program off the main thread and gives what it printed, or nil if it failed.
-    private static func run(_ path: String, _ args: [String], then done: @escaping @Sendable (String?) -> Void) {
+    static func run(_ path: String, _ args: [String], input: Data? = nil, then done: @escaping @Sendable (String?) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let p = Process(), out = Pipe()
             p.executableURL = URL(fileURLWithPath: path)
             p.arguments = args
             p.environment = ShellEnv.get().env
-            p.standardInput = FileHandle.nullDevice
+            let stdin = Pipe()
+            if input != nil { p.standardInput = stdin } else { p.standardInput = FileHandle.nullDevice }
             p.standardOutput = out
             p.standardError = FileHandle.nullDevice
             guard (try? p.run()) != nil else { done(nil); return }
+            if let input {
+                let w = stdin.fileHandleForWriting
+                _ = fcntl(w.fileDescriptor, F_SETNOSIGPIPE, 1) // the program may end without reading it all
+                try? w.write(contentsOf: input)
+                try? w.close()
+            }
             let d = out.fileHandleForReading.readDataToEndOfFile()
             p.waitUntilExit()
             done(p.terminationStatus == 0 ? String(decoding: d, as: UTF8.self) : nil)
@@ -213,27 +235,13 @@ struct HostTag: View {
     var compact = false
     var body: some View {
         HStack(spacing: sp(3)) {
-            Image(systemName: "server.rack").font(.system(size: fs(8)))
-            if !compact { Text(verbatim: host).font(.system(size: fs(9.5), weight: .semibold)) }
+            Image(systemName: host.isEmpty ? "cloud" : "server.rack").font(.system(size: fs(8)))
+            if !compact { Text(verbatim: host.isEmpty ? tr("Nube") : host).font(.system(size: fs(9.5), weight: .semibold)) }
         }
         .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
         .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.blue.opacity(0.18)))
         .foregroundStyle(.secondary)
         .lineLimit(1).fixedSize()
-        .help("Corre en \(host): sigue aunque cierres Hypercoder o el Mac")
-    }
-}
-
-/// New session on the other machine, with any of the three agents (menu bar and arrow of «Nueva»).
-struct RemoteSessionItems: View {
-    @Environment(AppStore.self) private var store
-    var body: some View {
-        if let host = store.validRemoteHost {
-            Section("En \(host), sin gastar memoria de este Mac") {
-                ForEach([AgentKind.claude, .cursor, .codex], id: \.self) { k in
-                    Button { store.newSession(k, on: host) } label: { Text(verbatim: "\(k.label) · \(host)") }
-                }
-            }
-        }
+        .help(host.isEmpty ? tr("Corre en la nube: sigue aunque apagues el Mac") : tr("Corre en \(host): sigue aunque cierres Hypercoder o el Mac"))
     }
 }

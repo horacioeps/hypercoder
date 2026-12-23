@@ -351,6 +351,13 @@ final class Scanner: @unchecked Sendable {
     /// Copies a Claude session under a new id. If `atUserUuid` is given, the copy goes up to that
     /// message of yours and Claude's answer (it cuts right before your next message). The original is untouched.
     static func fork(file: URL, atUserUuid: String?, title: String) throws -> String {
+        let f = try forked(file: file, atUserUuid: atUserUuid, title: title)
+        try f.data.write(to: file.deletingLastPathComponent().appendingPathComponent(f.id + ".jsonl"))
+        return f.id
+    }
+
+    /// The copy of the conversation, without saving it.
+    static func forked(file: URL, atUserUuid: String?, title: String) throws -> (id: String, data: Data) {
         let data = try Data(contentsOf: file)
         var lines = data.split(separator: 10, omittingEmptySubsequences: false).map { Data($0) }
         let oldId = file.deletingPathExtension().lastPathComponent
@@ -379,8 +386,7 @@ final class Scanner: @unchecked Sendable {
         }
         let rec: [String: Any] = ["type": "custom-title", "customTitle": title, "sessionId": newId]
         out.append(try JSONSerialization.data(withJSONObject: rec, options: [.withoutEscapingSlashes])); out.append(10)
-        try out.write(to: file.deletingLastPathComponent().appendingPathComponent(newId + ".jsonl"))
-        return newId
+        return (newId, out)
     }
 
     // MARK: Rename

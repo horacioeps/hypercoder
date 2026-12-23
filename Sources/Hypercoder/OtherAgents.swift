@@ -123,11 +123,12 @@ enum CursorCLISessions {
 
     static func sessions(for project: String) -> [ScannedSession] {
         let fm = FileManager.default
-        guard let hashes = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return [] }
-        var out: [ScannedSession] = []
+        var out = newSessions(for: project)
+        let seen = Set(out.map(\.id))
+        guard let hashes = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return out }
         for h in hashes {
             guard let chats = try? fm.contentsOfDirectory(at: h, includingPropertiesForKeys: nil) else { continue }
-            for c in chats {
+            for c in chats where !seen.contains(c.lastPathComponent) {
                 let metaURL = c.appendingPathComponent("meta.json")
                 guard let d = try? Data(contentsOf: metaURL),
                       let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
@@ -148,6 +149,50 @@ enum CursorCLISessions {
                 out.append(ScannedSession(id: c.lastPathComponent, cwd: cwd, file: db, modified: updated,
                                           customTitle: entry!.title, aiTitle: nil, firstPrompt: entry!.first,
                                           kind: .cursor))
+            }
+        }
+        return out
+    }
+
+    // Since December 2026 the CLI is Grok Build: ~/.grok/agent-host/sessions/<id>/meta.json, and the conversation
+    // in ~/.grok/agent-host/projects/<folder>/agent-transcripts/<id>/<id>.jsonl.
+    private static var newRoot: URL { Paths.home.appendingPathComponent(".grok/agent-host") }
+
+    static func isNewFormat(_ id: String) -> Bool {
+        FileManager.default.fileExists(atPath: newRoot.appendingPathComponent("sessions/\(id)/meta.json").path)
+    }
+
+    private static func newSessions(for project: String) -> [ScannedSession] {
+        let fm = FileManager.default
+        guard let ids = try? fm.contentsOfDirectory(atPath: newRoot.appendingPathComponent("sessions").path) else { return [] }
+        var folders: [String]?
+        return ids.compactMap { id in
+            guard let d = try? Data(contentsOf: newRoot.appendingPathComponent("sessions/\(id)/meta.json")),
+                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let title = o["title"] as? String,
+                  let cwd = (o["workspacePaths"] as? [String])?.first, isInside(cwd, project) else { return nil }
+            if folders == nil { folders = (try? fm.contentsOfDirectory(atPath: newRoot.appendingPathComponent("projects").path)) ?? [] }
+            let files = folders!.lazy.map { newRoot.appendingPathComponent("projects/\($0)/agent-transcripts/\(id)/\(id).jsonl") }
+            guard let file = files.first(where: { fm.fileExists(atPath: $0.path) }) else { return nil }
+            let ms = (o["updatedAtMs"] as? NSNumber ?? o["createdAtMs"] as? NSNumber)?.doubleValue ?? 0
+            return ScannedSession(id: id, cwd: cwd, file: file, modified: Date(timeIntervalSince1970: ms / 1000), customTitle: title, kind: .cursor)
+        }
+    }
+
+    /// Messages of the new format, one JSON per line.
+    static func newMessages(_ data: Data) -> [(role: String, text: String, isTool: Bool)] {
+        var out: [(String, String, Bool)] = []
+        for line in data.split(separator: 10) {
+            guard let o = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let role = o["role"] as? String,
+                  role == "user" || role == "assistant", let parts = (o["message"] as? [String: Any])?["content"] as? [[String: Any]] else { continue }
+            for p in parts {
+                if p["type"] as? String == "tool_use" { out.append(("tool", "", true)); continue }
+                guard var text = p["text"] as? String else { continue }
+                if role == "user" {
+                    if let r = text.range(of: "<user_query>"), let e = text.range(of: "</user_query>") { text = String(text[r.upperBound..<e.lowerBound]) }
+                    else if text.hasPrefix("<") { continue }
+                }
+                text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { out.append((role, text, false)) }
             }
         }
         return out
@@ -235,7 +280,7 @@ enum CursorCLISessions {
     static func preview(db: URL, limit: Int = 200) -> [PreviewMessage] {
         var msgs: [PreviewMessage] = []
         var n = 0, tools = 0
-        for m in messages(db) {
+        for m in db.pathExtension == "jsonl" ? newMessages((try? Data(contentsOf: db)) ?? Data()) : messages(db) {
             if m.isTool { tools += 1; continue }
             if tools > 0 {
                 n += 1; msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? tr("Usó 1 herramienta") : tr("Usó \(tools) herramientas"))); tools = 0

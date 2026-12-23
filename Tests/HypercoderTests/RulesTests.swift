@@ -254,3 +254,30 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(p.terminationStatus == 0)
     }
 }
+
+@Suite struct CloudTests {
+    @Test func addressIsReadEvenIfTheTerminalCutsIt() {
+        let c = Cloud.created("Created cloud session: Arreglar el\n login\nView: https://claude.ai/code/session_014L3UU\nN1i3?from=cli&m=0\nResume with: claude --teleport session_014L3UUN1i3")
+        #expect(c?.url == "https://claude.ai/code/session_014L3UUN1i3" && c?.title == "Arreglar el login")
+        #expect(Cloud.created("Creating cloud agent\n{\"bcId\":\"bc-1\",\"url\":\"https://cursor.com/agents/bc-1\",\"branch\":\"main\"}")?.url == "https://cursor.com/agents/bc-1")
+        #expect(Cloud.created("Error: Not uploading this working tree") == nil)
+        #expect(Cloud.sessionId("https://claude.ai/code/session_01") == "session_01")
+    }
+    @Test func theTaskIsNeverTakenAsAnOption() {
+        #expect(Cloud.create(.claude, task: "--help", claude: "/c").args == ["--cloud=--help"])
+        #expect(Cloud.create(.cursor, task: "-x", session: "s", claude: "/c").args.suffix(2) == ["--session=s", "--message=-x"])
+    }
+    @Test func sessionsSavedBeforeTheCloudStillLoad() throws {
+        let old = #"[{"id":"a","project":"/p","host":"labserver","kind":"codex","light":false,"named":false,"modified":1}]"#
+        let r = try JSONDecoder().decode([RemoteSession].self, from: Data(old.utf8))
+        #expect(r.first?.isCloud == false && r.first?.url == nil)
+    }
+    @Test func newCursorFormat() {
+        let l = #"{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>x</timestamp>\n<user_query>\nhola\n</user_query>"}]}}"# + "\n"
+            + #"{"role":"assistant","message":{"content":[{"type":"text","text":"Voy"},{"type":"tool_use","name":"Read"}]}}"#
+        let m = CursorCLISessions.newMessages(Data(l.utf8))
+        #expect(m.map(\.role) == ["user", "assistant", "tool"] && m.first?.text == "hola")
+        let active = Data(#"[{"session_id":"s1","pid":42},{"session_id":"s2","pid":43}]"#.utf8)
+        #expect(AgentProgram.cursorActive(active, among: [1, 43]) == "s2" && AgentProgram.cursorActive(active, among: [7]) == nil)
+    }
+}

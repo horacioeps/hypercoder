@@ -230,9 +230,11 @@ final class AppStore {
         showRightPanel = defaults.object(forKey: "showRightPanel") as? Bool ?? false
         terminalFontSize = defaults.object(forKey: "terminalFontSize") as? Double ?? 13
         terminalLineSpacing = defaults.object(forKey: "terminalLineSpacing2") as? Double ?? 1.32
+        places = defaults.dictionary(forKey: "runPlaces") as? [String: String] ?? [:]
         remoteHost = defaults.string(forKey: "remoteHost") ?? ""
         if let d = defaults.data(forKey: "remoteSessions"), let list = try? JSONDecoder().decode([RemoteSession].self, from: d) {
-            remotes = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            // A cloud one without address was never created.
+            remotes = Dictionary(list.filter { !$0.isCloud || $0.url != nil }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         }
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
@@ -687,12 +689,17 @@ final class AppStore {
     /// it only shows its messages, because two copies at once could lose some.
     func clicked(_ id: String, in project: String) {
         if selection[project] != id { select(session: id, in: project) }
-        guard terminals[id]?.running != true, sleeping[id] == nil, !isOpenElsewhere(id),
+        guard remotes[id]?.isCloud != true, terminals[id]?.running != true, sleeping[id] == nil, !isOpenElsewhere(id),
               let row = row(id, in: project) else { return }
         launch(id: id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
     }
 
     func open(_ row: SessionRow, project: String) {
+        if let r = remotes[row.id], r.isCloud {
+            select(session: row.id, in: project)
+            if let u = r.url.flatMap(URL.init) { NSWorkspace.shared.open(u) }
+            return
+        }
         if let t = terminals[row.id], t.running { select(session: row.id, in: project); return }
         if case .elsewhere(let place, _) = row.state {
             let a = NSAlert()
@@ -707,6 +714,13 @@ final class AppStore {
 
     func newSession(_ kind: AgentKind = .claude) {
         guard let project = currentPath else { addProjectViaPanel(); return }
+        switch place(for: project) {
+        case .ssh: if let host = validRemoteHost { newSession(kind, on: host); return }
+        case .cloud where Cloud.supports(kind):
+            if let task = askTask(kind) { startInCloud(kind, task: task, project: project) }
+            return
+        default: break // Codex has no cloud from here: this Mac
+        }
         if kind != .claude, AgentProgram.command(kind, id: nil, env: ShellEnv.get().env) == nil {
             let a = NSAlert()
             a.messageText = tr("No encuentro \(kind.label)")
@@ -727,6 +741,111 @@ final class AppStore {
     }
     private(set) var remotes: [String: RemoteSession] = [:] {
         didSet { if let d = try? JSONEncoder().encode(Array(remotes.values)) { defaults.set(d, forKey: "remoteSessions") } }
+    }
+
+    /// Claude's path: the one in Settings or your terminal's.
+    var claudeProgram: String {
+        let custom = claudePathOverride.trimmingCharacters(in: .whitespaces)
+        return !custom.isEmpty && FileManager.default.isExecutableFile(atPath: custom) ? custom : ShellEnv.get().claude
+    }
+
+    /// Where new sessions of each project run (`RunPlace`), as last chosen.
+    var places: [String: String] = [:] { didSet { defaults.set(places, forKey: "runPlaces") } }
+    func place(for project: String) -> RunPlace {
+        let p = places[project].flatMap(RunPlace.init) ?? .mac
+        return p == .ssh && validRemoteHost == nil ? .mac : p
+    }
+
+    /// What to run in a terminal instead of the agent (creating a cloud session, bringing one here).
+    @ObservationIgnored private var commands: [String: TerminalCommand] = [:]
+
+    func startInCloud(_ kind: AgentKind, task: String, project: String, title: String? = nil, session: String? = nil) {
+        let id = UUID().uuidString.lowercased()
+        remotes[id] = RemoteSession(id: id, project: project, host: "", kind: kind, light: terminalIsLight,
+                                    title: title ?? String(task.replacingOccurrences(of: "\n", with: " ").prefix(60)))
+        commands[id] = Cloud.create(kind, task: task, session: session, claude: claudeProgram)
+        launch(id: id, project: project, cwd: project, resume: false, kind: kind)
+    }
+
+    /// The program that creates a cloud session ended: keep its address or, if it failed, leave its message on screen.
+    private func cloudCreated(_ t: TerminalSession) {
+        guard let c = Cloud.created(t.output) else { return }
+        remotes[t.sessionId]?.url = c.url
+        if let title = c.title { remotes[t.sessionId]?.title = title }
+        remotes[t.sessionId]?.modified = Date()
+        commands[t.sessionId] = nil
+        terminals[t.sessionId] = nil
+        tick += 1
+    }
+
+    /// Copies a cloud conversation (and its branch) to this Mac and opens it.
+    func bringHere(_ r: RemoteSession) {
+        guard let url = r.url else { return }
+        let id = UUID().uuidString.lowercased()
+        commands[id] = TerminalCommand(path: claudeProgram,
+                                       args: ["--teleport", Cloud.sessionId(url), "--settings", "{\"theme\":\"\(resolvedClaudeTheme)\"}"], opensSession: true)
+        launch(id: id, project: r.project, cwd: r.project, resume: false)
+    }
+
+    func scannedSession(_ id: String) -> ScannedSession? {
+        for list in scanned.values { if let s = list.first(where: { $0.id == id }) { return s } }
+        return nil
+    }
+
+    private func projectPath(of s: ScannedSession) -> String { projects.first { isInside(s.cwd, $0.path) }?.path ?? s.cwd }
+
+    func continueInCloud(_ s: ScannedSession) {
+        let kind = s.kind ?? .claude, name = title(of: s)
+        let draft = kind == .claude ? Cloud.handoff(title: name, messages: scanner.queue.sync { scanner.preview(file: s.file) }) : tr("Continúa donde lo dejaste.")
+        guard let task = askTask(kind, prefill: draft) else { return }
+        startInCloud(kind, task: task, project: projectPath(of: s), title: name, session: kind == .cursor ? s.id : nil)
+    }
+
+    /// Copies a Claude or Codex conversation to the other machine and goes on with it there.
+    func continueOnHost(_ s: ScannedSession, host: String, ask: Bool = true) {
+        let name = title(of: s)
+        if ask {
+            let a = NSAlert()
+            a.messageText = tr("¿Continuar «\(name)» en \(host)?")
+            a.informativeText = tr("Se copia la conversación y sigue allí. La de este Mac se cierra, pero no se borra. Los ficheros del proyecto no se copian: allí su carpeta es otra.")
+            a.addButton(withTitle: tr("Continuar"))
+            a.addButton(withTitle: tr("Cancelar"))
+            guard a.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let kind = s.kind ?? .claude, project = projectPath(of: s)
+        let data: Data, id: String, receive: (RemoteSession) -> String
+        do {
+            if kind == .claude {
+                let f = try scanner.queue.sync { try Scanner.forked(file: s.file, atUserUuid: nil, title: name) }
+                (id, data) = (f.id, f.data)
+                receive = { Remote.receive($0, claudeId: f.id) }
+            } else {
+                guard let r = s.file.path.range(of: "/.codex/sessions/") else { return }
+                (id, data) = (UUID().uuidString.lowercased(), try Data(contentsOf: s.file))
+                receive = { Remote.receive($0, codexId: s.id, path: String(s.file.path[r.upperBound...])) }
+            }
+        } catch {
+            let e = NSAlert(); e.messageText = tr("No se ha podido copiar a \(host)"); e.informativeText = error.localizedDescription; e.runModal()
+            return
+        }
+        let r = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, title: name, named: true)
+        Remote.run("/usr/bin/ssh", Remote.sshOptions + ["-o", "BatchMode=yes", host, receive(r)], input: data) { out in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let store = AppStore.shared
+                    guard out != nil else {
+                        let e = NSAlert()
+                        e.messageText = tr("No se ha podido copiar a \(host)")
+                        e.informativeText = tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")
+                        e.runModal()
+                        return
+                    }
+                    store.stop(s.id)
+                    store.remotes[id] = r
+                    store.launch(id: id, project: project, cwd: project, resume: true, kind: kind)
+                }
+            }
+        }
     }
 
     func newSession(_ kind: AgentKind, on host: String) {
@@ -763,13 +882,14 @@ final class AppStore {
 
     private func deleteRemote(_ r: RemoteSession, title: String) {
         let a = NSAlert()
-        a.messageText = tr("¿Terminar «\(title)» en \(r.host)?")
-        a.informativeText = tr("Se corta lo que esté haciendo y desaparece de esta lista. La conversación y sus ficheros se quedan en \(r.host).")
+        a.messageText = r.isCloud ? tr("¿Quitar «\(title)» de la lista?") : tr("¿Terminar «\(title)» en \(r.host)?")
+        a.informativeText = r.isCloud ? tr("La sesión sigue en la nube; desde su web la puedes archivar o borrar.") : tr("Se corta lo que esté haciendo y desaparece de esta lista. La conversación y sus ficheros se quedan en \(r.host).")
         a.alertStyle = .warning
-        a.addButton(withTitle: tr("Terminar"))
+        a.addButton(withTitle: r.isCloud ? tr("Quitar") : tr("Terminar"))
         a.addButton(withTitle: tr("Cancelar"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
-        Remote.end(r)
+        if !r.isCloud { Remote.end(r) }
+        commands[r.id] = nil
         terminals[r.id]?.stop()
         terminals[r.id] = nil
         remotes[r.id] = nil
@@ -784,7 +904,10 @@ final class AppStore {
     /// Gives new Codex and Cursor sessions their real id as soon as the program has chosen it.
     private func identifyNewSessions() {
         for t in terminals.values where t.unidentified && t.running {
-            guard let id = AgentProgram.sessionId(kind: t.kind, pid: t.pid), terminals[id] == nil else { continue }
+            // Claude publishes its own id, but only once the brought conversation is open.
+            let found = t.kind == .claude ? live.first { $0.pid == t.pid }?.sessionId : AgentProgram.sessionId(kind: t.kind, pid: t.pid)
+            guard let id = found, terminals[id] == nil else { continue }
+            commands[t.sessionId] = nil
             let old = t.sessionId
             t.identify(id)
             live.removeAll { $0.pid == t.pid } // comes back with its real id
@@ -800,6 +923,7 @@ final class AppStore {
 
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
+        t.command = commands[id]
         t.applyFont(scale: fontScale)
         t.onExit = { t in
             MainActor.assumeIsolated {
@@ -809,6 +933,12 @@ final class AppStore {
                 s.attention.remove(t.sessionId)
                 s.lastStatus[t.sessionId] = nil
                 s.handledPrompt[t.sessionId] = nil
+                if t.remote?.isCloud == true {
+                    // Its last lines may still be on their way to the screen.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated { AppStore.shared.cloudCreated(t) } }
+                    s.tick += 1
+                    return
+                }
                 if s.selection[t.project] != t.sessionId || s.sleeping[t.sessionId] != nil { s.terminals[t.sessionId] = nil }
                 s.tick += 1
                 s.rescan(t.project)
@@ -1318,7 +1448,7 @@ final class AppStore {
     /// Saves which sessions were open or asleep here, to bring them back next time.
     func saveOpenSessions() {
         // A session without messages has nothing to resume.
-        let open = terminals.values.filter { $0.running && !$0.unidentified && sleeping[$0.sessionId] == nil && ($0.kind != .claude || $0.remote != nil || file(of: $0.sessionId, in: $0.project) != nil) }
+        let open = terminals.values.filter { $0.running && !$0.unidentified && $0.remote?.isCloud != true && sleeping[$0.sessionId] == nil && ($0.kind != .claude || $0.remote != nil || file(of: $0.sessionId, in: $0.project) != nil) }
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         let asleep = sleeping.values.map { ["id": $0.id, "project": $0.project, "cwd": $0.cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"] }
         defaults.set(open + asleep, forKey: "openSessions")

@@ -91,7 +91,18 @@ enum AgentProgram {
             files += openFiles(of: p)
             pending += children(of: p)
         }
-        return sessionId(kind: kind, openFiles: files)
+        return sessionId(kind: kind, openFiles: files) ?? (kind == .cursor ? cursorActive(among: seen) : nil)
+    }
+
+    /// The new Cursor CLI lists its running sessions, with their process, in a file.
+    private static func cursorActive(among pids: Set<Int32>) -> String? {
+        guard let d = try? Data(contentsOf: Paths.home.appendingPathComponent(".grok/active_sessions.json")) else { return nil }
+        return cursorActive(d, among: pids)
+    }
+
+    static func cursorActive(_ json: Data, among pids: Set<Int32>) -> String? {
+        let list = (try? JSONSerialization.jsonObject(with: json)) as? [[String: Any]] ?? []
+        return list.first { ($0["pid"] as? NSNumber).map { pids.contains($0.int32Value) } ?? false }?["session_id"] as? String
     }
 
     private static func children(of pid: Int32) -> [Int32] {

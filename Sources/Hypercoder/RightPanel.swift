@@ -400,6 +400,7 @@ struct SessionActions: View {
     let cwd: String?
     var deletable = true
     var body: some View {
+        ContinueItems(id: id)
         if store.localArchived.contains(id) {
             Button("Desarchivar") { store.unarchive(id) }
         } else if !store.cursorArchived.contains(id) {
@@ -408,7 +409,7 @@ struct SessionActions: View {
         if !deletable {
             EmptyView()
         } else if let r = store.remotes[id] {
-            Button("Terminar en \(r.host)…") { store.deleteSession(id, title: title, cwd: cwd) }
+            Button(r.isCloud ? tr("Quitar de la lista…") : tr("Terminar en \(r.host)…")) { store.deleteSession(id, title: title, cwd: cwd) }
         } else if store.isOpenElsewhere(id) {
             Button("Eliminar… (ciérrala antes donde está abierta)") {}.disabled(true)
         } else {

@@ -27,7 +27,7 @@ struct HypercoderApp: App {
                     .keyboardShortcut("n")
                 Button("Nueva sesión de Cursor") { AppStore.shared.newSession(.cursor) }
                 Button("Nueva sesión de Codex") { AppStore.shared.newSession(.codex) }
-                RemoteSessionItems().environment(AppStore.shared)
+                RunPlacePicker().environment(AppStore.shared)
                 Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")
                 Divider()
