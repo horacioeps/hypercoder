@@ -9,26 +9,24 @@ struct StyleFlags: Codable, Equatable {
     var esquinas = false     // 6. the same corner radius everywhere (10 / 6, continuous curve)
     var color = false        // 7. a single accent color
     var separadores = false  // 8. separate with space, not boxes or borders
-    var materiales = false   // 9. side panels with the macOS material (translucent)
     var minimal = false      // 11-12. hide what isn't used, collapsible panels, polished empty states
     var movimiento = false   // 13. smooth 0.2 s animations
-    var lectura = false      // 3. chat at 15 pt, 680 pt wide, 1.45 line height
+    var lectura = false      // 3. chat at 15 pt, 1.45 line height
     var serif = false        // 2. Claude's answers in New York (Apple's serif)
 
     static let classic = StyleFlags()
     static let apple = StyleFlags(tipografia: true, reticula: true, proporcion: true, esquinas: true, color: true,
-                                  separadores: true, materiales: true, minimal: true, movimiento: true, lectura: true, serif: false)
+                                  separadores: true, minimal: true, movimiento: true, lectura: true, serif: false)
 
     static let parts: [(key: WritableKeyPath<StyleFlags, Bool>, name: String.LocalizationValue, detail: String.LocalizationValue)] = [
         (\.tipografia, "Tipografía", "Solo cuatro tamaños de letra, siempre los mismos"),
-        (\.lectura, "Lectura del chat", "15 pt, 680 pt de ancho, interlineado 1,45"),
+        (\.lectura, "Lectura del chat", "15 pt, interlineado 1,45"),
         (\.serif, "Letra serif en las respuestas", "New York, la serif de Apple, para leer"),
         (\.reticula, "Retícula de 8 pt", "Márgenes y separaciones múltiplos de 8"),
         (\.proporcion, "Proporción áurea", "Centro y paneles en relación 1,618 : 1"),
         (\.esquinas, "Esquinas iguales", "10 pt en tarjetas y 6 pt en controles"),
         (\.color, "Un solo color", "Solo el acento del sistema y los estados"),
         (\.separadores, "Espacio en vez de cajas", "Sin fondos ni bordes en las tarjetas"),
-        (\.materiales, "Materiales de macOS", "Paneles laterales translúcidos (cristal)"),
         (\.minimal, "Menos es más", "Atajos y A± ocultos hasta pasar el ratón"),
         (\.movimiento, "Movimiento suave", "Animaciones de 0,2 s al abrir y cambiar"),
     ]
@@ -59,28 +57,47 @@ struct StyleFlags: Codable, Equatable {
     }
 }
 
-/// Side panel background: solid or the macOS sidebar material.
+/// Background of windows and panels: always solid, nothing behind shows through.
 struct PanelBackground: View {
-    @Environment(AppStore.self) private var store
-    var body: some View {
-        if store.style.materiales {
-            VisualEffect(material: .sidebar)
-        } else {
-            Color(nsColor: .windowBackgroundColor)
-        }
-    }
+    var body: some View { Color(nsColor: .windowBackgroundColor) }
 }
 
-struct VisualEffect: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = material
-        v.blendingMode = .behindWindow
-        v.state = .followsWindowActiveState
-        return v
+/// Goes in the background of a window's content: makes the window opaque, keeps it inside the screen
+/// and leaves its scroll bar always in view (macOS hides it until you scroll).
+struct SolidWindow: NSViewRepresentable {
+    final class Probe: NSView {
+        private var observer: NSObjectProtocol?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil, observer == nil else { return }
+            // macOS goes back to its own style when a mouse is plugged in or the preference changes.
+            observer = NotificationCenter.default.addObserver(forName: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.apply() }
+            }
+            DispatchQueue.main.async { [weak self] in
+                self?.apply()
+                if let w = self?.window, let screen = w.screen ?? .main { w.setFrame(w.constrainFrameRect(w.frame, to: screen), display: true) }
+            }
+        }
+
+        func apply() {
+            guard let window else { return }
+            window.isOpaque = true
+            window.backgroundColor = .windowBackgroundColor
+            func visit(_ v: NSView) {
+                if let s = v as? NSScrollView {
+                    s.hasVerticalScroller = true
+                    s.autohidesScrollers = false
+                    s.scrollerStyle = .legacy
+                }
+                v.subviews.forEach(visit)
+            }
+            window.contentView.map(visit)
+        }
     }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) { v.material = material }
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ v: Probe, context: Context) { DispatchQueue.main.async { v.apply() } }
 }
 
 /// "Style" menu in the tab bar: Classic / Apple and each part separately.

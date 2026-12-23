@@ -66,13 +66,7 @@ struct TabBar: View {
 
     @ViewBuilder private var controls: some View {
         if store.showMemory, store.memory.app > 0 {
-            HStack(spacing: sp(4)) {
-                Image(systemName: "memorychip").font(.system(size: fs(10)))
-                Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
-            }
-            .foregroundStyle(.secondary)
-            .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de los proyectos abiertos")
-            .padding(.trailing, sp(12))
+            MemoryButton().padding(.trailing, sp(12))
         }
         StyleMenu().padding(.trailing, 12)
         Button { store.showHints.toggle() } label: {
@@ -88,6 +82,90 @@ struct TabBar: View {
         ZoomButtons().padding(.trailing, sp(4))
         Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Texto del chat y la terminal")
         PanelButtons().padding(.trailing, sp(10))
+    }
+}
+
+/// Total memory; a click shows what each project uses.
+struct MemoryButton: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        @Bindable var s = store
+        Button { store.showMemoryList.toggle() } label: {
+            HStack(spacing: sp(4)) {
+                Image(systemName: "memorychip").font(.system(size: fs(10)))
+                Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
+            }
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de los proyectos abiertos")
+        .popover(isPresented: $s.showMemoryList, arrowEdge: .bottom) { MemoryList() }
+    }
+}
+
+/// Every open project with the memory of its sessions, the largest first.
+struct MemoryList: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        let parts = MemoryPart.list(store.memory, projects: store.projects.map(\.path), live: store.live)
+        ViewThatFits(in: .vertical) {
+            content(parts)
+            ScrollView { content(parts) }
+        }
+        .frame(width: 380 * max(1, CGFloat(store.panelScale) * 0.85))
+        .frame(maxHeight: 620)
+        .background(PanelBackground())
+    }
+
+    private func content(_ parts: [MemoryPart]) -> some View {
+        VStack(alignment: .leading, spacing: sp(8)) {
+            row(tr("Memoria total"), store.memory.total, size: 13, weight: .semibold)
+            Divider()
+            ForEach(parts) { p in
+                if let path = p.project {
+                    Button { store.showMemoryList = false; store.select(project: path) } label: {
+                        VStack(alignment: .leading, spacing: sp(3)) {
+                            row((path as NSString).lastPathComponent, p.bytes, size: 13, weight: .medium)
+                            if p.bytes > 0 { bar(p.bytes, of: parts.first?.bytes ?? 0) }
+                            ForEach(p.sessions, id: \.info.pid) { s in
+                                HStack(spacing: sp(4)) {
+                                    row(store.title(of: s.info), s.bytes, size: 11, weight: .regular, agent: s.info.agent)
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Ir a este proyecto")
+                } else {
+                    VStack(alignment: .leading, spacing: sp(3)) {
+                        row(tr("Hypercoder (la app)"), p.bytes, size: 13, weight: .medium)
+                        bar(p.bytes, of: parts.first?.bytes ?? 0)
+                    }
+                }
+            }
+        }
+        .padding(sp(16))
+    }
+
+    private func bar(_ bytes: UInt64, of most: UInt64) -> some View {
+        GeometryReader { g in
+            Capsule().fill(Color.accentColor.opacity(0.7))
+                .frame(width: max(2, g.size.width * CGFloat(bytes) / CGFloat(max(most, 1))))
+        }
+        .frame(height: 3)
+    }
+
+    private func row(_ name: String, _ bytes: UInt64, size: CGFloat, weight: Font.Weight, agent: AgentKind = .claude) -> some View {
+        HStack(spacing: sp(6)) {
+            Text(verbatim: name).font(.system(size: fs(size), weight: weight)).lineLimit(1)
+            if agent != .claude { AgentTag(kind: agent) }
+            Spacer(minLength: sp(12))
+            Text(verbatim: bytes == 0 ? "—" : formatMemory(bytes)).font(.system(size: fs(size)).monospacedDigit()).fixedSize()
+        }
     }
 }
 
@@ -658,8 +736,8 @@ struct SessionPreview: View {
                             PreviewItemView(item: m, onFork: row.kind == .claude ? { u in store.fork(row.id, in: project.path, atUserUuid: u) } : nil).id(m.id)
                         }
                     }
-                    .frame(maxWidth: store.style.lectura ? 680 : 860, alignment: .leading)
-                    .padding(.horizontal, sp(28)).padding(.vertical, sp(24))
+                    .frame(maxWidth: ChatLayout.maxWidth ?? .infinity, alignment: .leading)
+                    .padding(.horizontal, ChatLayout.margin).padding(.vertical, sp(24))
                     .frame(maxWidth: .infinity)
                 }
                 .onChange(of: msgs.last?.id) { _, last in

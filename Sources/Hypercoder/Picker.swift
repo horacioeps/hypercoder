@@ -121,7 +121,7 @@ struct ProjectPicker: View {
             }
         }
         .frame(width: 720)
-        .background(RoundedRectangle(cornerRadius: rad(12)).fill(.regularMaterial))
+        .background(RoundedRectangle(cornerRadius: rad(12)).fill(Color(nsColor: .windowBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: rad(12)).stroke(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
         .onAppear {

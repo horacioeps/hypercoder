@@ -252,6 +252,8 @@ struct TableBlock: View {
         .background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.035)))
         .overlay(RoundedRectangle(cornerRadius: rad(8)).stroke(Color.primary.opacity(0.08)))
         .clipShape(RoundedRectangle(cornerRadius: rad(8)))
+        // A table with little text doesn't stretch across the whole window.
+        .frame(maxWidth: weights.reduce(0, +) * fc(12.5) * 0.7, alignment: .leading)
     }
 
     private func cell(_ text: String, bold: Bool) -> some View {
@@ -283,9 +285,11 @@ struct PreviewItemView: View {
         switch item.kind {
         case .user:
             let long = item.text.count > 600
-            HStack {
-                Spacer(minLength: 80)
-                VStack(alignment: .trailing, spacing: sp(4)) {
+            // A band across the conversation, as in the terminal.
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: "❯").font(.system(size: fc(13), weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: ChatLayout.gutter)
+                VStack(alignment: .leading, spacing: sp(4)) {
                     Text(inlineMarkdown(long && !expanded ? String(item.text.prefix(600)) + "…" : item.text, folder: folder))
                         .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
                         .textSelection(.enabled)
@@ -294,10 +298,12 @@ struct PreviewItemView: View {
                             .buttonStyle(.link).font(.system(size: fc(11)))
                     }
                 }
-                .padding(.horizontal, fc(13)).padding(.vertical, fc(13) * 0.7)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.065)))
+                Spacer(minLength: ChatLayout.gutter)
             }
             .padding(.vertical, fc(13) * 0.7)
+            .background(RoundedRectangle(cornerRadius: rad(8), style: .continuous).fill(Color.primary.opacity(0.065)))
+            .padding(.horizontal, -ChatLayout.gutter)
+            .padding(.top, fc(13) * 0.7)
             .contextMenu {
                 if let onFork, let u = item.uuid {
                     Button("Hacer fork desde aquí") { onFork(u) }

@@ -62,7 +62,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -79,6 +79,9 @@ enum DebugSnapshot {
                         case "new": if w.count > 1, let k = AgentKind(rawValue: w[1]) { s.newSession(k) }
                         case "type": if w.count > 2, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
+                        case "memory": s.showMemoryList.toggle()
+                        case "settings":
+                            if let m = NSApp.mainMenu?.items.first?.submenu, let i = m.items.firstIndex(where: { $0.keyEquivalent == "," }) { m.performActionForItem(at: i) }
                         case "restart": s.requestRestart()
                         case "restart-when-done": s.restartPending = true
                         default: break
@@ -99,6 +102,13 @@ enum DebugSnapshot {
             MainActor.assumeIsolated {
                 let dump = AppStore.shared.prompts.map { "\($0.key): \($0.value.question) | " + $0.value.options.map { "\($0.key)=\($0.label)" }.joined(separator: " ; ") }.joined(separator: "\n")
                 try? dump.write(toFile: path + ".prompts.txt", atomically: true, encoding: .utf8)
+            }
+            // The other window (Settings, shortcuts), if any.
+            if let o = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.height > 60 }), let ov = o.contentView?.superview ?? o.contentView,
+               let r = ov.bitmapImageRepForCachingDisplay(in: ov.bounds) {
+                ov.cacheDisplay(in: ov.bounds, to: r)
+                try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path.replacingOccurrences(of: ".png", with: "-otra.png")))
+                try? "\(o.title) \(o.frame) opaque=\(o.isOpaque) screen=\(o.screen?.visibleFrame ?? .zero)".write(toFile: path + ".otra.txt", atomically: true, encoding: .utf8)
             }
             // Second image rendering the layers (backgrounds, corners, borders), which cacheDisplay leaves out.
             if let layer = v.layer, let ctx = CGContext(data: nil, width: Int(v.bounds.width * 2), height: Int(v.bounds.height * 2),

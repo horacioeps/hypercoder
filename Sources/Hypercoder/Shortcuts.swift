@@ -77,7 +77,8 @@ struct ShortcutsView: View {
     var body: some View {
         ScrollView { ShortcutsContent() }
             .frame(minWidth: 720, idealWidth: 760, minHeight: 520, idealHeight: 600)
-            .background(.regularMaterial)
+            .background(SolidWindow())
+            .background(PanelBackground())
     }
 }
 

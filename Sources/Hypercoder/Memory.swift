@@ -66,6 +66,28 @@ struct MemorySnapshot: Equatable {
     }
 }
 
+/// A line of the memory list: a project with its sessions, or the app itself (`project` nil).
+struct MemoryPart: Identifiable {
+    let project: String?
+    let bytes: UInt64
+    let sessions: [(info: LiveInfo, bytes: UInt64)]
+    var id: String { project ?? "" }
+
+    static func list(_ m: MemorySnapshot, projects: [String], live: [LiveInfo]) -> [MemoryPart] {
+        var used = Set<Int32>()
+        var out = [MemoryPart(project: nil, bytes: m.app, sessions: [])]
+        for p in projects {
+            // The same rule as `measure`: a session counts for the first project it is inside of.
+            let mine = live.filter { isInside($0.cwd, p) && used.insert($0.pid).inserted }
+            var seen = Set<String>()
+            let sessions = mine.filter { seen.insert($0.sessionId).inserted }
+                .map { (info: $0, bytes: m.perSession[$0.sessionId] ?? 0) }.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+            out.append(MemoryPart(project: p, bytes: m.perProject[p] ?? 0, sessions: sessions))
+        }
+        return out.sorted { $0.bytes > $1.bytes }
+    }
+}
+
 func formatMemory(_ bytes: UInt64) -> String {
     let mb = Double(bytes) / 1_048_576
     if mb >= 1024 {

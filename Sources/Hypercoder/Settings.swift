@@ -93,7 +93,7 @@ struct SettingsView: View {
                         Text(String(format: "%.2f", store.terminalLineSpacing)).monospacedDigit().frame(width: 44)
                     }
                 }
-                LabeledContent("Ancho máximo de la terminal") {
+                LabeledContent("Ancho máximo del chat y la terminal") {
                     HStack {
                         Slider(value: $s.terminalMaxWidth, in: 0...1600, step: 50)
                         Text(store.terminalMaxWidth == 0 ? tr("todo") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
@@ -121,7 +121,10 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        .scrollContentBackground(.hidden)
+        // Never taller than the screen: the rest is reached by scrolling.
+        .frame(width: 540, height: min(820, (NSScreen.main?.visibleFrame.height ?? 800) * 0.8))
+        .background(SolidWindow())
+        .background(PanelBackground())
     }
 }

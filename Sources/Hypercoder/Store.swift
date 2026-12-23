@@ -143,6 +143,7 @@ final class AppStore {
     /// Sessions that were open and closed recently (id → data and when).
     var recentlyEnded: [(info: LiveInfo, at: Date)] = []
     /// 0: the terminal reaches both panels (with a margin), so wide tables fit.
+    var showMemoryList = false
     var terminalMaxWidth = 0.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalWidthLimit"); tick += 1 } }
 
     /// Panel text size (tabs, lists, right panel): ⌥⌘+ / ⌥⌘- / ⌥⌘0.

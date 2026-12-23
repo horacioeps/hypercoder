@@ -21,6 +21,19 @@ struct ModeSwitch: View {
     }
 }
 
+/// The conversation takes all the room between the panels, like the terminal.
+@MainActor enum ChatLayout {
+    /// Side margin of the text.
+    static let margin: CGFloat = 38
+    /// Part of the margin where your messages' band and its «❯» go, so all the text starts at the same place.
+    static let gutter: CGFloat = 26
+    /// nil = everything (Settings: maximum width).
+    static var maxWidth: CGFloat? {
+        let w = AppStore.shared.terminalMaxWidth
+        return w > 0 ? CGFloat(w) : nil
+    }
+}
+
 /// The open session as a chat, styled like the Claude Code panel in Cursor.
 /// Claude keeps running in its terminal behind it: what you write here is typed there.
 struct ChatPane: View {
@@ -51,14 +64,16 @@ struct ChatPane: View {
                         }
                         Color.clear.frame(height: 4).id("fin")
                     }
-                    .frame(maxWidth: store.style.lectura ? 680 : 860, alignment: .leading)
-                    .padding(.horizontal, sp(28)).padding(.top, sp(24)).padding(.bottom, sp(12))
+                    .frame(maxWidth: ChatLayout.maxWidth ?? .infinity, alignment: .leading)
+                    .padding(.horizontal, ChatLayout.margin).padding(.top, sp(24)).padding(.bottom, sp(12))
                     .frame(maxWidth: .infinity)
                 }
-                .onChange(of: msgs.last?.id) { _, _ in
-                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("fin", anchor: .bottom) }
+                .onChange(of: msgs.last?.id) { old, _ in
+                    if old == nil { toEnd(proxy) } else {
+                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("fin", anchor: .bottom) }
+                    }
                 }
-                .onAppear { proxy.scrollTo("fin", anchor: .bottom) }
+                .onAppear { toEnd(proxy) }
             }
 
             VStack(spacing: sp(8)) {
@@ -79,8 +94,9 @@ struct ChatPane: View {
                 }
                 composer(id: id, working: working)
             }
-            .frame(maxWidth: store.style.lectura ? 680 : 860)
-            .padding(.horizontal, sp(28)).padding(.bottom, sp(16)).padding(.top, sp(6))
+            // As wide as the band of your messages.
+            .frame(maxWidth: ChatLayout.maxWidth.map { $0 + ChatLayout.gutter * 2 } ?? .infinity)
+            .padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(16)).padding(.top, sp(6))
             .frame(maxWidth: .infinity)
         }
         // The same card as the terminal, so switching between both views doesn't move anything.
@@ -91,6 +107,14 @@ struct ChatPane: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { focused = true }
         .opensLinks(from: session.cwd)
+    }
+
+    /// The list guesses the height of what it hasn't drawn yet and stops short of the end: once drawn, go again.
+    private func toEnd(_ proxy: ScrollViewProxy) {
+        proxy.scrollTo("fin", anchor: .bottom)
+        for delay in [0.1, 0.4] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo("fin", anchor: .bottom) }
+        }
     }
 
     private func composer(id: String, working: Bool) -> some View {

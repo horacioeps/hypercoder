@@ -150,7 +150,7 @@
 "Tamaño de letra" = "Font size";
 "%lld pt" = "%lld pt";
 "Interlineado" = "Line spacing";
-"Ancho máximo de la terminal" = "Maximum terminal width";
+"Ancho máximo del chat y la terminal" = "Maximum width of chat and terminal";
 "todo" = "full";
 "Abrir proyecto (recientes de Cursor)" = "Open project (Cursor's recent ones)";
 "Proyecto siguiente" = "Next project";
@@ -252,7 +252,7 @@
 "Tipografía" = "Typography";
 "Solo cuatro tamaños de letra, siempre los mismos" = "Only four font sizes, always the same";
 "Lectura del chat" = "Chat reading";
-"15 pt, 680 pt de ancho, interlineado 1,45" = "15 pt, 680 pt wide, 1.45 line height";
+"15 pt, interlineado 1,45" = "15 pt, line height 1.45";
 "Letra serif en las respuestas" = "Serif font in replies";
 "New York, la serif de Apple, para leer" = "New York, Apple's serif, for reading";
 "Retícula de 8 pt" = "8-pt grid";
@@ -265,8 +265,6 @@
 "Solo el acento del sistema y los estados" = "Only the system accent and the status colors";
 "Espacio en vez de cajas" = "Space instead of boxes";
 "Sin fondos ni bordes en las tarjetas" = "No backgrounds or borders on the cards";
-"Materiales de macOS" = "macOS materials";
-"Paneles laterales translúcidos (cristal)" = "Translucent side panels (glass)";
 "Menos es más" = "Less is more";
 "Atajos y A± ocultos hasta pasar el ratón" = "Shortcuts and A± hidden until you hover";
 "Movimiento suave" = "Smooth motion";
@@ -328,3 +326,6 @@
 "Nueva sesión en %@ (⌘N). En la flecha: Claude, Cursor o Codex" = "New session in %@ (⌘N). Arrow: Claude, Cursor or Codex";
 "Nueva sesión de Cursor" = "New Cursor Session";
 "Nueva sesión de Codex" = "New Codex Session";
+"Memoria total" = "Total memory";
+"Ir a este proyecto" = "Go to this project";
+"Hypercoder (la app)" = "Hypercoder (the app)";

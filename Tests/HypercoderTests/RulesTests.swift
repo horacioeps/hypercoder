@@ -192,3 +192,19 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(!TerminalSession.isSpinning(title: ""))
     }
 }
+
+@Suite struct MemoryListTests {
+    @Test func largestProjectFirstWithItsSessions() {
+        func live(_ pid: Int32, _ cwd: String) -> LiveInfo {
+            LiveInfo(pid: pid, sessionId: "s\(pid)", cwd: cwd, status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: 0, statusUpdatedAt: 0)
+        }
+        var m = MemorySnapshot()
+        m.app = 50
+        m.perProject = ["/a": 30, "/b": 90, "/c": 0]
+        m.perSession = ["s1": 30, "s2": 20, "s3": 70]
+        let l = MemoryPart.list(m, projects: ["/a", "/b", "/c"], live: [live(1, "/a"), live(2, "/b"), live(3, "/b/x")])
+        #expect(l.map(\.project) == ["/b", nil, "/a", "/c"])
+        #expect(l[0].sessions.map(\.bytes) == [70, 20])
+        #expect(l[3].sessions.isEmpty)
+    }
+}
