@@ -1,34 +1,66 @@
-// Hypercoder icon in macOS 26 style: continuous-corner square with a graphite gradient,
-// a soft highlight on top and the "›_" symbol in white with an orange cursor.
+// Hypercoder icon in macOS 26 style. Warm coral gradient (so it stands apart from the
+// dark terminal icons in the Dock) with a white window that has project tabs on top
+// and a "›_" prompt inside: one window, several projects, a coding agent in each.
 import AppKit
 let size = CGFloat(Int(CommandLine.arguments[2])!)
 let img = NSImage(size: NSSize(width: size, height: size))
 img.lockFocus()
+func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
+    NSColor(calibratedRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
+}
+let coral = rgb(226, 98, 58)
 let inset = size * 0.098
 let rect = NSRect(x: inset, y: inset, width: size - 2 * inset, height: size - 2 * inset)
 let r = rect.width * 0.225
 let path = NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r)
+// Background with drop shadow.
 NSGraphicsContext.current?.saveGraphicsState()
-let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.30)
 shadow.shadowBlurRadius = size * 0.03; shadow.shadowOffset = NSSize(width: 0, height: -size * 0.012); shadow.set()
-NSGradient(colors: [NSColor(calibratedRed: 0.20, green: 0.20, blue: 0.23, alpha: 1),
-                    NSColor(calibratedRed: 0.07, green: 0.07, blue: 0.09, alpha: 1)])!.draw(in: path, angle: -90)
+NSGradient(colors: [rgb(255, 140, 84), rgb(222, 72, 34)])!.draw(in: path, angle: -90)
 NSGraphicsContext.current?.restoreGraphicsState()
-// Highlight on the top half.
+NSGraphicsContext.current?.saveGraphicsState()
 path.addClip()
-NSGradient(colors: [NSColor.white.withAlphaComponent(0.10), NSColor.white.withAlphaComponent(0)])!
+// Soft highlight on the top half.
+NSGradient(colors: [NSColor.white.withAlphaComponent(0.22), NSColor.white.withAlphaComponent(0)])!
     .draw(in: NSRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2), angle: -90)
-// Thin border.
-NSColor.white.withAlphaComponent(0.08).setStroke(); path.lineWidth = max(1, size * 0.004); path.stroke()
-// Symbol.
-let font = NSFont.monospacedSystemFont(ofSize: size * 0.30, weight: .semibold)
-let chevron = NSAttributedString(string: "›", attributes: [.font: font, .foregroundColor: NSColor.white])
-let cursor = NSAttributedString(string: "_", attributes: [.font: font, .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.58, blue: 0.24, alpha: 1)])
-let cw = chevron.size(), uw = cursor.size()
-let total = cw.width + uw.width * 0.9
-let x0 = (size - total) / 2, y0 = (size - cw.height) / 2 + size * 0.01
-chevron.draw(at: NSPoint(x: x0, y: y0))
-cursor.draw(at: NSPoint(x: x0 + cw.width * 0.95, y: y0))
+NSGraphicsContext.current?.restoreGraphicsState()
+NSColor.white.withAlphaComponent(0.18).setStroke(); path.lineWidth = max(1, size * 0.004); path.stroke()
+
+// White window: body plus three tabs (the first one active and joined to the body).
+let w = rect.width * 0.66, h = rect.width * 0.48
+let body = NSRect(x: (size - w) / 2, y: (size - h) / 2 - size * 0.035, width: w, height: h)
+let tabW = w * 0.29, tabH = h * 0.18, gap = w * 0.03, tr = tabH * 0.5, br = w * 0.1
+let shade = NSShadow(); shade.shadowColor = rgb(110, 25, 0, 0.35)
+shade.shadowBlurRadius = size * 0.03; shade.shadowOffset = NSSize(width: 0, height: -size * 0.012)
+for i in 1..<3 {
+    let tab = NSRect(x: body.minX + CGFloat(i) * (tabW + gap), y: body.maxY - tr, width: tabW, height: tabH + tr)
+    NSColor.white.withAlphaComponent(0.5).setFill()
+    NSBezierPath(roundedRect: tab, xRadius: tr, yRadius: tr).fill()
+}
+NSGraphicsContext.current?.saveGraphicsState()
+shade.set()
+let ctx = NSGraphicsContext.current!.cgContext
+ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+NSColor.white.setFill()
+NSBezierPath(roundedRect: body, xRadius: br, yRadius: br).fill()
+NSBezierPath(roundedRect: NSRect(x: body.minX, y: body.maxY - tr, width: tabW, height: tabH + tr), xRadius: tr, yRadius: tr).fill()
+NSRect(x: body.minX, y: body.maxY - br, width: tabW, height: br).fill()
+ctx.endTransparencyLayer()
+NSGraphicsContext.current?.restoreGraphicsState()
+
+// Prompt: graphite chevron and a coral cursor bar, drawn as shapes so they stay crisp.
+let u = h * 0.11
+let cx = body.minX + w * 0.27, cy = body.midY + h * 0.02
+let chevron = NSBezierPath()
+chevron.move(to: NSPoint(x: cx - u * 0.9, y: cy + u * 1.5))
+chevron.line(to: NSPoint(x: cx + u * 0.9, y: cy))
+chevron.line(to: NSPoint(x: cx - u * 0.9, y: cy - u * 1.5))
+chevron.lineWidth = u * 0.95; chevron.lineCapStyle = .round; chevron.lineJoinStyle = .round
+rgb(38, 38, 44).setStroke(); chevron.stroke()
+coral.setFill()
+let bar = NSRect(x: cx + u * 2.1, y: cy - u * 1.5 - u * 0.475, width: u * 3.4, height: u * 0.95)
+NSBezierPath(roundedRect: bar, xRadius: u * 0.475, yRadius: u * 0.475).fill()
 img.unlockFocus()
 let rep = NSBitmapImageRep(data: img.tiffRepresentation!)!
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))

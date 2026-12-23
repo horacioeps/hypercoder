@@ -58,7 +58,9 @@ struct SessionRow: Identifiable, Hashable {
 final class AppStore {
     static let shared = AppStore()
 
-    var projects: [Project] = []
+    var projects: [Project] = [] { didSet { assignTabColors() } }
+    /// Palette slot of each project's tab color, kept across launches.
+    var tabColors: [String: Int] = [:] { didSet { defaults.set(tabColors, forKey: "tabColors") } }
     var currentPath: String?
     var selection: [String: String] = [:]          // project → selected session
     var scanned: [String: [ScannedSession]] = [:]  // project → sessions on disk
@@ -82,6 +84,7 @@ final class AppStore {
 
     // MARK: Settings (⌘,). Saved in ~/Library/Preferences/com.horacio.hypercoder.plist
     var showMemory = true { didSet { defaults.set(showMemory, forKey: "showMemory") } }
+    var tintTabs = true { didSet { defaults.set(tintTabs, forKey: "tintTabs") } }
     /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
     static let claudeThemes = ["auto", "dark", "light", "dark-daltonized", "light-daltonized", "dark-ansi", "light-ansi"]
     var claudeTheme = "auto" { didSet { defaults.set(claudeTheme, forKey: "claudeTheme") } }
@@ -145,11 +148,14 @@ final class AppStore {
 
     private init() {
         projects = (defaults.array(forKey: "projects") as? [String] ?? []).map(Project.init(path:))
+        tabColors = defaults.dictionary(forKey: "tabColors") as? [String: Int] ?? [:]
+        assignTabColors()
         currentPath = defaults.string(forKey: "currentPath") ?? projects.first?.path
         if let p = currentPath, !projects.contains(where: { $0.path == p }) { currentPath = projects.first?.path }
         selection = defaults.dictionary(forKey: "selection") as? [String: String] ?? [:]
         chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
+        tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         showLeftPanel = defaults.object(forKey: "showLeftPanel") as? Bool ?? true
         showHints = defaults.object(forKey: "showHints") as? Bool ?? true
         claudeTheme = defaults.string(forKey: "claudeTheme") ?? "auto"
@@ -336,6 +342,30 @@ final class AppStore {
 
     /// ⌘O and the + button: open the picker with Cursor's recent projects.
     func addProjectViaPanel() { showPicker = true }
+
+    /// Soft, well-separated hues for the project tabs, in the order they are handed out.
+    static let tabHues: [Double] = [0.58, 0.07, 0.36, 0.78, 0.50, 0.95, 0.14, 0.68, 0.0, 0.25]
+
+    /// Gives each open project without a color (or sharing one with an earlier tab) the first
+    /// palette slot that no other open project uses, so open tabs never share a shade.
+    func assignTabColors() {
+        var colors = tabColors
+        var used = Set<Int>()
+        var pending: [String] = []
+        for p in projects {   // keep existing colors unless an earlier tab already has it
+            if let slot = colors[p.path], !used.contains(slot) { used.insert(slot) } else { pending.append(p.path) }
+        }
+        for path in pending {
+            let slot = (0..<Self.tabHues.count).first { !used.contains($0) } ?? used.count % Self.tabHues.count
+            colors[path] = slot; used.insert(slot)
+        }
+        if colors != tabColors { tabColors = colors }
+    }
+
+    func tint(for project: Project) -> Color {
+        let slot = tabColors[project.path] ?? 0
+        return Color(hue: Self.tabHues[slot % Self.tabHues.count], saturation: 0.55, brightness: 0.85)
+    }
 
     /// Pick any folder with the macOS open panel.
     func chooseFolder() {

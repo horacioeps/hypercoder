@@ -117,7 +117,7 @@ struct ProjectTab: View {
         }
         .padding(.leading, sp(10)).padding(.trailing, sp(6))
         .frame(height: 22)
-        .background(RoundedRectangle(cornerRadius: rad(5)).fill(selected ? Color.primary.opacity(0.10) : (hover ? Color.primary.opacity(0.05) : .clear)))
+        .background(RoundedRectangle(cornerRadius: rad(5)).fill(tabFill(selected: selected)))
         .contentShape(Rectangle())
         .onTapGesture { store.select(project: project.path) }
         .onHover { hover = $0 }
@@ -126,6 +126,17 @@ struct ProjectTab: View {
             Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: project.path)]) }
             Button("Cerrar proyecto") { store.close(project: project) }
         }
+    }
+}
+
+extension ProjectTab {
+    /// Each project gets its own soft shade (see AppStore.assignTabColors) so tabs can be told apart at a glance;
+    /// the selected one is stronger. Without tints, the old neutral fills.
+    func tabFill(selected: Bool) -> Color {
+        guard store.tintTabs else {
+            return selected ? Color.primary.opacity(0.10) : (hover ? Color.primary.opacity(0.05) : .clear)
+        }
+        return store.tint(for: project).opacity(selected ? 0.36 : (hover ? 0.27 : 0.18))
     }
 }
 
