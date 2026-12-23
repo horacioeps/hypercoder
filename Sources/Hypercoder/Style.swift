@@ -29,7 +29,7 @@ struct StyleFlags: Codable, Equatable {
         (\.color, "Un solo color", "Solo el acento del sistema y los estados"),
         (\.separadores, "Espacio en vez de cajas", "Sin fondos ni bordes en las tarjetas"),
         (\.materiales, "Materiales de macOS", "Paneles laterales translúcidos (cristal)"),
-        (\.minimal, "Menos es más", "Atajos y A± ocultos, secciones plegables"),
+        (\.minimal, "Menos es más", "Atajos y A± ocultos hasta pasar el ratón"),
         (\.movimiento, "Movimiento suave", "Animaciones de 0,2 s al abrir y cambiar"),
     ]
 }

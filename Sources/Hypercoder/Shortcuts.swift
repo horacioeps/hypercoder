@@ -25,6 +25,7 @@ enum ShortcutCatalog {
             Item(keys: ["⌘", "T"], text: "Cambiar entre chat y terminal"),
             Item(keys: ["⌃", "⌘", "S"], text: "Esconder / mostrar las sesiones"),
             Item(keys: ["⌥", "⌘", "I"], text: "Esconder / mostrar el panel derecho"),
+            Item(keys: ["⌥", "⌘", "P"], text: "Plegar / desplegar las secciones del panel derecho"),
             Item(keys: ["⌘", "+"], text: "Chat y terminal: texto más grande"),
             Item(keys: ["⌘", "−"], text: "Chat y terminal: texto más pequeño"),
             Item(keys: ["⌘", "0"], text: "Chat y terminal: tamaño normal"),

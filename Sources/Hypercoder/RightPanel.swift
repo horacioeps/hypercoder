@@ -11,17 +11,18 @@ struct RightPanel: View {
         let id = store.selection[project.path]
         ScrollView {
             VStack(alignment: .leading, spacing: store.style.separadores ? sp(24) : sp(14)) {
-                HStack {
+                HStack(spacing: sp(8)) {
+                    FoldAllButton()
                     Spacer()
                     PanelFontButtons()
                 }
+                activityCard
                 themeCard
                 if let id { forkCard(id) }
                 if let id { contextCard(id) }
                 tokensCard(id)
                 limitsCard
                 gitCard
-                activityCard
             }
             .padding(sp(14))
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -33,7 +34,7 @@ struct RightPanel: View {
 
     private var themeCard: some View {
         let mismatched = store.terminals.values.filter { $0.running && $0.isLight != store.terminalIsLight }.count
-        return card("Tema de la terminal", icon: "circle.lefthalf.filled") {
+        return card("Tema de la terminal", key: "tema", icon: "circle.lefthalf.filled") {
             Picker("", selection: Binding(get: { store.claudeTheme }, set: { store.claudeTheme = $0 })) {
                 Text("Automático (como el sistema)").tag("auto")
                 Divider()
@@ -64,7 +65,7 @@ struct RightPanel: View {
 
     private func forkCard(_ id: String) -> some View {
         let row = store.row(id, in: project.path)
-        return card("Fork de esta sesión", icon: "arrow.triangle.branch", hint: "⌥⌘F") {
+        return card("Fork de esta sesión", key: "fork", icon: "arrow.triangle.branch", hint: "⌥⌘F") {
             if row?.kind == .claude, row?.file != nil {
                 Button { store.fork(id, in: project.path) } label: {
                     Label("Fork desde el final", systemImage: "plus.square.on.square").font(.system(size: fs(11.5)))
@@ -84,7 +85,7 @@ struct RightPanel: View {
         let st = statusContextPercent(id)
         let tokens = store.sessionTokens[id]?.context ?? 0
         let pct = st?.pct ?? (tokens > 0 ? Double(tokens) / 10_000 : 0) // no data from Claude: out of 1 M
-        return card("Contexto de la sesión", icon: "text.alignleft") {
+        return card("Contexto de la sesión", key: "contexto", icon: "text.alignleft") {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(pct.rounded())) %").font(.system(size: fs(20), weight: .semibold)).monospacedDigit()
                 if tokens > 0 { Text(formatTokens(tokens) + " tokens").font(.system(size: fs(11.5))).foregroundStyle(.secondary) }
@@ -103,7 +104,7 @@ struct RightPanel: View {
     // MARK: Tokens
 
     private func tokensCard(_ id: String?) -> some View {
-        card("Tokens", icon: "number") {
+        card("Tokens", key: "tokens", icon: "number") {
             if let id, let u = store.sessionTokens[id] {
                 row("Esta sesión", formatTokens(u.total), sub: "\(formatTokens(u.output)) escritos por Claude · \(u.messages) respuestas")
             }
@@ -116,7 +117,7 @@ struct RightPanel: View {
     // MARK: Plan limits
 
     private var limitsCard: some View {
-        card("Límites del plan", icon: "gauge.with.dots.needle.50percent") {
+        card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") {
             if !store.planUsage.isEmpty {
                 ForEach(store.planUsage) { u in
                     VStack(alignment: .leading, spacing: sp(4)) {
@@ -160,7 +161,7 @@ struct RightPanel: View {
     // MARK: Git
 
     private var gitCard: some View {
-        card("Git del proyecto", icon: "arrow.triangle.branch") {
+        card("Git del proyecto", key: "git", icon: "arrow.triangle.branch") {
             if let g = store.git[project.path] {
                 if !g.isRepo {
                     Text("Esta carpeta no es un repositorio git.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
@@ -191,7 +192,7 @@ struct RightPanel: View {
     // MARK: Activity across all projects
 
     private var activityCard: some View {
-        let all = store.live.filter { !$0.isAutomatic }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = store.live.filter { !$0.isAutomatic && !store.localArchived.contains($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
@@ -201,7 +202,7 @@ struct RightPanel: View {
         }
         let waitingIds = Set(waiting.map(\.sessionId))
         let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) }
-        return card("Sesiones abiertas · \(all.count)", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
+        return card("Sesiones abiertas · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
             if all.isEmpty && store.recentlyEnded.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
@@ -215,7 +216,7 @@ struct RightPanel: View {
             if !store.recentlyEnded.isEmpty {
                 heading("Cerradas hace poco")
                 ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
-                    activityRow(title: e.info.name ?? String(e.info.sessionId.prefix(8)), cwd: e.info.cwd,
+                    activityRow(id: e.info.sessionId, title: e.info.name ?? String(e.info.sessionId.prefix(8)), cwd: e.info.cwd,
                                 state: "cerrada · \(compactAge(e.at))", color: .secondary.opacity(0.5),
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
@@ -230,7 +231,7 @@ struct RightPanel: View {
         if !items.isEmpty {
             heading("\(title) · \(items.count)")
             ForEach(items, id: \.pid) { l in
-                activityRow(title: l.name ?? String(l.sessionId.prefix(8)), cwd: l.cwd, state: state(l), color: color,
+                activityRow(id: l.sessionId, title: l.name ?? String(l.sessionId.prefix(8)), cwd: l.cwd, state: state(l), color: color,
                             place: l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }
@@ -242,7 +243,7 @@ struct RightPanel: View {
         Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary).padding(.top, sp(4))
     }
 
-    private func activityRow(title: String, cwd: String, state: String, color: Color, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
                 Circle().fill(color).frame(width: 7, height: 7).padding(.top, sp(5))
@@ -258,13 +259,14 @@ struct RightPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Ir a esta sesión")
+        .help("Ir a esta sesión · clic derecho: archivar o eliminar")
+        .contextMenu { SessionActions(id: id, title: title, cwd: cwd) }
     }
 
     // MARK: Building blocks
 
-    private func card<C: View>(_ title: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
-        let open = !(store.style.minimal && store.collapsedCards.contains(title))
+    private func card<C: View>(_ title: String, key: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        let open = !store.collapsedCards.contains(key)
         let plain = store.style.separadores
         return VStack(alignment: .leading, spacing: sp(8)) {
             HStack {
@@ -275,14 +277,13 @@ struct RightPanel: View {
                 }
                 Spacer()
                 if let hint { Hint(hint) }
-                if store.style.minimal {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(.tertiary)
-                }
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                guard store.style.minimal else { return }
-                if store.collapsedCards.contains(title) { store.collapsedCards.remove(title) } else { store.collapsedCards.insert(title) }
+                withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) {
+                    if store.collapsedCards.contains(key) { store.collapsedCards.remove(key) } else { store.collapsedCards.insert(key) }
+                }
             }
             if open { content() }
         }
@@ -322,5 +323,49 @@ struct RightPanel: View {
         if days > 0 { return "\(days) d \(hours) h" }
         let mins = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
         return hours > 0 ? "\(hours) h \(mins) min" : "\(mins) min"
+    }
+}
+
+/// Top of the right panel: folds every section, or unfolds them all (⌥⌘P).
+struct FoldAllButton: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        let folded = store.allCardsCollapsed
+        HStack(spacing: sp(4)) {
+            Button {
+                withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) { store.toggleAllCards() }
+            } label: {
+                Label(folded ? "Desplegar todo" : "Plegar todo",
+                      systemImage: folded ? "rectangle.expand.vertical" : "rectangle.compress.vertical")
+                    .font(.system(size: fs(10.5)))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            Hint("⌥⌘P")
+        }
+        .help(folded ? "Desplegar todas las secciones del panel" : "Plegar todas las secciones del panel")
+    }
+}
+
+/// Right-click menu of a session (right panel and session list): archive or move to the Trash.
+struct SessionActions: View {
+    @Environment(AppStore.self) private var store
+    let id: String
+    let title: String
+    let cwd: String?
+    var deletable = true
+    var body: some View {
+        if store.localArchived.contains(id) {
+            Button("Desarchivar") { store.unarchive(id) }
+        } else if !store.cursorArchived.contains(id) {
+            Button("Archivar") { store.archive(id) }
+        }
+        if !deletable {
+            EmptyView()
+        } else if store.isOpenElsewhere(id) {
+            Button("Eliminar… (ciérrala antes donde está abierta)") {}.disabled(true)
+        } else {
+            Button("Eliminar…") { store.deleteSession(id, title: title, cwd: cwd) }
+        }
     }
 }

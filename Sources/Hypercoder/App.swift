@@ -37,6 +37,10 @@ struct HypercoderApp: App {
                     .keyboardShortcut("s", modifiers: [.control, .command])
                 Button("Mostrar u ocultar el panel derecho") { MainActor.assumeIsolated { AppStore.shared.showRightPanel.toggle() } }
                     .keyboardShortcut("i", modifiers: [.option, .command])
+                Button("Plegar o desplegar las secciones del panel derecho") {
+                    MainActor.assumeIsolated { withAnimation(.easeInOut(duration: 0.18)) { AppStore.shared.toggleAllCards() } }
+                }
+                    .keyboardShortcut("p", modifiers: [.option, .command])
                 Divider()
                 Button("Alternar chat / terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
                     .keyboardShortcut("t")
@@ -72,6 +76,10 @@ struct HypercoderApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        // Set the Dock icon from the bundle at launch, so a new icon shows even if the Dock cached the old one.
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
         if Bundle.main.bundleIdentifier != nil {
             let c = UNUserNotificationCenter.current()
             c.delegate = self

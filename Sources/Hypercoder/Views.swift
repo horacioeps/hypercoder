@@ -279,6 +279,8 @@ struct SessionList: View {
                         Divider()
                         Button("Cerrar sesión") { store.stop(id) }
                     }
+                    Divider()
+                    SessionActions(id: id, title: r.title, cwd: r.cwd, deletable: r.kind != .cursor)
                 }
             } primaryAction: { ids in
                 if let id = ids.first, let r = all.first(where: { $0.id == id }) {

@@ -77,6 +77,8 @@ final class AppStore {
     var showPicker = false
     /// Sessions archived in Cursor (read from its database every 10 s).
     var cursorArchived: Set<String> = []
+    /// Sessions archived here (right click → Archivar), kept across launches.
+    var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
     /// "Archived" group expanded.
     var showArchived = false
     /// Memory of Hypercoder and of each project's sessions (measured every 5 s).
@@ -96,8 +98,14 @@ final class AppStore {
     var style = StyleFlags() {
         didSet { if let d = try? JSONEncoder().encode(style) { defaults.set(d, forKey: "style") }; tick += 1 }
     }
-    /// Collapsed right-panel cards (with "less is more").
-    var collapsedCards: Set<String> = []
+    /// Collapsed right-panel sections. On every launch all start folded except the sessions one.
+    static let rightCards = ["sesiones", "tema", "fork", "contexto", "tokens", "limites", "git"]
+    var collapsedCards: Set<String> = Set(rightCards.filter { $0 != "sesiones" })
+    var allCardsCollapsed: Bool { Set(Self.rightCards).isSubset(of: collapsedCards) }
+    /// ⌥⌘P and the button at the top of the right panel: fold everything, or unfold everything.
+    func toggleAllCards() {
+        collapsedCards = allCardsCollapsed ? [] : Set(Self.rightCards)
+    }
     var styleName: String { style == .classic ? "Clásico" : (style == .apple ? "Apple" : "Personalizado") }
     func applyPreset(_ p: StyleFlags) {
         style = p
@@ -156,6 +164,7 @@ final class AppStore {
         chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
+        localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
         showLeftPanel = defaults.object(forKey: "showLeftPanel") as? Bool ?? true
         showHints = defaults.object(forKey: "showHints") as? Bool ?? true
         claudeTheme = defaults.string(forKey: "claudeTheme") ?? "auto"
@@ -327,10 +336,104 @@ final class AppStore {
         }
         rows.sort { $0.modified > $1.modified }
         // Same as Cursor: main list by last activity; the ones you archived in Cursor go apart
-        // (unless they're open right now).
-        let archived = cursorArchived
-        return (rows.filter { $0.state.isActive || !archived.contains($0.id) },
-                rows.filter { !$0.state.isActive && archived.contains($0.id) })
+        // (unless they're open right now). Those archived here go apart unless open here.
+        return (rows.filter { !isArchivedRow($0) }, rows.filter(isArchivedRow))
+    }
+
+    private func isArchivedRow(_ r: SessionRow) -> Bool {
+        if localArchived.contains(r.id) { return !(terminals[r.id]?.running ?? false) }
+        return !r.state.isActive && cursorArchived.contains(r.id)
+    }
+
+    func isArchived(_ id: String) -> Bool { localArchived.contains(id) || cursorArchived.contains(id) }
+
+    // MARK: Archive and delete (right click on a session, in either panel)
+
+    /// Hides a session in the "Archivadas" group (closing it first if it is open here).
+    func archive(_ id: String) {
+        guard stop(id) else { return }
+        localArchived.insert(id)
+        recentlyEnded.removeAll { $0.info.sessionId == id }
+        attention.remove(id)
+        tick += 1
+    }
+
+    func unarchive(_ id: String) {
+        localArchived.remove(id)
+        tick += 1
+    }
+
+    /// Open in Cursor, the terminal or another app (not here): it can't be deleted from here.
+    func isOpenElsewhere(_ id: String) -> Bool {
+        let ours = ourPids()
+        return live.contains { $0.sessionId == id && !ours.contains($0.pid) }
+    }
+
+    /// The conversation file of a session in any project (Claude or Codex).
+    func sessionFile(_ id: String, cwd: String?) -> URL? {
+        for list in scanned.values { if let f = list.first(where: { $0.id == id })?.file { return f } }
+        let fm = FileManager.default
+        for dir in (try? fm.contentsOfDirectory(at: Paths.projects, includingPropertiesForKeys: nil)) ?? [] {
+            let f = dir.appendingPathComponent(id + ".jsonl")
+            if fm.fileExists(atPath: f.path) { return f }
+        }
+        return nil
+    }
+
+    /// Moves the session to the Trash (recoverable from there) after asking. Closes it first if it
+    /// is open here; refuses if it is open elsewhere, because that program would keep writing to it.
+    func deleteSession(_ id: String, title: String, cwd: String?) {
+        if isOpenElsewhere(id) {
+            let a = NSAlert()
+            a.messageText = "Esta sesión está abierta en otro sitio"
+            a.informativeText = "Ciérrala antes en Cursor o en la terminal y vuelve a intentarlo."
+            a.runModal()
+            return
+        }
+        guard let file = sessionFile(id, cwd: cwd) else {
+            let a = NSAlert()
+            a.messageText = "No se encuentra el fichero de esta sesión"
+            a.informativeText = "Puede que aún no tenga mensajes."
+            a.runModal()
+            return
+        }
+        let a = NSAlert()
+        a.messageText = "¿Eliminar «\(title)»?"
+        a.informativeText = "La conversación se mueve a la Papelera; desde allí se puede recuperar mientras no la vacíes."
+        a.alertStyle = .warning
+        a.addButton(withTitle: "Mover a la Papelera")
+        a.addButton(withTitle: "Cancelar")
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let wasOpen = terminals[id]?.running ?? false
+        if wasOpen { guard stop(id) else { return } }
+        // Give a closing session a moment to write its last lines before moving the file.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (wasOpen ? 1.5 : 0)) {
+            MainActor.assumeIsolated {
+                let s = AppStore.shared
+                let fm = FileManager.default
+                do {
+                    try fm.trashItem(at: file, resultingItemURL: nil)
+                    // Claude keeps tool results and subagents in a folder named like the session.
+                    let extra = file.deletingPathExtension()
+                    if fm.fileExists(atPath: extra.path) { try? fm.trashItem(at: extra, resultingItemURL: nil) }
+                } catch {
+                    let e = NSAlert()
+                    e.messageText = "No se ha podido eliminar"
+                    e.informativeText = error.localizedDescription
+                    e.runModal()
+                    return
+                }
+                s.terminals[id] = nil
+                s.localArchived.remove(id)
+                s.recentlyEnded.removeAll { $0.info.sessionId == id }
+                s.attention.remove(id)
+                for (p, sel) in s.selection where sel == id { s.selection[p] = nil }
+                for p in s.scanned.keys { s.scanned[p]?.removeAll { $0.id == id } }
+                s.saveOpenSessions()
+                if let p = s.currentPath { s.rescan(p) }
+                s.tick += 1
+            }
+        }
     }
 
     func row(_ id: String, in project: String) -> SessionRow? {
@@ -494,17 +597,20 @@ final class AppStore {
         tick += 1
     }
 
-    func stop(_ id: String) {
-        guard let t = terminals[id], t.running else { return }
+    /// Closes a session open here; false if you chose to leave it running.
+    @discardableResult
+    func stop(_ id: String) -> Bool {
+        guard let t = terminals[id], t.running else { return true }
         if state(of: id) == .working {
             let a = NSAlert()
             a.messageText = "Esta sesión está trabajando"
             a.informativeText = "Si la cierras ahora se corta lo que está haciendo. La conversación no se pierde."
             a.addButton(withTitle: "Cancelar")
             a.addButton(withTitle: "Cerrar igualmente")
-            guard a.runModal() == .alertSecondButtonReturn else { return }
+            guard a.runModal() == .alertSecondButtonReturn else { return false }
         }
         t.stop()
+        return true
     }
 
     func reopen(_ id: String) {

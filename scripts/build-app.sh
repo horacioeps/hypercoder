@@ -8,7 +8,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Hypercoder "$APP/Contents/MacOS/Hypercoder"
 ICONSET=build/AppIcon.iconset
-if [[ ! -f build/AppIcon.icns ]]; then
+# Regenerate the icon when it is missing or the drawing script changed.
+if [[ ! -f build/AppIcon.icns || scripts/make-icon.swift -nt build/AppIcon.icns ]]; then
   rm -rf "$ICONSET"; mkdir -p "$ICONSET"
   for s in 16 32 128 256 512; do
     swift scripts/make-icon.swift "$ICONSET/icon_${s}x${s}.png" $s

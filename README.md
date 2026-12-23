@@ -6,7 +6,8 @@ A lightweight native macOS app to manage your **Claude Code** sessions (plus **C
 - **Sessions on the left,** sorted by last message, with the same titles and archive as Cursor's Claude panel. Status dots: green = working, orange = waiting for you, gray = idle.
 - **The open session on the right,** either as a **chat** that looks like the Claude panel in Cursor (Markdown, tables, bubbles, smooth scrolling) or as the **real terminal** running Claude Code (⌘T switches). Permission prompts and menus from the terminal show up as buttons in the chat.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.
-- **Right panel (⌥⌘I):** context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, the open sessions of every project, and **fork** (from the end, or from any of your messages).
+- **Right panel (⌥⌘I):** the open sessions of every project always on top; below them, context used, tokens (session and today), plan limits (weekly and per model, from `claude /usage`), git status with a sync button, and **fork** (from the end, or from any of your messages). Only the sessions section starts unfolded; click a title to fold it, or fold / unfold everything with ⌥⌘P.
+- **Archive or delete sessions** with a right click, in the session list or the right panel. Deleting moves the conversation to the Trash after asking; a session open in Cursor or another terminal must be closed there first.
 - **Light and dark** follow the system, including the Claude Code theme inside the terminal (or pick any of its themes).
 - **Style presets:** "Clásico" (classic) or "Apple", with eleven parts you can toggle one by one (type scale, 8-pt grid, golden-ratio columns, materials, motion…) to see what each one does.
 - Restores the sessions that were open when you quit. Memory use per project in the tab bar. Every shortcut is listed in a window under the Help menu (⌘/) and can be shown next to each button (⌃⌘K).
@@ -26,6 +27,7 @@ The app itself uses about 100 MB; each open Claude session adds whatever Claude 
 | Chat ↔ terminal | ⌘T |
 | Fork session | ⌥⌘F |
 | Show / hide side panels | ⌃⌘S / ⌥⌘I |
+| Fold / unfold right panel sections | ⌥⌘P |
 | Text size (chat & terminal / panels) | ⌘± / ⌥⌘± |
 | Style Classic ↔ Apple | ⌃⌘E |
 | All shortcuts | ⌘/ |
