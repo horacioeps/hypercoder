@@ -71,7 +71,7 @@ struct TabBar: View {
                 Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
             }
             .foregroundStyle(.secondary)
-            .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de Claude de los proyectos abiertos")
+            .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de los proyectos abiertos")
             .padding(.trailing, sp(12))
         }
         StyleMenu().padding(.trailing, 12)
@@ -351,7 +351,7 @@ struct SessionList: View {
                     Text(formatMemory(bytes))
                         .font(.system(size: fs(12)).monospacedDigit())
                         .foregroundStyle(.secondary).fixedSize()
-                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones de Claude abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
                 }
             }
                 .frame(height: PanelRows.title)
@@ -464,6 +464,19 @@ struct PlaceTag: View {
     }
 }
 
+/// Marks the sessions that aren't Claude's.
+struct AgentTag: View {
+    let kind: AgentKind
+    var body: some View {
+        Text(verbatim: kind == .codex ? "Codex" : "Cursor")
+            .font(.system(size: fs(9.5), weight: .semibold))
+            .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
+            .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.primary.opacity(0.1)))
+            .foregroundStyle(.secondary)
+            .lineLimit(1).fixedSize()
+    }
+}
+
 struct SessionRowView: View {
     @Environment(AppStore.self) private var store
     let row: SessionRow
@@ -475,6 +488,16 @@ struct SessionRowView: View {
     }
 
     var body: some View {
+        // In a narrow panel the name matters more than the memory.
+        ViewThatFits(in: .horizontal) {
+            if let memory { content(memory: memory) }
+            content(memory: nil)
+        }
+        .padding(.vertical, sp(2))
+        .help(row.state.label.isEmpty ? row.title : "\(row.title) — \(row.state.label)")
+    }
+
+    private func content(memory: UInt64?) -> some View {
         HStack(spacing: sp(7)) {
             if row.state == .asleep {
                 Image(systemName: "moon.fill").font(.system(size: 9)).foregroundStyle(.secondary).frame(width: 9, height: 9)
@@ -485,6 +508,7 @@ struct SessionRowView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: sp(4)) {
                 Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
+                    .frame(minWidth: 0, idealWidth: sp(75), alignment: .leading)
                 if let memory {
                     // Three points smaller than the title; a long title is cut before this is.
                     Text(verbatim: "- \(formatMemory(memory))").font(.system(size: fs(10)).monospacedDigit())
@@ -493,19 +517,12 @@ struct SessionRowView: View {
             }
             if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
             if row.kind != .claude {
-                Text(row.kind == .codex ? "Codex" : "Cursor")
-                    .font(.system(size: fs(9.5), weight: .semibold))
-                    .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
-                    .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.primary.opacity(0.1)))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1).fixedSize()
+                AgentTag(kind: row.kind)
             }
             Spacer(minLength: 6)
             Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
-                .monospacedDigit()
+                .monospacedDigit().lineLimit(1).fixedSize()
         }
-        .padding(.vertical, sp(2))
-        .help(row.state.label.isEmpty ? row.title : "\(row.title) — \(row.state.label)")
     }
 }
 

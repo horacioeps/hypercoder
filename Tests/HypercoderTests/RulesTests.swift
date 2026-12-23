@@ -183,3 +183,12 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(TabsLayout.widths(ideal: [200, 200, 200], keep: 0, total: 210) == [200, 34, 34])
     }
 }
+
+@Suite struct AgentStatusTests {
+    @Test func theWheelInTheTitleMeansWorking() {
+        #expect(TerminalSession.isSpinning(title: "⠴ - Responding - Números - grok"))
+        #expect(TerminalSession.isSpinning(title: "⠋ Grants MASTER"))
+        #expect(!TerminalSession.isSpinning(title: "Números - grok"))
+        #expect(!TerminalSession.isSpinning(title: ""))
+    }
+}

@@ -237,11 +237,11 @@ final class AppStore {
     // MARK: Periodic refresh
 
     func refresh() {
-        let lv = scanner.liveSessions()
+        let lv = scanner.liveSessions() + terminals.values.filter { $0.running && $0.kind != .claude }.map(\.liveInfo).sorted { $0.pid < $1.pid }
         if lv != live {
             // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
-            for old in live where !old.isAutomatic && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
+            for old in live where !old.isAutomatic && (old.agent == .claude || scannedTitle(old.sessionId) != nil) && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
                 recentlyEnded.insert((old, Date()), at: 0)
             }
             recentlyEnded.removeAll { now.contains($0.info.sessionId) || Date().timeIntervalSince($0.at) > 3600 }
@@ -255,9 +255,10 @@ final class AppStore {
         ticks += 1
         if ticks % 4 == 0 { identifyNewSessions() }
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
-        // The right panel lists live sessions of every project: read those too, so their titles are the real ones.
+        // The right panel lists the sessions of every project (live, asleep, just closed): read those too, so their titles are the real ones.
         if ticks % 20 == 3 {
-            let paths = Set(live.filter { !$0.isAutomatic }.map { l in projects.first { isInside(l.cwd, $0.path) }?.path ?? l.cwd })
+            let folders = live.filter { !$0.isAutomatic }.map(\.cwd) + sleeping.values.map(\.cwd) + recentlyEnded.map(\.info.cwd)
+            let paths = Set(folders.map { f in projects.first { isInside(f, $0.path) }?.path ?? f })
             for p in paths where p != currentPath { rescan(p) }
         }
         if ticks % 20 == 9 { saveOpenSessions() }
@@ -381,10 +382,20 @@ final class AppStore {
     /// Same title as the left list for any session already read from disk, so both panels agree;
     /// otherwise the live name Claude gave it.
     func title(forSession id: String, liveName: String?) -> String {
+        scannedTitle(id) ?? liveName ?? tr("Sesión \(String(id.prefix(8)))")
+    }
+
+    func title(of l: LiveInfo) -> String {
+        // Opened here and without messages yet: the left list calls it this way too.
+        if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("Nueva sesión") }
+        return title(forSession: l.sessionId, liveName: l.name)
+    }
+
+    private func scannedTitle(_ id: String) -> String? {
         for list in scanned.values {
             if let s = list.first(where: { $0.id == id }) { return title(of: s) }
         }
-        return liveName ?? tr("Sesión \(String(id.prefix(8)))")
+        return nil
     }
 
     func rows(for project: String) -> (active: [SessionRow], archived: [SessionRow]) {
@@ -679,6 +690,7 @@ final class AppStore {
             guard let id = AgentProgram.sessionId(kind: t.kind, pid: t.pid), terminals[id] == nil else { continue }
             let old = t.sessionId
             t.identify(id)
+            live.removeAll { $0.pid == t.pid } // comes back with its real id
             terminals[old] = nil
             terminals[id] = t
             for (p, s) in selection where s == old { selection[p] = id }
@@ -1025,7 +1037,7 @@ final class AppStore {
         let c = UNMutableNotificationContent()
         c.title = title
         c.subtitle = (project as NSString).lastPathComponent
-        c.body = tr("Claude ha terminado o te necesita.")
+        c.body = tr("\((terminals[sessionId]?.kind ?? .claude).label) ha terminado o te necesita.")
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: sessionId + "-\(Date().timeIntervalSince1970)", content: c, trigger: nil))

@@ -62,7 +62,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -77,6 +77,7 @@ enum DebugSnapshot {
                         case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
                         case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
                         case "new": if w.count > 1, let k = AgentKind(rawValue: w[1]) { s.newSession(k) }
+                        case "type": if w.count > 2, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
                         case "restart": s.requestRestart()
                         case "restart-when-done": s.restartPending = true

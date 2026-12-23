@@ -224,6 +224,31 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     func clearDraft() { draft = DraftTracker() }
 
     let kind: AgentKind
+
+    // Codex and Cursor don't publish what they are doing, but they spin a wheel in the terminal's title while they work.
+    private var busy = false
+    private var statusAt = Date().timeIntervalSince1970 * 1000
+    private var promptedAt = 0.0
+    private var asked = false
+
+    nonisolated static func isSpinning(title: String) -> Bool {
+        title.unicodeScalars.first.map { (0x2801...0x28FF).contains($0.value) } ?? false
+    }
+
+    private func titleChanged(_ title: String) {
+        // They also spin it while starting; that isn't work you asked for.
+        guard kind != .claude, asked, Self.isSpinning(title: title) != busy else { return }
+        busy.toggle()
+        statusAt = Date().timeIntervalSince1970 * 1000
+        if busy { promptedAt = statusAt }
+    }
+
+    /// The same data Claude publishes about its own sessions.
+    var liveInfo: LiveInfo {
+        LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: busy ? "busy" : "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                 promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind)
+    }
+
     /// Color theme of this terminal (fixed when it opens).
     private(set) var isLight = false
 
@@ -259,7 +284,11 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         view.processDelegate = self
         view.linkFolder = cwd
         view.onInput = { [weak self] bytes in
-            MainActor.assumeIsolated { self?.draft.typed(bytes) }
+            MainActor.assumeIsolated {
+                self?.draft.typed(bytes)
+                // Enter, plain or in the extended keyboard encoding.
+                if bytes.contains(13) || bytes.starts(with: Array("\u{1b}[13".utf8)) { self?.asked = true }
+            }
         }
         view.optionAsMetaKey = false // Option+2 = @, Option+º = \ on a Spanish keyboard
         view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
@@ -320,7 +349,9 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     }
 
     nonisolated func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}
-    nonisolated func setTerminalTitle(source: LocalProcessTerminalView, title: String) {}
+    nonisolated func setTerminalTitle(source: LocalProcessTerminalView, title: String) {
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.titleChanged(title) } }
+    }
     nonisolated func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
     nonisolated func processTerminated(source: TerminalView, exitCode: Int32?) {
         DispatchQueue.main.async { [weak self] in

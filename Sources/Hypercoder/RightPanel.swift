@@ -231,7 +231,7 @@ struct RightPanel: View {
                 heading(tr("Cerradas hace poco"))
                 ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
-                                state: tr("cerrada · \(compactAge(e.at))"), color: .secondary.opacity(0.5),
+                                state: tr("cerrada · \(compactAge(e.at))"), color: .secondary.opacity(0.5), agent: e.info.agent,
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
                     }
@@ -245,7 +245,7 @@ struct RightPanel: View {
         if !items.isEmpty {
             heading("\(tr(title)) · \(items.count)")
             ForEach(items, id: \.pid) { l in
-                activityRow(id: l.sessionId, title: store.title(forSession: l.sessionId, liveName: l.name), cwd: l.cwd, state: state(l), color: color,
+                activityRow(id: l.sessionId, title: store.title(of: l), cwd: l.cwd, state: state(l), color: color, agent: l.agent,
                             place: store.runsHere(l) ? nil : l.placeLabel, isHere: store.runsHere(l), selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }
@@ -258,7 +258,7 @@ struct RightPanel: View {
             .frame(height: PanelRows.group)
     }
 
-    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, place: String?, isHere: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, isHere: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
                 Group {
@@ -269,6 +269,7 @@ struct RightPanel: View {
                     HStack(spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
                         if let place { PlaceTag(place: place) }
+                        if agent != .claude { AgentTag(kind: agent) }
                     }
                     Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (isHere ? " · Hypercoder" : "") + " · " + state)
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(1)
@@ -281,7 +282,7 @@ struct RightPanel: View {
         }
         .buttonStyle(.plain)
         .help("Ir a esta sesión · clic derecho: archivar o eliminar")
-        .contextMenu { SessionActions(id: id, title: title, cwd: cwd) }
+        .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor) }
     }
 
     // MARK: Building blocks

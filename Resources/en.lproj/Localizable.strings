@@ -240,7 +240,7 @@
 "El nombre nuevo también se verá en claude -r y en Cursor." = "The new name also shows in claude -r and in Cursor.";
 "Renombrar" = "Rename";
 "No se ha podido renombrar" = "Could not rename";
-"Claude ha terminado o te necesita." = "Claude has finished or needs you.";
+"%@ ha terminado o te necesita." = "%@ has finished or needs you.";
 "Hay 1 sesión abierta" = "1 session is open";
 "Hay %lld sesiones abiertas" = "%lld sessions are open";
 "Si sales de Hypercoder se cerrarán. Las conversaciones no se pierden: las retomas al volver." = "Quitting Hypercoder closes them. The conversations are not lost: you resume them when you come back.";
@@ -274,7 +274,7 @@
 "Apple (todo)" = "Apple (all)";
 "Espera a que ninguna sesión pierda nada; clic para cancelar" = "Waiting until no session would lose anything; click to cancel";
 "Reinicia Hypercoder y vuelve a abrir tus sesiones" = "Restarts Hypercoder and reopens your sessions";
-"%lld sesiones de Claude abiertas en este proyecto (aquí, en Cursor o en la terminal)" = "%lld Claude sessions open in this project (here, in Cursor or in the terminal)";
+"%lld sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)" = "%lld sessions open in this project (here, in Cursor or in the terminal)";
 "Cerrar proyecto" = "Close Project";
 "Mostrar en Finder" = "Show in Finder";
 "Añade la carpeta de un proyecto" = "Add a project folder";
@@ -288,7 +288,6 @@
 "Renombrar…" = "Rename…";
 "Dormir ahora" = "Sleep Now";
 "Cerrar sesión" = "Close Session";
-"Codex" = "Codex";
 "Cursor" = "Cursor";
 "ahora" = "now";
 "%llda" = "%lldy";
@@ -315,7 +314,7 @@
 "Esconder el panel derecho (⌥⌘I)" = "Hide the right panel (⌥⌘I)";
 "Mostrar el panel derecho (⌥⌘I)" = "Show the right panel (⌥⌘I)";
 "Texto de los paneles (doble clic en el porcentaje: 100 %)" = "Panel text (double-click the percentage: 100%)";
-"Memoria total: Hypercoder (%@) + las sesiones de Claude de los proyectos abiertos" = "Total memory: Hypercoder (%@) + the Claude sessions of the open projects";
+"Memoria total: Hypercoder (%@) + las sesiones de los proyectos abiertos" = "Total memory: Hypercoder (%@) + the sessions of the open projects";
 "⌃⌘K" = "⌃⌘K";
 "Ocultar los atajos junto a los botones (⌃⌘K)" = "Hide the shortcuts next to the buttons (⌃⌘K)";
 "Mostrar los atajos junto a los botones (⌃⌘K)" = "Show the shortcuts next to the buttons (⌃⌘K)";
