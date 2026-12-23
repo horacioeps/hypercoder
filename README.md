@@ -2,7 +2,7 @@
 
 A lightweight native macOS app to manage your **Claude Code** sessions (plus **Codex CLI** and **Cursor CLI**) by project, the way the Claude panel works in Cursor, without an editor behind it.
 
-- **One tab per project.** Add projects with ⌘O, from the same "recent projects" list Cursor uses. Each tab gets its own soft background shade, never repeated among open tabs and kept across launches (can be turned off in Settings).
+- **One tab per project.** Add projects with ⌘O, from the same "recent projects" list Cursor uses. Only the selected tab is colored, with its own color kept across launches; the others range from white to grey, or black to grey in dark mode (can be turned off in Settings).
 - **Sessions on the left,** sorted by last message, with the same titles and archive as Cursor's Claude panel. Status dots: green = working, orange = waiting for you, gray = idle.
 - **The open session on the right,** either as a **chat** that looks like the Claude panel in Cursor (Markdown, tables, bubbles, smooth scrolling) or as the **real terminal** running Claude Code (⌘T switches). Permission prompts and menus from the terminal show up as buttons in the chat.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.

@@ -23,7 +23,7 @@ struct SettingsView: View {
                     Text("Terminal").tag(false)
                 }
                 Toggle("Mostrar la memoria en la barra de pestañas", isOn: $s.showMemory)
-                Toggle("Colorear cada pestaña de proyecto con su propio tono", isOn: $s.tintTabs)
+                Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }
             Section("Estilo") {
                 Picker("Conjunto", selection: Binding(get: { store.styleName }, set: { v in

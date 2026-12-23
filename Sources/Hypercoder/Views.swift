@@ -85,6 +85,7 @@ struct TabBar: View {
 
 struct ProjectTab: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
     let project: Project
     @State private var hover = false
 
@@ -117,7 +118,13 @@ struct ProjectTab: View {
         }
         .padding(.leading, sp(10)).padding(.trailing, sp(6))
         .frame(height: 22)
-        .background(RoundedRectangle(cornerRadius: rad(5)).fill(tabFill(selected: selected)))
+        .background(RoundedRectangle(cornerRadius: rad(5)).fill(tabFill(selected: selected, dark: scheme == .dark)))
+        .overlay {
+            // Hairline so the whitest (or blackest) tabs still read as tabs against the bar.
+            if store.tintTabs && !selected {
+                RoundedRectangle(cornerRadius: rad(5)).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture { store.select(project: project.path) }
         .onHover { hover = $0 }
@@ -130,13 +137,17 @@ struct ProjectTab: View {
 }
 
 extension ProjectTab {
-    /// Each project gets its own soft shade (see AppStore.assignTabColors) so tabs can be told apart at a glance;
-    /// the selected one is stronger. Without tints, the old neutral fills.
-    func tabFill(selected: Bool) -> Color {
+    /// Only the selected project shows its own color (see AppStore.assignTabColors); the rest go from
+    /// white to grey (from black to grey in dark mode), by position, so neighbours never match.
+    /// Without tints, the old neutral fills.
+    func tabFill(selected: Bool, dark: Bool) -> Color {
         guard store.tintTabs else {
             return selected ? Color.primary.opacity(0.10) : (hover ? Color.primary.opacity(0.05) : .clear)
         }
-        return store.tint(for: project).opacity(selected ? 0.36 : (hover ? 0.27 : 0.18))
+        if selected { return store.tint(for: project).opacity(dark ? 0.55 : 0.40) }
+        let shades = dark ? [0.03, 0.28, 0.12, 0.36, 0.20] : [1.0, 0.84, 0.94, 0.78, 0.89]
+        let i = store.projects.firstIndex { $0.path == project.path } ?? 0
+        return Color(white: shades[i % shades.count] + (hover ? (dark ? 0.07 : -0.05) : 0))
     }
 }
 

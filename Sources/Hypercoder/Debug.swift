@@ -16,6 +16,7 @@ enum DebugSnapshot {
                 }
             }
         }
+        if args.contains("--dark") { MainActor.assumeIsolated { NSApp.appearance = NSAppearance(named: .darkAqua) } }
         if args.contains("--picker") { MainActor.assumeIsolated { AppStore.shared.showPicker = true } }
         // `--type <text>`: after 8 s, types it into the selected session (to test without a keyboard).
         if let j = args.firstIndex(of: "--type"), j + 1 < args.count {
