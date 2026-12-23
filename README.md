@@ -51,3 +51,11 @@ Necesita macOS 14 o posterior y las Command Line Tools (no hace falta Xcode).
 - **Terminal:** [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Cada sesión abierta es un `claude --resume <id>` (o `claude --session-id <id>` si es nueva), con el mismo entorno que tu shell de inicio.
 - **Renombrar:** añade al `.jsonl` el mismo registro que escribe `/rename` (`{"type":"custom-title",…}`).
 
+## Licencia
+
+[PolyForm Noncommercial 1.0.0](LICENSE): uso, copia y cambios libres para fines **no comerciales** (personal, investigación, educación, entidades sin ánimo de lucro).
+
+**Uso comercial:** necesita una licencia aparte. Escríbeme a horacio@horacio-ps.com y lo hablamos.
+
+Required Notice: Copyright (c) 2026 Horacio Pérez Sánchez (horacio@horacio-ps.com)
+
