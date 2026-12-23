@@ -98,7 +98,7 @@ struct ProjectTab: View {
                 Circle().fill(waiting ? Color.orange : Color.green).frame(width: 6, height: 6)
             }
             Text(project.name)
-                .font(.system(size: fs(12), weight: selected ? .semibold : .regular))
+                .font(.system(size: fs(selected ? 14 : 12), weight: selected ? .bold : .regular))
                 .lineLimit(1)
             if store.showMemory, let bytes = store.memory.perProject[project.path] {
                 Text("|").font(.system(size: fs(11))).foregroundStyle(.tertiary)
@@ -239,6 +239,13 @@ struct SessionList: View {
             get: { store.selection[project.path] },
             set: { store.select(session: $0, in: project.path) })
         VStack(spacing: sp(0)) {
+            // Project name on top, so you always know which project these sessions belong to.
+            Text(project.name)
+                .font(.system(size: fs(14), weight: .bold))
+                .lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, sp(12)).padding(.top, sp(9))
+                .help(project.path)
             HStack {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
                 Hint("⌃⇥ ⌃⇧⇥").help("Sesión siguiente / anterior")
