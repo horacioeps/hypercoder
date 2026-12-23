@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Compila Hypercoder y crea build/Hypercoder.app. Con --install la copia a ~/Applications.
+# Builds Hypercoder into build/Hypercoder.app. With --install it also copies it to ~/Applications.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release

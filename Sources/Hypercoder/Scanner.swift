@@ -1,7 +1,7 @@
 import Foundation
 import Darwin
 
-/// Una sesión de Claude Code tal como aparece en disco (~/.claude/projects/<carpeta>/<id>.jsonl).
+/// A Claude Code session as stored on disk (~/.claude/projects/<folder>/<id>.jsonl).
 struct ScannedSession: Equatable, Codable {
     let id: String
     let cwd: String
@@ -11,13 +11,13 @@ struct ScannedSession: Equatable, Codable {
     var aiTitle: String?
     var firstPrompt: String?
     var summary: String? = nil
-    /// Último mensaje tuyo (lo que Cursor enseña si la sesión no tiene título).
+    /// Your last message (what Cursor shows when the session has no title).
     var lastPrompt: String? = nil
-    /// nil = Claude Code; si no, Codex o Cursor CLI.
+    /// nil = Claude Code; otherwise Codex or Cursor CLI.
     var kind: AgentKind? = nil
 }
 
-/// Una sesión viva según ~/.claude/sessions/<pid>.json (la escriben la CLI, Cursor, la app y `claude agents`).
+/// A live session according to ~/.claude/sessions/<pid>.json (written by the CLI, Cursor, the desktop app and `claude agents`).
 struct LiveInfo: Equatable {
     let pid: Int32
     let sessionId: String
@@ -30,13 +30,13 @@ struct LiveInfo: Equatable {
     let promptedAt: Double
     let statusUpdatedAt: Double
 
-    /// Sesiones automáticas (scripts con `claude -p`, o lanzadas por otra app desde la carpeta temporal):
-    /// no son conversaciones tuyas y no se enseñan en la actividad.
+    /// Automatic sessions (scripts using `claude -p`, or launched by another app from the temp folder):
+    /// they aren't your conversations and aren't shown in the activity list.
     var isAutomatic: Bool {
         entrypoint.hasPrefix("sdk") || cwd.contains("/var/folders/") || cwd.hasPrefix("/tmp/") || cwd.hasPrefix("/private/tmp/")
     }
 
-    /// Dónde está abierta, dicho para una persona.
+    /// Where it's open, in human terms.
     var placeLabel: String {
         if kind == "bg" { return "claude agents" }
         switch entrypoint {
@@ -53,9 +53,9 @@ struct PreviewMessage: Identifiable, Equatable {
     let id: Int
     let kind: Kind
     let text: String
-    /// Markdown ya analizado (se hace fuera del hilo principal).
+    /// Already-parsed Markdown (done off the main thread).
     let blocks: [MDBlock]
-    /// Identificador del mensaje en el .jsonl de Claude (para hacer fork desde ahí).
+    /// Message id in Claude's .jsonl (to fork from there).
     var uuid: String? = nil
 
     init(id: Int, kind: Kind, text: String, uuid: String? = nil) {
@@ -77,7 +77,7 @@ enum Paths {
     static let liveSessions = home.appendingPathComponent(".claude/sessions")
 }
 
-/// Compara rutas sin que importe la forma Unicode de las tildes ni la barra final.
+/// Compares paths regardless of Unicode normalization of accents or a trailing slash.
 func normPath(_ p: String) -> String {
     var s = p.precomposedStringWithCanonicalMapping
     while s.count > 1 && s.hasSuffix("/") { s.removeLast() }
@@ -89,7 +89,7 @@ func isInside(_ cwd: String, _ project: String) -> Bool {
     return c == p || c.hasPrefix(p + "/")
 }
 
-/// Lee las sesiones del disco. Todo se ejecuta en una cola propia, nunca en la principal.
+/// Reads sessions from disk. Everything runs on its own queue, never the main one.
 final class Scanner: @unchecked Sendable {
     let queue = DispatchQueue(label: "hypercoder.scanner", qos: .utility)
 
@@ -113,14 +113,14 @@ final class Scanner: @unchecked Sendable {
            let c = try? JSONDecoder().decode([String: Cached].self, from: d) { cache = c }
     }
 
-    /// Guarda en disco lo ya leído, para que la próxima vez la lista salga al instante.
+    /// Saves what was read to disk so the list shows up instantly next time.
     func saveCacheIfNeeded() {
         guard cacheDirty, let d = try? JSONEncoder().encode(cache) else { return }
         try? d.write(to: Self.cacheFile, options: .atomic)
         cacheDirty = false
     }
 
-    // MARK: Sesiones de un proyecto
+    // MARK: Sessions of a project
 
     func sessions(for project: String) -> [ScannedSession] {
         let fm = FileManager.default
@@ -138,7 +138,7 @@ final class Scanner: @unchecked Sendable {
                 else if let s = meta(file: f, cwd: cwd, mtime: mtime, size: size) { out.append(s) }
             }
         }
-        // Las que nunca se han leído se leen en paralelo (la primera vez que abres un proyecto).
+        // Files never read before are read in parallel (the first time a project is opened).
         if !pending.isEmpty {
             var results = [Cached?](repeating: nil, count: pending.count)
             results.withUnsafeMutableBufferPointer { buf in
@@ -155,18 +155,18 @@ final class Scanner: @unchecked Sendable {
             cacheDirty = true
         }
         saveCacheIfNeeded()
-        // Además, las de Codex y las de Cursor CLI de la misma carpeta.
+        // Plus the Codex and Cursor CLI sessions of the same folder.
         out += CodexSessions.sessions(for: project)
         out += CursorCLISessions.sessions(for: project)
         return out.sorted { $0.modified > $1.modified }
     }
 
-    /// Carpeta de trabajo de una carpeta de ~/.claude/projects (se lee del primer .jsonl que la tenga).
+    /// Working directory of a ~/.claude/projects folder (read from the first .jsonl that has it).
     private func cwdOf(dir: String, url: URL) -> String? {
         if let c = dirCwd[dir] { return c }
         guard let files = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) else { return nil }
         for f in files where f.pathExtension == "jsonl" {
-            // Las primeras líneas pueden ocupar varios MB (adjuntos, instantáneas): se busca en todo el fichero.
+            // The first lines can be several MB (attachments, snapshots), so the whole file is searched.
             guard let data = try? Data(contentsOf: f, options: .alwaysMapped) else { continue }
             if let c = firstStringValue(key: "cwd", in: data) {
                 dirCwd[dir] = c
@@ -185,7 +185,7 @@ final class Scanner: @unchecked Sendable {
                 return c.meta
             }
             if size > c.size, let data = try? Data(contentsOf: file, options: .alwaysMapped) {
-                // Solo se mira lo añadido desde la última vez.
+                // Only what was appended since last time is scanned.
                 let from = max(0, c.scannedTo - 4096)
                 let tail = data.subdata(in: from..<data.count)
                 if let t = lastRecordValue(tail, type: "custom-title", key: "customTitle") { c.meta.customTitle = t }
@@ -207,11 +207,11 @@ final class Scanner: @unchecked Sendable {
         return c.isScript ? nil : c.meta
     }
 
-    /// Lectura completa de una sesión (sin tocar la caché: se puede llamar en paralelo).
+    /// Full read of a session (doesn't touch the cache, so it can run in parallel).
     private static func fullMeta(file: URL, cwd: String, mtime: Date, size: Int) -> Cached? {
         guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return nil }
         let id = file.deletingPathExtension().lastPathComponent
-        // Las ejecuciones de `claude -p` (scripts, automatismos) no son conversaciones: se ocultan.
+        // `claude -p` runs (scripts, automations) aren't conversations: they're hidden.
         let isScript = firstStringValue(key: "entrypoint", in: data) == "sdk-cli"
         let m = ScannedSession(
             id: id, cwd: cwd, file: file, modified: lastMessageDate(in: data) ?? mtime,
@@ -223,9 +223,9 @@ final class Scanner: @unchecked Sendable {
         return Cached(size: size, scannedTo: data.count, meta: m, isScript: isScript)
     }
 
-    // MARK: Vista previa (últimos mensajes)
+    // MARK: Preview (latest messages)
 
-    /// Conversación reciente (último MB del fichero): mensajes tuyos, de Claude y resumen de herramientas.
+    /// Recent conversation (the file's last MBs): your messages, Claude's, and a summary of tool calls.
     func preview(file: URL, limit: Int = 200) -> [PreviewMessage] {
         guard let h = try? FileHandle(forReadingFrom: file) else { return [] }
         defer { try? h.close() }
@@ -278,7 +278,7 @@ final class Scanner: @unchecked Sendable {
         return Array(msgs.suffix(limit))
     }
 
-    // MARK: Sesiones vivas
+    // MARK: Live sessions
 
     func liveSessions() -> [LiveInfo] {
         guard let files = try? FileManager.default.contentsOfDirectory(at: Paths.liveSessions, includingPropertiesForKeys: nil) else { return [] }
@@ -305,8 +305,8 @@ final class Scanner: @unchecked Sendable {
 
     // MARK: Fork
 
-    /// Copia una sesión de Claude con un identificador nuevo. Si se da `atUserUuid`, la copia llega hasta ese
-    /// mensaje tuyo y la respuesta de Claude (corta justo antes de tu siguiente mensaje). El original no se toca.
+    /// Copies a Claude session under a new id. If `atUserUuid` is given, the copy goes up to that
+    /// message of yours and Claude's answer (it cuts right before your next message). The original is untouched.
     static func fork(file: URL, atUserUuid: String?, title: String) throws -> String {
         let data = try Data(contentsOf: file)
         var lines = data.split(separator: 10, omittingEmptySubsequences: false).map { Data($0) }
@@ -320,7 +320,7 @@ final class Scanner: @unchecked Sendable {
                 guard let o = try? JSONSerialization.jsonObject(with: lines[j]) as? [String: Any],
                       o["type"] as? String == "user", (o["isMeta"] as? Bool) != true, (o["isSidechain"] as? Bool) != true,
                       let msg = o["message"] as? [String: Any] else { continue }
-                // Un mensaje tuyo de verdad (no un resultado de herramienta).
+                // A real message of yours (not a tool result).
                 if msg["content"] is String { cut = j; break }
                 if let arr = msg["content"] as? [[String: Any]], arr.contains(where: { $0["type"] as? String == "text" }),
                    !arr.contains(where: { $0["type"] as? String == "tool_result" }) { cut = j; break }
@@ -340,9 +340,9 @@ final class Scanner: @unchecked Sendable {
         return newId
     }
 
-    // MARK: Renombrar
+    // MARK: Rename
 
-    /// Escribe el mismo registro que deja `/rename`, para que el nombre se vea también en `claude -r` y en Cursor.
+    /// Writes the same record as `/rename`, so the name also shows in `claude -r` and in Cursor.
     static func appendTitle(_ title: String, sessionId: String, file: URL) throws {
         let rec: [String: Any] = ["type": "custom-title", "customTitle": title, "sessionId": sessionId]
         var line = try JSONSerialization.data(withJSONObject: rec, options: [.withoutEscapingSlashes])
@@ -359,9 +359,9 @@ final class Scanner: @unchecked Sendable {
     }
 }
 
-// MARK: - Utilidades de lectura de JSONL
+// MARK: - JSONL reading helpers
 
-/// Valor del último registro de un tipo (p. ej. "custom-title") buscando hacia atrás.
+/// Value of the last record of a type (e.g. "custom-title"), searching backwards.
 func lastRecordValue(_ data: Data, type: String, key: String) -> String? {
     let markers = ["\"type\":\"\(type)\"", "\"type\": \"\(type)\""].map { Data($0.utf8) }
     var best: (pos: Int, value: String)?
@@ -381,7 +381,7 @@ func lastRecordValue(_ data: Data, type: String, key: String) -> String? {
     return best?.value
 }
 
-/// Primer valor de texto de una clave en un JSONL, buscando en bruto (sirve con ficheros de muchos MB).
+/// First string value of a key in a JSONL, raw search (works with files of many MB).
 func firstStringValue(key: String, in data: Data) -> String? {
     for marker in ["\"\(key)\":\"", "\"\(key)\": \""] {
         guard let r = fastFirst(Data(marker.utf8), in: data, from: data.startIndex) else { continue }
@@ -417,7 +417,7 @@ private func firstPrompt(in data: Data) -> String? {
     return nil
 }
 
-/// Texto legible de un mensaje: descarta resultados de herramientas y avisos internos.
+/// Readable text of a message: drops tool results and internal notices.
 private func readableText(_ content: Any?) -> String? {
     var parts: [String] = []
     if let s = content as? String {
@@ -441,7 +441,7 @@ private let isoFrac: ISO8601DateFormatter = {
 }()
 private let isoPlain = ISO8601DateFormatter()
 
-/// Fecha del último mensaje tuyo o de Claude (como ordena Cursor), no la del fichero.
+/// Date of the last message from you or Claude (how Cursor sorts), not the file's date.
 func lastMessageDate(in data: Data) -> Date? {
     let markers = ["\"type\":\"assistant\"", "\"type\":\"user\""].map { Data($0.utf8) }
     var best: Date?
@@ -465,7 +465,7 @@ func lastMessageDate(in data: Data) -> Date? {
     return best
 }
 
-// MARK: - Búsqueda rápida en ficheros grandes (memmem, en vez de Data.range, que es lenta)
+// MARK: - Fast search in large files (memmem instead of the slow Data.range)
 
 func fastFirst(_ needle: Data, in data: Data, from: Int) -> Range<Int>? {
     guard from < data.endIndex, !needle.isEmpty else { return nil }
@@ -480,7 +480,7 @@ func fastFirst(_ needle: Data, in data: Data, from: Int) -> Range<Int>? {
     }
 }
 
-/// Última aparición que empieza antes de `before`. Busca por ventanas desde el final, sin copiar memoria.
+/// Last occurrence starting before `before`. Searches windows from the end, without copying memory.
 func fastLast(_ needle: Data, in data: Data, before: Int) -> Range<Int>? {
     guard !needle.isEmpty, before > data.startIndex else { return nil }
     return data.withUnsafeBytes { (hay: UnsafeRawBufferPointer) -> Range<Int>? in

@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Markdown por bloques, suficiente para las respuestas de Claude: títulos, listas, tablas, código y separadores.
+/// Block-level Markdown, enough for Claude's answers: headings, lists, tables, code and rules.
 enum MDBlock: Hashable {
     case heading(Int, String)
     case paragraph(String)
@@ -94,7 +94,7 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
             if "-*+•".contains(marker) { marker = "•" }
             var text = ns.substring(with: m.range(at: 3))
             i += 1
-            // Las líneas sangradas sin marcador que siguen a un punto son parte de él.
+            // Indented lines without a marker that follow a list item belong to it.
             while i < lines.count {
                 let next = lines[i]
                 let nt = next.trimmingCharacters(in: .whitespaces)
@@ -113,7 +113,7 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
     return blocks
 }
 
-/// Texto con negritas, cursivas, enlaces y `código` (con fondo, como en Cursor).
+/// Text with bold, italics, links and `code` (with a background, as in Cursor).
 @MainActor func inlineMarkdown(_ text: String) -> AttributedString {
     let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
     guard var s = try? AttributedString(markdown: text, options: opts) else { return AttributedString(text) }
@@ -127,7 +127,7 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
 struct MarkdownView: View {
     @Environment(AppStore.self) private var store
     let blocks: [MDBlock]
-    /// Espacio extra entre líneas: con «Lectura del chat», interlineado ≈ 1,45.
+    /// Extra line spacing: with "chat reading" on, line height ≈ 1.45.
     private var lineGap: CGFloat { store.style.lectura ? fc(13) * 0.3 : 4.5 }
 
     init(_ text: String) { blocks = parseMarkdown(text) }
@@ -175,7 +175,7 @@ struct MarkdownView: View {
     }
 }
 
-/// Reparte el ancho entre columnas según lo largo de su texto, como las tablas de Cursor.
+/// Splits the width between columns according to their text length, like Cursor's tables.
 struct ColumnsLayout: Layout {
     let weights: [CGFloat]
 
@@ -239,11 +239,11 @@ struct TableBlock: View {
     }
 }
 
-/// Un mensaje de la vista previa, con el aspecto del panel de Claude Code en Cursor.
+/// A preview message, styled like the Claude Code panel in Cursor.
 struct PreviewItemView: View {
     @Environment(AppStore.self) private var store
     let item: PreviewMessage
-    /// Si se da, los mensajes tuyos llevan «Hacer fork desde aquí» en el clic derecho.
+    /// If set, your messages get "Fork from here" in their context menu.
     var onFork: ((String) -> Void)? = nil
     @State private var expanded = false
 

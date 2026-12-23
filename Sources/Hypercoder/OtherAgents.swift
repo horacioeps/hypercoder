@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// De qué programa es una sesión.
+/// Which program a session belongs to.
 enum AgentKind: String, Codable {
     case claude, codex, cursor
 
@@ -13,7 +13,7 @@ enum AgentKind: String, Codable {
         }
     }
 
-    /// Programa y argumentos para retomar una sesión en la terminal.
+    /// Program and arguments to resume a session in the terminal.
     func resumeCommand(id: String) -> (program: String, args: [String]) {
         switch self {
         case .claude: return ("claude", ["--resume", id])
@@ -23,7 +23,7 @@ enum AgentKind: String, Codable {
     }
 }
 
-// MARK: - Codex (~/.codex/sessions/AAAA/MM/DD/rollout-…-<id>.jsonl)
+// MARK: - Codex (~/.codex/sessions/YYYY/MM/DD/rollout-…-<id>.jsonl)
 
 enum CodexSessions {
     static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions")
@@ -32,7 +32,7 @@ enum CodexSessions {
     private static let lock = NSLock()
     private static var cache: [String: (size: Int, id: String, cwd: String, last: Date, firstPrompt: String?)] = [:]
 
-    /// Nombres que Codex da a cada conversación (el último gana).
+    /// Names Codex gives each conversation (the last one wins).
     static func names() -> [String: String] {
         guard let d = try? Data(contentsOf: index) else { return [:] }
         var out: [String: String] = [:]
@@ -82,7 +82,7 @@ enum CodexSessions {
         return nil
     }
 
-    /// Conversación: mensajes tuyos y de Codex, y un resumen de las herramientas.
+    /// Conversation: your messages, Codex's, and a summary of tool calls.
     static func preview(file: URL, limit: Int = 200) -> [PreviewMessage] {
         guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return [] }
         var msgs: [PreviewMessage] = []
@@ -103,7 +103,7 @@ enum CodexSessions {
             let text = content.compactMap { $0["text"] as? String }.joined(separator: "\n")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
-            // Lo que Codex mete él solo al empezar (instrucciones, entorno) no es tuyo.
+            // What Codex adds by itself at the start (instructions, environment) isn't yours.
             if role == "user", text.hasPrefix("<") || text.hasPrefix("# AGENTS.md") { continue }
             flush()
             n += 1
@@ -155,7 +155,7 @@ enum CursorCLISessions {
 
     private static func open(_ db: URL) -> OpaquePointer? {
         let enc = db.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? db.path
-        // Solo lectura normal; si no se deja (falta el -shm, carpeta sin permiso…), en modo «inmutable».
+        // Plain read-only first; if that fails (missing -shm, folder not writable…), "immutable" mode.
         for uri in ["file:\(enc)?mode=ro", "file:\(enc)?mode=ro&immutable=1"] {
             var h: OpaquePointer?
             if sqlite3_open_v2(uri, &h, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK {
@@ -186,7 +186,7 @@ enum CursorCLISessions {
         return try? JSONSerialization.jsonObject(with: bytes) as? [String: Any]
     }
 
-    /// Mensajes en orden: el blob raíz es una lista de identificadores (protobuf: campo 1, 32 bytes cada uno).
+    /// Messages in order: the root blob is a list of ids (protobuf: field 1, 32 bytes each).
     private static func messages(_ db: URL) -> [(role: String, text: String, isTool: Bool)] {
         guard let meta = chatMeta(db), let rootId = meta["latestRootBlobId"] as? String, let h = open(db) else { return [] }
         defer { sqlite3_close(h) }
@@ -247,7 +247,7 @@ enum CursorCLISessions {
     }
 }
 
-// MARK: - Uso del plan (lo que enseña `/usage` en Claude Code, con Fable)
+// MARK: - Plan usage (what `/usage` shows in Claude Code, including Fable)
 
 struct PlanUsageLine: Equatable, Identifiable {
     var id: String { name }
@@ -257,7 +257,7 @@ struct PlanUsageLine: Equatable, Identifiable {
 }
 
 enum ClaudeUsage {
-    /// Ejecuta `claude -p /usage` sin guardar sesión y lee las líneas «Current week (…): N% used · resets …».
+    /// Runs `claude -p /usage` without saving a session and parses the "Current week (…): N% used · resets …" lines.
     static func fetch(claude: String, env: [String: String]) -> [PlanUsageLine] {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypercoder/uso")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

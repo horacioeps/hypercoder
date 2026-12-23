@@ -1,7 +1,7 @@
 import Foundation
 
-/// Límites del plan (5 h y 7 días) que Claude Code pasa a la barra de estado; el script de
-/// Tablero IA (~/.claude/tablero-ia/statusline.sh) deja una copia en limits.json.
+/// Plan limits (5 h and 7 days) that Claude Code passes to the status line; the Tablero IA
+/// script (~/.claude/tablero-ia/statusline.sh) keeps a copy in limits.json.
 struct PlanLimits: Equatable {
     var fivePct: Double?, fiveReset: Date?
     var sevenPct: Double?, sevenReset: Date?
@@ -22,7 +22,7 @@ struct PlanLimits: Equatable {
     }
 }
 
-/// Porcentaje de contexto que Claude Code dio a la barra de estado para una sesión (si la tiene).
+/// Context percentage Claude Code gave the status line for a session (if any).
 func statusContextPercent(_ sessionId: String) -> (pct: Double, model: String?, at: Date)? {
     let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/tablero-ia/status/\(sessionId).json")
     guard let d = try? Data(contentsOf: url),
@@ -32,15 +32,15 @@ func statusContextPercent(_ sessionId: String) -> (pct: Double, model: String?, 
     return (ctx, o["model"] as? String, at)
 }
 
-/// Tokens de una sesión: lo que ocupa ahora el contexto y lo gastado en total.
+/// Tokens of a session: current context size and total usage.
 struct TokenUsage: Equatable {
-    var context: Int = 0        // entrada del último mensaje de Claude (= contexto actual)
-    var total: Int = 0          // todo lo procesado (entrada + caché + salida)
-    var output: Int = 0         // lo que ha escrito Claude
+    var context: Int = 0        // input of Claude's last message (= current context)
+    var total: Int = 0          // everything processed (input + cache + output)
+    var output: Int = 0         // what Claude wrote
     var messages = 0
 }
 
-/// Cuenta tokens en los .jsonl sin leerlos enteros cada vez (sigue por donde se quedó).
+/// Counts tokens in the .jsonl files without rereading them whole (continues where it left off).
 final class TokenCounter: @unchecked Sendable {
     static let shared = TokenCounter()
     private let lock = NSLock()
@@ -54,7 +54,7 @@ final class TokenCounter: @unchecked Sendable {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
     }()
 
-    /// Lee lo nuevo de un fichero y devuelve (sesión, solo hoy).
+    /// Reads what's new in a file and returns (session, today only).
     @discardableResult
     func update(_ url: URL) -> (session: TokenUsage, today: TokenUsage) {
         lock.lock(); defer { lock.unlock() }
@@ -69,7 +69,7 @@ final class TokenCounter: @unchecked Sendable {
         guard size > st.offset else { files[key] = st; return (st.usage, st.today) }
         try? h.seek(toOffset: UInt64(st.offset))
         guard let data = try? h.readToEnd() else { return (st.usage, st.today) }
-        // Solo líneas completas; lo que quede a medias se lee la próxima vez.
+        // Whole lines only; a half-written line is read next time.
         guard let lastNL = data.lastIndex(of: 10) else { files[key] = st; return (st.usage, st.today) }
         let chunk = data[data.startIndex...lastNL]
         let marker = Data("\"usage\":{".utf8)
@@ -104,7 +104,7 @@ final class TokenCounter: @unchecked Sendable {
         return (st.usage, st.today)
     }
 
-    /// Tokens de hoy en todas las sesiones (solo mira los ficheros tocados hoy).
+    /// Today's tokens across all sessions (only looks at files touched today).
     func today() -> TokenUsage {
         let fm = FileManager.default
         let start = Calendar.current.startOfDay(for: Date())
@@ -122,7 +122,7 @@ final class TokenCounter: @unchecked Sendable {
     }
 }
 
-/// Estado git del proyecto.
+/// Git status of the project.
 struct GitStatus: Equatable {
     var branch = ""
     var upstream: String?

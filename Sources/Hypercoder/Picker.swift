@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import SQLite3
 
-/// Proyectos recientes de Cursor (la misma lista de su «Open Recent»), del más reciente al más antiguo.
+/// Cursor's recent projects (the same list as its "Open Recent"), newest first.
 enum CursorRecents {
     static func load() -> [String] {
         let fresh = readFromCursor()
@@ -10,7 +10,7 @@ enum CursorRecents {
             UserDefaults.standard.set(fresh, forKey: "cursorRecentsCache")
             return fresh
         }
-        // Si Cursor tiene la base de datos ocupada, se usa la última lista buena.
+        // If Cursor has the database busy, the last good list is used.
         return (UserDefaults.standard.array(forKey: "cursorRecentsCache") as? [String] ?? [])
             .filter { FileManager.default.fileExists(atPath: $0) }
     }
@@ -32,7 +32,7 @@ enum CursorRecents {
     }
 }
 
-/// Lectura de la base de datos de ajustes de Cursor (solo lectura, aguantando que Cursor la esté usando).
+/// Reads Cursor's settings database (read-only, tolerating Cursor using it).
 enum CursorDB {
     static let path = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Cursor/User/globalStorage/state.vscdb").path
@@ -40,7 +40,7 @@ enum CursorDB {
     static func value(forKey key: String) -> String? {
         guard FileManager.default.fileExists(atPath: path) else { return nil }
         let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        // Primero normal (ve los últimos cambios); si está bloqueada, en modo «inmutable».
+        // Normal first (sees the latest changes); if locked, "immutable" mode.
         for uri in ["file:\(encoded)?mode=ro", "file:\(encoded)?mode=ro&immutable=1"] {
             var handle: OpaquePointer?
             guard sqlite3_open_v2(uri, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK else {
@@ -59,7 +59,7 @@ enum CursorDB {
     }
 }
 
-/// Sesiones que tienes archivadas en el panel de Claude Code de Cursor.
+/// Sessions you archived in Cursor's Claude Code panel.
 enum CursorArchive {
     static func load() -> Set<String> {
         guard let json = CursorDB.value(forKey: "Anthropic.claude-code"),
@@ -69,7 +69,7 @@ enum CursorArchive {
     }
 }
 
-/// Selector de proyectos al estilo de Cursor: escribes para filtrar, ↑↓ para moverte, Intro para abrir.
+/// Cursor-style project picker: type to filter, ↑↓ to move, Return to open.
 struct ProjectPicker: View {
     @Environment(AppStore.self) private var store
     @State private var query = ""

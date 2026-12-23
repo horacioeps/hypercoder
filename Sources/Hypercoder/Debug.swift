@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Solo para pruebas: `--snapshot <ruta.png>` guarda cada 3 s una imagen de la ventana.
+/// Testing only: `--snapshot <path.png>` periodically saves an image of the window.
 enum DebugSnapshot {
     static func startIfRequested() {
         let args = CommandLine.arguments
@@ -17,7 +17,7 @@ enum DebugSnapshot {
             }
         }
         if args.contains("--picker") { MainActor.assumeIsolated { AppStore.shared.showPicker = true } }
-        // `--type <texto>`: a los 8 s lo escribe en la sesión elegida (para probar sin teclado).
+        // `--type <text>`: after 8 s, types it into the selected session (to test without a keyboard).
         if let j = args.firstIndex(of: "--type"), j + 1 < args.count {
             let text = args[j + 1].replacingOccurrences(of: "\\r", with: "\r")
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
@@ -43,7 +43,7 @@ enum DebugSnapshot {
                 let dump = AppStore.shared.prompts.map { "\($0.key): \($0.value.question) | " + $0.value.options.map { "\($0.key)=\($0.label)" }.joined(separator: " ; ") }.joined(separator: "\n")
                 try? dump.write(toFile: path + ".prompts.txt", atomically: true, encoding: .utf8)
             }
-            // Segunda imagen pintando las capas (fondos, esquinas, bordes), que cacheDisplay no incluye.
+            // Second image rendering the layers (backgrounds, corners, borders), which cacheDisplay leaves out.
             if let layer = v.layer, let ctx = CGContext(data: nil, width: Int(v.bounds.width * 2), height: Int(v.bounds.height * 2),
                                                         bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {

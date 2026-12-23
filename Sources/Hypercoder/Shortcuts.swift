@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Lista de atajos de Hypercoder, agrupada como en las apps de Apple.
+/// Hypercoder's shortcut list, grouped like in Apple's apps.
 enum ShortcutCatalog {
     struct Item: Identifiable { let id = UUID(); let keys: [String]; let text: String }
     struct Group: Identifiable { let id = UUID(); let title: String; let symbol: String; let items: [Item] }
@@ -55,7 +55,7 @@ enum ShortcutCatalog {
     ]
 }
 
-/// Tecla dibujada como en los menús de macOS.
+/// A key drawn like in macOS menus.
 struct KeyCap: View {
     let label: String
     var body: some View {
@@ -113,7 +113,7 @@ struct ShortcutsContent: View {
     }
 }
 
-/// Opción del menú Ayuda que abre la ventana de atajos.
+/// Help menu item that opens the shortcuts window.
 struct ShortcutsMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {

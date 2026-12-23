@@ -82,8 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         DebugSnapshot.startIfRequested()
     }
 
-    /// Atajos que deben llegar antes que la terminal y que el menú:
-    /// ⌘W / ⌘⇧W cambian de proyecto (no cierran la ventana) y ⌃Tab / ⌃⇧Tab cambian de sesión.
+    /// Shortcuts that must be handled before the terminal and the menu:
+    /// ⌘W / ⌘⇧W switch project (they don't close the window) and ⌃Tab / ⌃⇧Tab switch session.
     private func installShortcuts() {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let mods = event.modifierFlags.intersection([.command, .shift, .control, .option])
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 MainActor.assumeIsolated { AppStore.shared.cycleProject(back: mods.contains(.shift)) }
                 return nil
             }
-            // ⌥⌘+ / ⌥⌘- / ⌥⌘0: tamaño del texto de los paneles.
+            // ⌥⌘+ / ⌥⌘- / ⌥⌘0: panel text size.
             if mods == [.command, .option], let c = event.charactersIgnoringModifiers {
                 switch c {
                 case "+", "=", "±": MainActor.assumeIsolated { AppStore.shared.zoomPanels(1) }; return nil
@@ -102,12 +102,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 default: break
                 }
             }
-            // ⌥⌘↓ / ⌥⌘↑: sesiones abiertas de todos los proyectos (lista del panel derecho).
+            // ⌥⌘↓ / ⌥⌘↑: open sessions of every project (right panel list).
             if mods == [.command, .option], event.keyCode == 125 || event.keyCode == 126 {
                 MainActor.assumeIsolated { AppStore.shared.cycleActivity(back: event.keyCode == 126) }
                 return nil
             }
-            // ⌃⌘E: estilo Clásico ↔ Apple.
+            // ⌃⌘E: style Classic ↔ Apple.
             if mods == [.command, .control], event.charactersIgnoringModifiers?.lowercased() == "e" {
                 MainActor.assumeIsolated {
                     let s = AppStore.shared
@@ -115,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 }
                 return nil
             }
-            // ⌥⌘F: fork de la sesión elegida desde el final.
+            // ⌥⌘F: fork the selected session from its end.
             if mods == [.command, .option], event.charactersIgnoringModifiers?.lowercased() == "f" {
                 MainActor.assumeIsolated {
                     let s = AppStore.shared
@@ -123,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 }
                 return nil
             }
-            // ⌘T: chat ↔ terminal, también cuando la terminal tiene el foco.
+            // ⌘T: chat ↔ terminal, also when the terminal has focus.
             if event.charactersIgnoringModifiers?.lowercased() == "t", mods == [.command] {
                 MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) }
                 return nil
@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    // Cerrar la ventana no cierra las sesiones: siguen en marcha y vuelves con un clic en el Dock.
+    // Closing the window doesn't end the sessions: they keep running and a click on the Dock icon brings it back.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

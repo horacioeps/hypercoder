@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Ventana de Ajustes (⌘,). Todo se guarda en ~/Library/Preferences/com.horacio.hypercoder.plist.
+/// Settings window (⌘,). Everything is saved in ~/Library/Preferences/com.horacio.hypercoder.plist.
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
 
@@ -13,7 +13,7 @@ struct SettingsView: View {
                     HStack {
                         Slider(value: Binding(get: { store.fontScale }, set: { v in
                             store.fontScale = (v * 10).rounded() / 10
-                            store.zoom(0 * 0 + 99) // aplica y guarda sin cambiar el valor
+                            store.zoom(0 * 0 + 99) // applies and saves without changing the value
                         }), in: AppStore.minScale...AppStore.maxScale, step: 0.1)
                         Text("\(Int((store.fontScale * 100).rounded())) %").monospacedDigit().frame(width: 44)
                     }

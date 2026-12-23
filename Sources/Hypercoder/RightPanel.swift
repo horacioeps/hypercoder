@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Panel derecho: indicadores (contexto, tokens, límites del plan, git) y la actividad de todos los proyectos.
+/// Right panel: indicators (context, tokens, plan limits, git) and activity across all projects.
 struct RightPanel: View {
     @Environment(AppStore.self) private var store
     let project: Project
@@ -29,7 +29,7 @@ struct RightPanel: View {
         .background(PanelBackground())
     }
 
-    // MARK: Tema de la terminal
+    // MARK: Terminal theme
 
     private var themeCard: some View {
         let mismatched = store.terminals.values.filter { $0.running && $0.isLight != store.terminalIsLight }.count
@@ -78,12 +78,12 @@ struct RightPanel: View {
         }
     }
 
-    // MARK: Contexto
+    // MARK: Context
 
     private func contextCard(_ id: String) -> some View {
         let st = statusContextPercent(id)
         let tokens = store.sessionTokens[id]?.context ?? 0
-        let pct = st?.pct ?? (tokens > 0 ? Double(tokens) / 10_000 : 0) // sin dato de Claude: sobre 1 M
+        let pct = st?.pct ?? (tokens > 0 ? Double(tokens) / 10_000 : 0) // no data from Claude: out of 1 M
         return card("Contexto de la sesión", icon: "text.alignleft") {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(pct.rounded())) %").font(.system(size: fs(20), weight: .semibold)).monospacedDigit()
@@ -113,7 +113,7 @@ struct RightPanel: View {
         }
     }
 
-    // MARK: Límites del plan
+    // MARK: Plan limits
 
     private var limitsCard: some View {
         card("Límites del plan", icon: "gauge.with.dots.needle.50percent") {
@@ -188,12 +188,12 @@ struct RightPanel: View {
         }
     }
 
-    // MARK: Actividad de todos los proyectos
+    // MARK: Activity across all projects
 
     private var activityCard: some View {
         let all = store.live.filter { !$0.isAutomatic }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
-        // Trabajando · te esperan (acaban de terminar, piden permiso o no las has mirado) · en reposo.
+        // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
         let waiting = all.filter { l in
             l.status != "busy" && (store.attention.contains(l.sessionId) || l.status != "idle"
@@ -261,7 +261,7 @@ struct RightPanel: View {
         .help("Ir a esta sesión")
     }
 
-    // MARK: Piezas
+    // MARK: Building blocks
 
     private func card<C: View>(_ title: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         let open = !(store.style.minimal && store.collapsedCards.contains(title))
@@ -308,7 +308,7 @@ struct RightPanel: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.08))
-                // «Un solo color»: el naranja solo cuando ya es serio (90 % o más).
+                // "Single color": orange only when it's serious (90 % or more).
                 Capsule().fill(warn && (!store.style.color || value >= 0.9) ? Color.orange : Color.accentColor)
                     .frame(width: max(4, g.size.width * min(1, max(0, value))))
             }

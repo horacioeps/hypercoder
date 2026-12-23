@@ -9,10 +9,10 @@ struct Project: Codable, Hashable, Identifiable {
 }
 
 enum RowState: Equatable {
-    case working          // abierta aquí y trabajando
-    case waiting          // abierta aquí, terminó o te pide algo y no la has mirado
-    case idleHere         // abierta aquí, en reposo
-    case elsewhere(String, busy: Bool) // abierta en Cursor, otra terminal, claude agents…
+    case working          // open here and working
+    case waiting          // open here, finished or asking for something, and not looked at yet
+    case idleHere         // open here, idle
+    case elsewhere(String, busy: Bool) // open in Cursor, another terminal, claude agents…
     case archived
 
     var isActive: Bool { self != .archived }
@@ -60,40 +60,40 @@ final class AppStore {
 
     var projects: [Project] = []
     var currentPath: String?
-    var selection: [String: String] = [:]          // proyecto → sesión elegida
-    var scanned: [String: [ScannedSession]] = [:]  // proyecto → sesiones en disco
+    var selection: [String: String] = [:]          // project → selected session
+    var scanned: [String: [ScannedSession]] = [:]  // project → sessions on disk
     var live: [LiveInfo] = []
-    var terminals: [String: TerminalSession] = [:] // sesión → terminal abierta aquí
+    var terminals: [String: TerminalSession] = [:] // session → terminal open here
     var attention: Set<String> = []
-    /// Conversación ya leída de cada sesión (vista previa y vista chat).
+    /// Conversation already read for each session (preview and chat view).
     var conversations: [String: [PreviewMessage]] = [:]
-    /// Pregunta con opciones que Claude muestra ahora en la terminal (permiso, menú…), por sesión.
+    /// Question with options Claude is showing in the terminal right now (permission, menu…), per session.
     var prompts: [String: TerminalPrompt] = [:]
-    /// true: la sesión abierta se ve como chat (como en Cursor); false: la terminal.
+    /// true: the open session is shown as a chat (like Cursor); false: the terminal.
     var chatMode = true
-    /// Selector de proyectos (⌘O) abierto.
+    /// Project picker (⌘O) is open.
     var showPicker = false
-    /// Sesiones archivadas en Cursor (se leen de su base de datos cada 10 s).
+    /// Sessions archived in Cursor (read from its database every 10 s).
     var cursorArchived: Set<String> = []
-    /// Grupo «Archivadas» desplegado.
+    /// "Archived" group expanded.
     var showArchived = false
-    /// Memoria de Hypercoder y de las sesiones de cada proyecto (se mide cada 5 s).
+    /// Memory of Hypercoder and of each project's sessions (measured every 5 s).
     var memory = MemorySnapshot()
 
-    // MARK: Ajustes (⌘,). Se guardan en ~/Library/Preferences/com.horacio.hypercoder.plist
+    // MARK: Settings (⌘,). Saved in ~/Library/Preferences/com.horacio.hypercoder.plist
     var showMemory = true { didSet { defaults.set(showMemory, forKey: "showMemory") } }
-    /// Tema de Claude Code en la terminal: «auto» sigue el modo claro/oscuro del sistema.
+    /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
     static let claudeThemes = ["auto", "dark", "light", "dark-daltonized", "light-daltonized", "dark-ansi", "light-ansi"]
     var claudeTheme = "auto" { didSet { defaults.set(claudeTheme, forKey: "claudeTheme") } }
     var systemIsDark = true
     var resolvedClaudeTheme: String { claudeTheme == "auto" ? (systemIsDark ? "dark" : "light") : claudeTheme }
     var terminalIsLight: Bool { resolvedClaudeTheme.hasPrefix("light") }
 
-    /// Estilo por partes (menú del pincel, Ajustes, ⌃⌘E).
+    /// Style, part by part (brush menu, Settings, ⌃⌘E).
     var style = StyleFlags() {
         didSet { if let d = try? JSONEncoder().encode(style) { defaults.set(d, forKey: "style") }; tick += 1 }
     }
-    /// Tarjetas del panel derecho plegadas (con «Menos es más»).
+    /// Collapsed right-panel cards (with "less is more").
     var collapsedCards: Set<String> = []
     var styleName: String { style == .classic ? "Clásico" : (style == .apple ? "Apple" : "Personalizado") }
     func applyPreset(_ p: StyleFlags) {
@@ -101,27 +101,27 @@ final class AppStore {
         showHints = (p == .classic)
     }
 
-    /// Atajos escritos junto a botones y paneles (⌃⌘K los enseña u oculta).
+    /// Shortcuts written next to buttons and panels (⌃⌘K shows or hides them).
     var showHints = true { didSet { defaults.set(showHints, forKey: "showHints") } }
-    // MARK: Indicadores del panel derecho
+    // MARK: Right panel indicators
     var limits: PlanLimits?
-    /// Lo que enseña `/usage` de Claude Code (semana, Fable…), cada 10 min.
+    /// What Claude Code's `/usage` shows (week, Fable…), every 10 min.
     var planUsage: [PlanUsageLine] = []
     @ObservationIgnored private var fetchingUsage = false
     var sessionTokens: [String: TokenUsage] = [:]
     var todayTokens = TokenUsage()
     var git: [String: GitStatus] = [:]
-    /// Sesiones que estaban abiertas y se han cerrado hace poco (id → datos y cuándo).
+    /// Sessions that were open and closed recently (id → data and when).
     var recentlyEnded: [(info: LiveInfo, at: Date)] = []
     var terminalMaxWidth = 900.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalMaxWidth"); tick += 1 } }
 
-    /// Tamaño del texto de los paneles (pestañas, listas, panel derecho): ⌥⌘+ / ⌥⌘- / ⌥⌘0.
+    /// Panel text size (tabs, lists, right panel): ⌥⌘+ / ⌥⌘- / ⌥⌘0.
     var panelScale: Double = 1
-    /// Anchos de los paneles (se arrastran por el borde y se recuerdan).
+    /// Panel widths (dragged by their edge and remembered).
     var leftWidth = 270.0 { didSet { defaults.set(leftWidth, forKey: "leftWidth") } }
     var rightWidth = 290.0 { didSet { defaults.set(rightWidth, forKey: "rightWidth") } }
 
-    /// Paneles izquierdo (sesiones) y derecho (información), que se pueden esconder.
+    /// Left (sessions) and right (info) panels, which can be hidden.
     var showLeftPanel = true { didSet { defaults.set(showLeftPanel, forKey: "showLeftPanel") } }
     var showRightPanel = false { didSet { defaults.set(showRightPanel, forKey: "showRightPanel") } }
     var terminalFontSize = 13.0 { didSet { defaults.set(terminalFontSize, forKey: "terminalFontSize"); applyTerminalLook() } }
@@ -130,7 +130,7 @@ final class AppStore {
     var useCursorRecents = true { didSet { defaults.set(useCursorRecents, forKey: "useCursorRecents") } }
     var useCursorArchive = true { didSet { defaults.set(useCursorArchive, forKey: "useCursorArchive") } }
     var tick = 0
-    /// Tamaño global del texto (1 = normal). Se cambia con ⌘+ / ⌘- / ⌘0 o los botones A− A+.
+    /// Global text size (1 = normal). Changed with ⌘+ / ⌘- / ⌘0 or the A− A+ buttons.
     var fontScale: Double = 1
 
     @ObservationIgnored private let scanner = Scanner()
@@ -182,7 +182,7 @@ final class AppStore {
             MainActor.assumeIsolated { AppStore.shared.refresh() }
         }
         RunLoop.main.add(timer!, forMode: .common)
-        // `open -a Hypercoder --args --new-session` abre una sesión nueva en el proyecto actual.
+        // `open -a Hypercoder --args --new-session` opens a new session in the current project.
         if CommandLine.arguments.contains("--new-session") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { MainActor.assumeIsolated { AppStore.shared.newSession() } }
         }
@@ -196,12 +196,12 @@ final class AppStore {
 
     var currentProject: Project? { projects.first { $0.path == currentPath } }
 
-    // MARK: Refresco periódico
+    // MARK: Periodic refresh
 
     func refresh() {
         let lv = scanner.liveSessions()
         if lv != live {
-            // Las que desaparecen se guardan un rato como «terminadas hace poco».
+            // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
             for old in live where !old.isAutomatic && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
                 recentlyEnded.insert((old, Date()), at: 0)
@@ -257,14 +257,14 @@ final class AppStore {
 
     private func ourPids() -> Set<Int32> { Set(terminals.values.filter(\.running).map(\.pid)) }
 
-    /// Marca «te espera» cuando una sesión abierta aquí acaba un turno o se para a pedir algo.
+    /// Marks "waiting for you" when a session open here finishes a turn or stops to ask for something.
     private func updateAttention() {
         for (id, t) in terminals where t.running {
             guard let info = live.first(where: { $0.pid == t.pid }) else { continue }
             let before = lastStatus[id]
             lastStatus[id] = info.status
             guard let handled = handledPrompt[id] else {
-                handledPrompt[id] = info.promptedAt  // primera vez que la vemos: no avisar de lo anterior
+                handledPrompt[id] = info.promptedAt  // first time we see it: don't notify about earlier turns
                 continue
             }
             let stoppedWorking = before == "busy" && info.status != "busy"
@@ -280,7 +280,7 @@ final class AppStore {
         NSApp.dockTile.badgeLabel = attention.isEmpty ? nil : "\(attention.count)"
     }
 
-    // MARK: Filas de la barra lateral
+    // MARK: Sidebar rows
 
     func state(of id: String) -> RowState {
         if let t = terminals[id], t.running {
@@ -309,19 +309,19 @@ final class AppStore {
             let title: String = candidates.compactMap { $0 }.first ?? "Sesión \(s.id.prefix(8))"
             rows.append(SessionRow(id: s.id, title: title, cwd: s.cwd, modified: s.modified, file: s.file, state: state(of: s.id), kind: s.kind ?? .claude))
         }
-        // Abiertas aquí que aún no tienen fichero (sesión nueva sin mensajes).
+        // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
             seen.insert(id)
             rows.append(SessionRow(id: id, title: "Nueva sesión", cwd: t.cwd, modified: Date(), file: nil, state: state(of: id)))
         }
-        // Vivas en otro sitio que aún no tienen fichero.
+        // Live elsewhere but with no file yet.
         for l in live where isInside(l.cwd, project) && !seen.contains(l.sessionId) && !ours.contains(l.pid) && !l.isAutomatic {
             seen.insert(l.sessionId)
             rows.append(SessionRow(id: l.sessionId, title: l.name ?? "Sesión \(l.sessionId.prefix(8))", cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
         }
         rows.sort { $0.modified > $1.modified }
-        // Igual que Cursor: lista principal por última actividad; las que archivaste en Cursor, aparte
-        // (salvo que estén abiertas ahora).
+        // Same as Cursor: main list by last activity; the ones you archived in Cursor go apart
+        // (unless they're open right now).
         let archived = cursorArchived
         return (rows.filter { $0.state.isActive || !archived.contains($0.id) },
                 rows.filter { !$0.state.isActive && archived.contains($0.id) })
@@ -332,12 +332,12 @@ final class AppStore {
         return (r.active + r.archived).first { $0.id == id }
     }
 
-    // MARK: Proyectos
+    // MARK: Projects
 
-    /// ⌘O y botón +: abre el selector con los recientes de Cursor.
+    /// ⌘O and the + button: open the picker with Cursor's recent projects.
     func addProjectViaPanel() { showPicker = true }
 
-    /// Elegir una carpeta cualquiera con el panel de macOS.
+    /// Pick any folder with the macOS open panel.
     func chooseFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -384,7 +384,7 @@ final class AppStore {
         save()
     }
 
-    /// ⌘W / ⌘⇧W: pasa al proyecto siguiente o anterior, en círculo.
+    /// ⌘W / ⌘⇧W: go to the next or previous project, wrapping around.
     func cycleProject(back: Bool) {
         guard projects.count > 1, let cur = currentPath,
               let i = projects.firstIndex(where: { $0.path == cur }) else { return }
@@ -392,8 +392,8 @@ final class AppStore {
         select(project: projects[(i + (back ? n - 1 : 1)) % n].path)
     }
 
-    /// ⌃Tab / ⌃⇧Tab: pasa a la sesión siguiente o anterior del proyecto, en círculo.
-    /// Recorre las activas; si no hay ninguna, todas.
+    /// ⌃Tab / ⌃⇧Tab: go to the project's next or previous session, wrapping around.
+    /// Cycles through the active ones; if there are none, through all.
     func cycleSession(back: Bool) {
         guard let p = currentPath else { return }
         let r = rows(for: p)
@@ -412,12 +412,12 @@ final class AppStore {
 
     func closeCurrentProject() { if let p = currentProject { close(project: p) } }
 
-    // MARK: Sesiones
+    // MARK: Sessions
 
     func select(session id: String?, in project: String) {
         selection[project] = id
         if let id { attention.remove(id) }
-        // Las terminales cerradas que ya no se miran se liberan.
+        // Closed terminals that are no longer shown are released.
         for (k, t) in terminals where !t.running && k != id { terminals[k] = nil }
         save()
         refreshPreviewIfNeeded()
@@ -483,7 +483,7 @@ final class AppStore {
         launch(id: id, project: t.project, cwd: t.cwd, resume: true, kind: t.kind)
     }
 
-    /// Fork: una sesión nueva que parte de esta (desde el final o desde un mensaje tuyo) y se abre al lado.
+    /// Fork: a new session branching off this one (from the end or from one of your messages), opened alongside.
     func fork(_ id: String, in project: String, atUserUuid: String? = nil) {
         guard let row = row(id, in: project), row.kind == .claude, let file = row.file else {
             let a = NSAlert(); a.messageText = "Solo se puede hacer fork de sesiones de Claude con mensajes"; a.runModal(); return
@@ -536,9 +536,9 @@ final class AppStore {
         if let p = currentPath { rescan(p) }
     }
 
-    // MARK: Vista previa
+    // MARK: Preview
 
-    /// Fichero .jsonl de una sesión, si ya existe.
+    /// A session's .jsonl file, if it exists yet.
     func file(of id: String, in project: String) -> URL? {
         if let f = scanned[project]?.first(where: { $0.id == id })?.file { return f }
         let t = terminals[id]
@@ -547,7 +547,7 @@ final class AppStore {
         return FileManager.default.fileExists(atPath: guess.path) ? guess : nil
     }
 
-    /// Vuelve a leer la conversación de la sesión elegida si su fichero ha cambiado.
+    /// Rereads the selected session's conversation if its file changed.
     func refreshPreviewIfNeeded() {
         guard let p = currentPath, let id = selection[p], let file = file(of: id, in: p) else { return }
         let kind = scanned[p]?.first(where: { $0.id == id })?.kind ?? terminals[id]?.kind ?? .claude
@@ -574,7 +574,7 @@ final class AppStore {
         }
     }
 
-    // MARK: Vista chat
+    // MARK: Chat view
 
     func setChatMode(_ on: Bool) {
         chatMode = on
@@ -582,14 +582,14 @@ final class AppStore {
         tick += 1
     }
 
-    /// Comandos / que abren menús o pantallas propias de la terminal.
+    /// Slash commands that open menus or screens of their own in the terminal.
     private static let interactiveCommands: Set<String> = [
         "model", "config", "settings", "resume", "permissions", "agents", "mcp", "plugin", "plugins", "login", "logout",
         "memory", "hooks", "ide", "theme", "status", "cost", "context", "doctor", "help", "diff", "bg", "effort",
         "focus", "tui", "voice", "rewind", "export", "usage", "add-dir", "output-style", "statusline", "terminal-setup",
         "vim", "keybindings", "privacy-settings", "upgrade", "release-notes", "changelog", "todos", "tasks", "fork"]
 
-    /// Escribe el mensaje en la sesión, como si lo tecleases en la terminal, y lo envía.
+    /// Types the message into the session, as if typed in the terminal, and sends it.
     func send(_ text: String, to id: String) {
         guard let t = terminals[id], t.running else { return }
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -608,13 +608,13 @@ final class AppStore {
         }
     }
 
-    /// Esc: interrumpe lo que esté haciendo Claude.
+    /// Esc: interrupts whatever Claude is doing.
     func interrupt(_ id: String) { terminals[id]?.view.send([0x1b]) }
 
-    /// Pega en Claude la imagen del portapapeles (Ctrl+V), que la adjunta al próximo mensaje.
+    /// Pastes the clipboard image into Claude (Ctrl+V), which attaches it to the next message.
     func pasteImage(into id: String) { terminals[id]?.view.send([0x16]) }
 
-    /// Responde a una pregunta con opciones de la terminal pulsando su número.
+    /// Answers a terminal question with options by pressing its number.
     func answer(_ id: String, option: String) {
         terminals[id]?.view.send(txt: option)
         prompts[id] = nil
@@ -626,7 +626,7 @@ final class AppStore {
         if prompts[id] != found { prompts[id] = found }
     }
 
-    // MARK: Avisos
+    // MARK: Notifications
 
     private func notify(sessionId: String, project: String) {
         guard Bundle.main.bundleIdentifier != nil else { return }
@@ -646,7 +646,7 @@ final class AppStore {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    // MARK: Salir
+    // MARK: Quit
 
     func confirmQuit() -> Bool {
         let open = terminals.values.filter(\.running)
@@ -665,11 +665,11 @@ final class AppStore {
         return a.runModal() == .alertSecondButtonReturn
     }
 
-    // MARK: Tamaño del texto
+    // MARK: Text size
 
     static let minScale = 0.7, maxScale = 2.0
 
-    /// Indicadores del panel derecho: límites, tokens de la sesión y del día, git del proyecto.
+    /// Right panel indicators: limits, session and daily tokens, project git.
     private func refreshIndicators() {
         if ticks % 10 == 3 || limits == nil { let l = PlanLimits.load(); if l != limits { limits = l } }
         if (ticks % 1200 == 11 || (planUsage.isEmpty && ticks % 120 == 11)), !fetchingUsage {
@@ -707,7 +707,7 @@ final class AppStore {
         }
     }
 
-    /// Sube y baja los cambios del proyecto (pull --rebase + push), después de preguntar.
+    /// Pulls and pushes the project's changes (pull --rebase + push), after asking.
     func syncGit(_ project: String) {
         guard let g = git[project], g.isRepo else { return }
         let a = NSAlert()
@@ -740,7 +740,7 @@ final class AppStore {
         }
     }
 
-    /// Lista del panel derecho, en el mismo orden: trabajando, te esperan, en reposo.
+    /// Right panel list, in the same order: working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
@@ -751,7 +751,7 @@ final class AppStore {
         return all.filter { $0.status == "busy" } + all.filter(waiting) + all.filter { $0.status != "busy" && !waiting($0) }
     }
 
-    /// ⌥⌘↓ / ⌥⌘↑: siguiente / anterior sesión abierta de cualquier proyecto (la lista del panel derecho).
+    /// ⌥⌘↓ / ⌥⌘↑: next / previous open session in any project (the right panel list).
     func cycleActivity(back: Bool) {
         let list = activityOrder()
         guard !list.isEmpty else { return }
@@ -762,7 +762,7 @@ final class AppStore {
         jump(to: list[next].sessionId, cwd: list[next].cwd)
     }
 
-    /// Salta a una sesión de cualquier proyecto (abre su pestaña si hace falta).
+    /// Jumps to a session in any project (opening its tab if needed).
     func jump(to sessionId: String, cwd: String) {
         let target = projects.first { isInside(cwd, $0.path) }?.path ?? {
             addProject(cwd); return normPath(cwd)
@@ -773,7 +773,7 @@ final class AppStore {
         tick += 1
     }
 
-    /// Vuelve a abrir las sesiones abiertas aquí (que no estén trabajando) para que cojan el tema actual.
+    /// Reopens the sessions open here (unless working) so they pick up the current theme.
     func reopenForTheme() {
         for t in terminals.values where t.running && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
             let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
@@ -793,7 +793,7 @@ final class AppStore {
     }
 
     func zoom(_ step: Int) {
-        // 99: solo aplicar y guardar el valor actual (lo usa el deslizador de Ajustes).
+        // 99: just apply and save the current value (used by the Settings slider).
         let next = step == 99 ? fontScale : step == 0 ? 1 : (fontScale + Double(step) * 0.1)
         fontScale = min(Self.maxScale, max(Self.minScale, (next * 10).rounded() / 10))
         defaults.set(fontScale, forKey: "fontScale")
@@ -806,16 +806,16 @@ final class AppStore {
         defaults.set(panelScale, forKey: "panelScale")
     }
 
-    // MARK: Estado al cerrar y al abrir
+    // MARK: State on quit and launch
 
-    /// Guarda qué sesiones estaban abiertas aquí, para reabrirlas la próxima vez.
+    /// Saves which sessions were open here, to reopen them next time.
     func saveOpenSessions() {
         let open = terminals.values.filter(\.running).map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         defaults.set(open, forKey: "openSessions")
         defaults.set(chatMode, forKey: "chatMode")
     }
 
-    /// Reabre las sesiones que estaban abiertas al cerrar Hypercoder (salvo las que ahora estén abiertas en otro sitio).
+    /// Reopens the sessions that were open when Hypercoder quit (except those now open elsewhere).
     func restoreOpenSessions() {
         guard let saved = defaults.array(forKey: "openSessions") as? [[String: String]], !saved.isEmpty else { return }
         let keepSelection = selection
@@ -834,11 +834,11 @@ final class AppStore {
     func stopAll() { terminals.values.forEach { $0.stop() } }
 }
 
-/// Tamaño de letra de los paneles (pestañas, listas, panel derecho): ⌥⌘+ / ⌥⌘-.
+/// Panel font size (tabs, lists, right panel): ⌥⌘+ / ⌥⌘-.
 @MainActor func fs(_ size: CGFloat) -> CGFloat { typeScale(size) * CGFloat(AppStore.shared.panelScale) }
-/// Tamaño de letra del contenido (chat, vista previa): ⌘+ / ⌘- y los botones A A.
+/// Content font size (chat, preview): ⌘+ / ⌘- and the A A buttons.
 @MainActor func fc(_ size: CGFloat) -> CGFloat {
-    // Lectura del chat: el cuerpo pasa de 13 a 15 pt.
+    // Chat reading: body text goes from 13 to 15 pt.
     let base = AppStore.shared.style.lectura && size >= 12.5 && size <= 14 ? 15 : size
     return typeScale(base) * CGFloat(AppStore.shared.fontScale)
 }

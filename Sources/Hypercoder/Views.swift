@@ -27,7 +27,7 @@ struct RootView: View {
     }
 }
 
-// MARK: - Pestañas de proyectos
+// MARK: - Project tabs
 
 struct TabBar: View {
     @Environment(AppStore.self) private var store
@@ -143,7 +143,7 @@ struct EmptyProjects: View {
     }
 }
 
-// MARK: - Proyecto: sesiones a la izquierda, sesión a la derecha
+// MARK: - Project: sessions on the left, session on the right
 
 struct ProjectView: View {
     @Environment(AppStore.self) private var store
@@ -173,7 +173,7 @@ struct ProjectView: View {
         .animation(store.style.movimiento ? .easeInOut(duration: 0.2) : nil, value: store.style)
     }
 
-    /// Anchos de los paneles: los guardados o, con la proporción áurea, el centro = 1,618 × (paneles).
+    /// Panel widths: the saved ones or, with the golden ratio, center = 1.618 × (panels).
     private func widths(total: CGFloat) -> (CGFloat, CGFloat) {
         guard store.style.proporcion else { return (store.leftWidth, store.rightWidth) }
         let side = total / (1 + 1.618)
@@ -186,7 +186,7 @@ struct ProjectView: View {
     }
 }
 
-/// Borde entre paneles: se arrastra para cambiar el ancho (doble clic: ancho por defecto).
+/// Edge between panels: drag it to change the width.
 struct PanelDivider: View {
     let onDrag: (CGFloat) -> Void
     @State private var last: CGFloat = 0
@@ -248,7 +248,7 @@ struct SessionList: View {
             }
             .padding(.horizontal, sp(12)).padding(.bottom, sp(4))
             List(selection: sel) {
-                // Como en Cursor: una sola lista por última actividad y las archivadas plegadas al final.
+                // Like Cursor: a single list by last activity, with the archived ones collapsed at the end.
                 ForEach(rows.active) { r in SessionRowView(row: r).tag(r.id) }
                 if !rows.archived.isEmpty {
                     Section(isExpanded: Binding(get: { store.showArchived }, set: { store.showArchived = $0 })) {
@@ -304,7 +304,7 @@ struct SessionRowView: View {
     }
 }
 
-/// Antigüedad corta como la de Cursor: 20m, 2h, 1d, 4d, 1mo…
+/// Short age like Cursor's: 20m, 2h, 1d, 4d, 1mo…
 func compactAge(_ date: Date) -> String {
     let s = max(0, Date().timeIntervalSince(date))
     switch s {
@@ -450,7 +450,7 @@ struct ZoomButtons: View {
     }
 }
 
-/// Botones para esconder o enseñar los paneles (⌃⌘S izquierdo, ⌥⌘I derecho).
+/// Buttons to hide or show the panels (⌃⌘S left, ⌥⌘I right).
 struct PanelButtons: View {
     @Environment(AppStore.self) private var store
     var body: some View {
@@ -474,7 +474,7 @@ struct PanelButtons: View {
     }
 }
 
-/// Atajo de teclado escrito al lado de un botón, discreto.
+/// A keyboard shortcut written next to a button, discreetly.
 struct Hint: View {
     @Environment(AppStore.self) private var store
     let text: String
@@ -492,7 +492,7 @@ struct Hint: View {
     }
 }
 
-/// A− A+ del texto de los paneles, dentro de cada panel (⌥⌘− / ⌥⌘+).
+/// A− A+ for panel text, inside each panel (⌥⌘− / ⌥⌘+).
 struct PanelFontButtons: View {
     @Environment(AppStore.self) private var store
     @State private var hover = false

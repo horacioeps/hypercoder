@@ -1,5 +1,5 @@
-// Icono de Hypercoder al estilo de macOS 26: cuadrado de esquinas continuas con degradado grafito,
-// brillo suave arriba y el símbolo «›_» en blanco con el cursor en naranja.
+// Hypercoder icon in macOS 26 style: continuous-corner square with a graphite gradient,
+// a soft highlight on top and the "›_" symbol in white with an orange cursor.
 import AppKit
 let size = CGFloat(Int(CommandLine.arguments[2])!)
 let img = NSImage(size: NSSize(width: size, height: size))
@@ -14,13 +14,13 @@ shadow.shadowBlurRadius = size * 0.03; shadow.shadowOffset = NSSize(width: 0, he
 NSGradient(colors: [NSColor(calibratedRed: 0.20, green: 0.20, blue: 0.23, alpha: 1),
                     NSColor(calibratedRed: 0.07, green: 0.07, blue: 0.09, alpha: 1)])!.draw(in: path, angle: -90)
 NSGraphicsContext.current?.restoreGraphicsState()
-// Brillo en la mitad de arriba.
+// Highlight on the top half.
 path.addClip()
 NSGradient(colors: [NSColor.white.withAlphaComponent(0.10), NSColor.white.withAlphaComponent(0)])!
     .draw(in: NSRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2), angle: -90)
-// Borde fino.
+// Thin border.
 NSColor.white.withAlphaComponent(0.08).setStroke(); path.lineWidth = max(1, size * 0.004); path.stroke()
-// Símbolo.
+// Symbol.
 let font = NSFont.monospacedSystemFont(ofSize: size * 0.30, weight: .semibold)
 let chevron = NSAttributedString(string: "›", attributes: [.font: font, .foregroundColor: NSColor.white])
 let cursor = NSAttributedString(string: "_", attributes: [.font: font, .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.58, blue: 0.24, alpha: 1)])

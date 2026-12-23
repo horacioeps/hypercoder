@@ -1,7 +1,7 @@
 import Foundation
 import Darwin
 
-/// Memoria que usa cada proceso, la misma cifra que la columna «Memoria» del Monitor de Actividad.
+/// Memory used by each process, the same figure as Activity Monitor's "Memory" column.
 enum ProcMemory {
     static func footprint(_ pid: Int32) -> UInt64 {
         var info = rusage_info_v4()
@@ -11,7 +11,7 @@ enum ProcMemory {
         return ok == 0 ? info.ri_phys_footprint : 0
     }
 
-    /// Todos los procesos que cuelgan de `pid` (hijos, nietos…).
+    /// All processes under `pid` (children, grandchildren…).
     static func descendants(of pid: Int32) -> [Int32] {
         var out: [Int32] = []
         var queue = [pid]
@@ -26,7 +26,7 @@ enum ProcMemory {
         return out
     }
 
-    /// Memoria de un proceso y de todo lo que ha lanzado.
+    /// Memory of a process and everything it launched.
     static func tree(_ pid: Int32) -> UInt64 {
         ([pid] + descendants(of: pid)).reduce(0) { $0 + footprint($1) }
     }
@@ -39,7 +39,7 @@ struct MemorySnapshot: Equatable {
     var sessionsPerProject: [String: Int] = [:]
     var total: UInt64 { app + perProject.values.reduce(0, +) }
 
-    /// Hypercoder (sin sus sesiones) + las sesiones de Claude de cada proyecto abierto, estén donde estén.
+    /// Hypercoder (without its sessions) + the Claude sessions of each open project, wherever they run.
     static func measure(projects: [String], live: [LiveInfo]) -> MemorySnapshot {
         var snap = MemorySnapshot()
         let me = getpid()
@@ -57,7 +57,7 @@ struct MemorySnapshot: Equatable {
             snap.perProject[p] = bytes
             snap.sessionsPerProject[p] = n
         }
-        // La app sola: su proceso menos las sesiones que cuelgan de ella (esas ya cuentan en su proyecto).
+        // The app alone: its process minus the sessions under it (those already count for their project).
         snap.app = ProcMemory.footprint(me)
         let ownKids = ProcMemory.descendants(of: me).filter { !counted.contains($0) }
         let underCounted = counted.flatMap { ProcMemory.descendants(of: $0) }

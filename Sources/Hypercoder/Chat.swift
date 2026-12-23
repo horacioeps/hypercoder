@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// Botón para pasar de la vista chat a la terminal (⌘T).
+/// Button to switch between the chat view and the terminal (⌘T).
 struct ModeSwitch: View {
     @Environment(AppStore.self) private var store
     var body: some View {
@@ -21,8 +21,8 @@ struct ModeSwitch: View {
     }
 }
 
-/// La sesión abierta como chat, con el aspecto del panel de Claude Code en Cursor.
-/// Claude sigue funcionando en su terminal por detrás: lo que escribes aquí se teclea allí.
+/// The open session as a chat, styled like the Claude Code panel in Cursor.
+/// Claude keeps running in its terminal behind it: what you write here is typed there.
 struct ChatPane: View {
     @Environment(AppStore.self) private var store
     let session: TerminalSession
@@ -156,7 +156,7 @@ struct ChatPane: View {
     }
 }
 
-/// Tarjeta con la pregunta que Claude hace en la terminal y un botón por opción.
+/// Card with the question Claude asks in the terminal and one button per option.
 struct PromptCard: View {
     let prompt: TerminalPrompt
     let answer: (String) -> Void

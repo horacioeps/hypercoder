@@ -1,19 +1,19 @@
 import SwiftUI
 import AppKit
 
-/// Estilo «tipo Apple», por partes: cada una se enciende o apaga por separado para ver su efecto.
+/// "Apple-like" style, in parts: each one can be turned on or off separately to see its effect.
 struct StyleFlags: Codable, Equatable {
-    var tipografia = false   // 1. cuatro tamaños de letra fijos (10·11·13·15·20)
-    var reticula = false     // 4. márgenes y separaciones en la retícula de 8 pt
-    var proporcion = false   // 5. columnas en proporción áurea
-    var esquinas = false     // 6. el mismo radio en todo (10 / 6, curva continua)
-    var color = false        // 7. un solo color de acento
-    var separadores = false  // 8. separar con espacio, no con cajas ni bordes
-    var materiales = false   // 9. paneles laterales con el material de macOS (translúcidos)
-    var minimal = false      // 11-12. ocultar lo que no se usa, paneles plegables, pantallas vacías cuidadas
-    var movimiento = false   // 13. animaciones suaves de 0,2 s
-    var lectura = false      // 3. chat a 15 pt, 680 pt de ancho e interlineado 1,45
-    var serif = false        // 2. respuestas de Claude en New York (serif de Apple)
+    var tipografia = false   // 1. a fixed set of font sizes (10·11·13·15·20)
+    var reticula = false     // 4. margins and spacing on the 8-pt grid
+    var proporcion = false   // 5. golden-ratio columns
+    var esquinas = false     // 6. the same corner radius everywhere (10 / 6, continuous curve)
+    var color = false        // 7. a single accent color
+    var separadores = false  // 8. separate with space, not boxes or borders
+    var materiales = false   // 9. side panels with the macOS material (translucent)
+    var minimal = false      // 11-12. hide what isn't used, collapsible panels, polished empty states
+    var movimiento = false   // 13. smooth 0.2 s animations
+    var lectura = false      // 3. chat at 15 pt, 680 pt wide, 1.45 line height
+    var serif = false        // 2. Claude's answers in New York (Apple's serif)
 
     static let classic = StyleFlags()
     static let apple = StyleFlags(tipografia: true, reticula: true, proporcion: true, esquinas: true, color: true,
@@ -34,20 +34,20 @@ struct StyleFlags: Codable, Equatable {
     ]
 }
 
-/// Separación en la retícula de 8 pt (si está encendida).
+/// Spacing on the 8-pt grid (when enabled).
 @MainActor func sp(_ v: CGFloat) -> CGFloat {
     guard AppStore.shared.style.reticula, v > 2 else { return v }
     let grid: [CGFloat] = [4, 8, 12, 16, 24, 32, 40, 48, 64]
     return grid.min { abs($0 - v) < abs($1 - v) } ?? v
 }
 
-/// Radio de esquina coherente (si está encendido).
+/// Consistent corner radius (when enabled).
 @MainActor func rad(_ v: CGFloat) -> CGFloat {
     guard AppStore.shared.style.esquinas else { return v }
     return v >= 8 ? 10 : (v >= 4 ? 6 : v)
 }
 
-/// Escala tipográfica fija de cuatro tamaños (más uno para etiquetas).
+/// Fixed four-size type scale (plus one for labels).
 @MainActor func typeScale(_ v: CGFloat) -> CGFloat {
     guard AppStore.shared.style.tipografia else { return v }
     switch v {
@@ -59,7 +59,7 @@ struct StyleFlags: Codable, Equatable {
     }
 }
 
-/// Fondo de los paneles laterales: sólido o el material de barra lateral de macOS.
+/// Side panel background: solid or the macOS sidebar material.
 struct PanelBackground: View {
     @Environment(AppStore.self) private var store
     var body: some View {
@@ -83,7 +83,7 @@ struct VisualEffect: NSViewRepresentable {
     func updateNSView(_ v: NSVisualEffectView, context: Context) { v.material = material }
 }
 
-/// Menú «Estilo» de la barra de pestañas: Clásico / Apple y cada parte por separado.
+/// "Style" menu in the tab bar: Classic / Apple and each part separately.
 struct StyleMenu: View {
     @Environment(AppStore.self) private var store
     var body: some View {

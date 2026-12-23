@@ -2,12 +2,12 @@ import AppKit
 import SwiftUI
 import SwiftTerm
 
-/// Entorno de una terminal normal: el de tu shell de inicio (PATH, claves, etc.).
+/// Environment of a regular terminal: your login shell's (PATH, keys, etc.).
 enum ShellEnv {
     private static let lock = NSLock()
     private static var cached: (env: [String: String], claude: String)?
 
-    /// Ruta de un programa según el PATH de tu terminal.
+    /// Path of a program according to your terminal's PATH.
     static func which(_ name: String, env: [String: String]) -> String? {
         for dir in (env["PATH"] ?? "").split(separator: ":") {
             let p = "\(dir)/\(name)"
@@ -60,7 +60,7 @@ enum ShellEnv {
                 }
             }
         }
-        // Que Claude no crea que lo lanza otro Claude.
+        // So Claude doesn't think it's being launched by another Claude.
         for k in env.keys where k == "CLAUDECODE" || k.hasPrefix("CLAUDE_CODE_ENTRYPOINT") || k.hasPrefix("CLAUDE_CODE_SSE") || k.hasPrefix("CLAUDE_JOB") {
             env.removeValue(forKey: k)
         }
@@ -76,7 +76,7 @@ enum ShellEnv {
     }
 }
 
-/// Terminal con arrastrar-y-soltar de archivos y pegado de imágenes para Claude Code.
+/// Terminal with file drag-and-drop and image pasting for Claude Code.
 final class HCTerminalView: LocalProcessTerminalView {
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -100,7 +100,7 @@ final class HCTerminalView: LocalProcessTerminalView {
                 return
             }
             if pb.canReadItem(withDataConformingToTypes: [NSPasteboard.PasteboardType.png.rawValue, NSPasteboard.PasteboardType.tiff.rawValue]) {
-                send([0x16]) // Ctrl+V: Claude Code lee la imagen del portapapeles
+                send([0x16]) // Ctrl+V: Claude Code reads the image from the clipboard
                 return
             }
         }
@@ -112,7 +112,7 @@ final class HCTerminalView: LocalProcessTerminalView {
     }
 }
 
-/// Una sesión de Claude Code abierta dentro de Hypercoder.
+/// A Claude Code session open inside Hypercoder.
 @MainActor
 final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     let sessionId: String
@@ -124,7 +124,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     var onExit: ((TerminalSession) -> Void)?
 
     let kind: AgentKind
-    /// Tema de colores de esta terminal (se fija al abrirla).
+    /// Color theme of this terminal (fixed when it opens).
     private(set) var isLight = false
 
     func applyColors() {
@@ -157,12 +157,12 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
-        view.optionAsMetaKey = false // Option+2 = @, Option+º = \ en teclado español
+        view.optionAsMetaKey = false // Option+2 = @, Option+º = \ on a Spanish keyboard
         view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-        view.lineSpacing = 1.22 // más aire entre líneas y párrafos (se cambia en Ajustes)
+        view.lineSpacing = 1.22 // more space between lines and paragraphs (adjustable in Settings)
         view.caretColor = NSColor.systemOrange
-        // Claro u oscuro según el tema con el que se abre la sesión (no cambia mientras está abierta,
-        // porque Claude pinta su texto según su propio tema).
+        // Light or dark according to the theme the session opens with (it doesn't change while open,
+        // because Claude colors its text according to its own theme).
         isLight = MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
         applyColors()
     }
@@ -220,22 +220,22 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     }
 }
 
-/// Coloca la vista de terminal de una sesión dentro de SwiftUI, sin recrearla al cambiar de sesión.
-/// Color de fondo de la tarjeta de la terminal (el mismo que usa la terminal).
+/// Hosts a session's terminal view in SwiftUI, without recreating it when switching sessions.
+/// Background color of the terminal card (the same the terminal uses).
 let terminalCardDark = NSColor(calibratedRed: 0.125, green: 0.125, blue: 0.14, alpha: 1)
 let terminalCardLight = NSColor(calibratedRed: 0.985, green: 0.985, blue: 0.99, alpha: 1)
 
-/// Coloca la terminal de una sesión dentro de una tarjeta con margen y esquinas suaves,
-/// sin recrearla al cambiar de sesión.
+/// Hosts a session's terminal inside a card with margins and soft corners,
+/// without recreating it when switching sessions.
 struct TerminalHost: NSViewRepresentable {
     let view: NSView
 
-    /// Fondo exterior (como la ventana) y, dentro, la tarjeta redondeada con la terminal.
+    /// Outer background (like the window) and, inside it, the rounded card with the terminal.
     final class Frame: NSView {
         let card = NSView()
-        static let outer: CGFloat = 10      // separación de la tarjeta respecto al panel
-        static let innerX: CGFloat = 28     // margen del texto a izquierda y derecha
-        static let innerY: CGFloat = 20     // margen del texto arriba y abajo
+        static let outer: CGFloat = 10      // gap between the card and the panel
+        static let innerX: CGFloat = 28     // left and right text margin
+        static let innerY: CGFloat = 20     // top and bottom text margin
 
         override init(frame: NSRect) {
             super.init(frame: frame)
@@ -260,7 +260,7 @@ struct TerminalHost: NSViewRepresentable {
         override func layout() {
             super.layout()
             card.frame = bounds.insetBy(dx: Self.outer, dy: Self.outer)
-            // Ancho de lectura: las líneas muy largas cansan; la terminal se centra con un máximo (Ajustes).
+            // Reading width: very long lines are tiring; the terminal is centered with a maximum width (Settings).
             let inner = card.bounds.insetBy(dx: Self.innerX, dy: Self.innerY)
             let maxW = CGFloat(MainActor.assumeIsolated { AppStore.shared.terminalMaxWidth })
             let w = maxW > 0 ? min(inner.width, maxW) : inner.width
@@ -281,7 +281,7 @@ struct TerminalHost: NSViewRepresentable {
 
     func updateNSView(_ c: NSView, context: Context) {
         attach(c)
-        c.needsLayout = true // por si cambia el ancho de lectura en Ajustes
+        c.needsLayout = true // in case the reading width changes in Settings
     }
 
     private func attach(_ c: NSView) {
@@ -297,7 +297,7 @@ struct TerminalHost: NSViewRepresentable {
     }
 }
 
-/// Zona vacía de la barra de pestañas que sirve para mover la ventana (y doble clic para ampliarla).
+/// Empty area of the tab bar that moves the window (double-click to zoom).
 struct WindowDragArea: NSViewRepresentable {
     final class DragView: NSView {
         override var mouseDownCanMoveWindow: Bool { true }
@@ -309,7 +309,7 @@ struct WindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
-/// Una pregunta con opciones numeradas que Claude Code muestra en la terminal (permisos, menús…).
+/// A question with numbered options shown by Claude Code in the terminal (permissions, menus…).
 struct TerminalPrompt: Equatable {
     let question: String
     let options: [(key: String, label: String)]
@@ -320,7 +320,7 @@ struct TerminalPrompt: Equatable {
 
     private static let optionRE = try! NSRegularExpression(pattern: "^[\\s│|]*(❯|>)?\\s*(\\d{1,2})[.)]\\s+(.+?)[\\s│|]*$")
 
-    /// Busca en las últimas líneas visibles un bloque de 2+ opciones seguidas, una marcada con ❯.
+    /// Looks in the last visible lines for a block of 2+ consecutive options, one marked with ❯.
     static func detect(in term: Terminal) -> TerminalPrompt? {
         let rows = term.rows
         var lines: [String] = []
@@ -345,7 +345,7 @@ struct TerminalPrompt: Equatable {
             i = max(j, i + 1)
         }
         guard let b = best else { return nil }
-        // La pregunta: la última línea con texto antes de las opciones.
+        // The question: the last non-empty line before the options.
         var q = ""
         var k = b.start - 1
         while k >= 0 {
