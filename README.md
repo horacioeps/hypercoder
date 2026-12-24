@@ -15,6 +15,24 @@
 - **Agents that work together.** Draw a workflow where one answers and the others review, or let a swarm divide a goal.
 - **No lock-in.** Sessions stay in each agent's own files: open them here, in a terminal or in Cursor.
 
+## Compared with commercial apps
+
+| | **Hypercoder** | Cursor | Claude Desktop | Codex app | Conductor | Paradev |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Where Hypercoder stands out** | | | | | | |
+| Workflows drawn with boxes, mixing Claude, Codex and Cursor | **✅** | – | – | – | – | – |
+| Idle local sessions go to sleep to free memory | **✅** | – | – | – | – | – |
+| Native Mac app | **✅ Swift** | Electron | Electron | Electron | Electron | Electron |
+| Size on disk | **8.5 MB** | 1.4 GB | 750 MB | 1.4 GB | not measured | not measured |
+| Claude Code, Codex and Cursor CLI in one list | **✅** | its own agent | only Claude | only Codex | ✅ ¹ | ✅ |
+| Sessions on your own server | **✅** | ✅ | ✅ | ✅ | – | paid plan |
+| **What the others have and Hypercoder doesn't** | | | | | | |
+| Reviewing code changes in the app | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| A separate copy of the code (worktree) per session | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Mobile app | ❌ | ✅ | ✅ | ✅ | ✅ iOS | paid plan |
+
+<sub>“–” means we didn't find it in their documentation. ¹ Cursor through its API key, not its CLI. Checked on 24 December 2026 in each product's documentation and release notes; sizes are those of the installed apps (Cursor 3.33.38, Claude 19.46022.0, Codex 26.1201). Paradev is open source with paid plans. These products change often: if something is out of date, open an issue. Names belong to their owners.</sub>
+
 ## What works with each agent
 
 | | Claude Code | Codex | Cursor CLI |
