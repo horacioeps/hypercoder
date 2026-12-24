@@ -190,8 +190,8 @@ final class Scanner: @unchecked Sendable {
         }
         saveCacheIfNeeded()
         // Plus the Codex and Cursor CLI sessions of the same folder.
-        out += CodexSessions.sessions(for: project)
-        out += CursorCLISessions.sessions(for: project)
+        out += FlowSessions.visible(CodexSessions.sessions(for: project))
+        out += FlowSessions.visible(CursorCLISessions.sessions(for: project))
         return out.sorted { $0.modified > $1.modified }
     }
 

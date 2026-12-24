@@ -199,7 +199,7 @@ final class AppStore {
     /// Global text size (1 = normal). Changed with ⌘+ / ⌘- / ⌘0 or the A− A+ buttons.
     var fontScale: Double = 1
 
-    @ObservationIgnored private let scanner = Scanner()
+    @ObservationIgnored let scanner = Scanner()
     @ObservationIgnored private var lastStatus: [String: String] = [:]
     @ObservationIgnored private var handledPrompt: [String: Double] = [:]
     @ObservationIgnored private var ticks = 0
@@ -492,7 +492,7 @@ final class AppStore {
         return title(forSession: l.sessionId, liveName: l.name)
     }
 
-    private func scannedTitle(_ id: String) -> String? {
+    func scannedTitle(_ id: String) -> String? {
         if let r = remotes[id] { return r.title }
         for list in scanned.values {
             if let s = list.first(where: { $0.id == id }) { return title(of: s) }
@@ -767,6 +767,7 @@ final class AppStore {
 
     func select(session id: String?, in project: String) {
         selection[project] = id
+        FlowStore.shared.panel = nil
         if let id { attention.remove(id) }
         // Closed terminals that are no longer shown are released.
         for (k, t) in terminals where !t.running && k != id { terminals[k] = nil }
@@ -779,6 +780,7 @@ final class AppStore {
     /// Click in the session list: selects it and opens it right away. If it is running somewhere else
     /// it only shows its messages, because two copies at once could lose some.
     func clicked(_ id: String, in project: String) {
+        FlowStore.shared.panel = nil
         if selection[project] != id { select(session: id, in: project) }
         guard remotes[id]?.isCloud != true, terminals[id]?.running != true, sleeping[id] == nil, !isOpenElsewhere(id),
               let row = row(id, in: project) else { return }
@@ -1169,6 +1171,7 @@ final class AppStore {
     /// Restarts with the same sessions. If any would lose something, asks whether to wait for it.
     func requestRestart() {
         if restartPending { restartPending = false; return }
+        guard FlowStore.shared.confirmStop() else { return }
         inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             let busy = found.map { ($0.0, s.blockers($0.0, $0.1)) }.filter { !$0.1.isEmpty }
@@ -1191,6 +1194,7 @@ final class AppStore {
 
     /// While waiting: restarts once only timers are left (they may never end; the alert already said so).
     private func restartIfReady() {
+        guard FlowStore.shared.running.isEmpty else { return }
         inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             guard s.restartPending, found.allSatisfy({ s.blockers($0.0, $0.1).allSatisfy { $0 == .scheduled || $0 == .noHistory } }) else { return }
@@ -1382,6 +1386,7 @@ final class AppStore {
 
     func confirmQuit() -> Bool {
         if restarting { return true }
+        guard FlowStore.shared.confirmStop() else { return false }
         // The ones on another machine go on there.
         let open = terminals.values.filter { $0.running && $0.remote == nil }
         guard !open.isEmpty else { return true }

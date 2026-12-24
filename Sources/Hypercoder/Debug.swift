@@ -22,6 +22,23 @@ enum DebugSnapshot {
         if !waits { hit?.mouseUp(with: up) }
     }
 
+    /// Presses, moves in steps and lets go, straight on the view under the first point.
+    @MainActor private static func drag(_ n: [Double]) {
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
+        func event(_ t: Double, _ type: NSEvent.EventType) -> NSEvent {
+            let p = NSPoint(x: n[0] + (n[2] - n[0]) * t, y: w.frame.height - (n[1] + (n[3] - n[1]) * t))
+            return NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                      windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        let down = event(0, .leftMouseDown)
+        guard let hit = w.contentView?.superview?.hitTest(down.locationInWindow) else { return }
+        hit.mouseDown(with: down)
+        for i in 1...10 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.03) { MainActor.assumeIsolated { hit.mouseDragged(with: event(Double(i) / 10, .leftMouseDragged)) } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { MainActor.assumeIsolated { hit.mouseUp(with: event(1, .leftMouseUp)) } }
+    }
+
     /// Moves the mouse, only for this app, over a terminal.
     @MainActor private static func hover(_ x: Double, _ y: Double) {
         guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
@@ -62,7 +79,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · click <x> <y> · hover <x> <y> · new <agent> · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · place <place> · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new <agent> · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <place> · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -81,6 +98,18 @@ enum DebugSnapshot {
                         case "left": s.showLeftPanel.toggle()
                         case "in-bar": s.projectsInBar.toggle()
                         case "projects-height": if w.count > 1 { s.projectsHeight = Double(w[1]) ?? 0 }
+                        case "open": if w.count > 1, let p = s.currentPath, let r = s.row(w[1], in: p) { s.open(r, project: p) }
+                        case "flow": FlowStore.shared.panel = w.count > 1 ? FlowPanel(rawValue: w[1]) : nil
+                        case "flow-pick": if w.count > 1, let i = Int(w[1]) { FlowStore.shared.currentId = FlowStore.shared.workflows[i].id }
+                        case "flow-run":
+                            let f = FlowStore.shared, text = w.dropFirst().joined(separator: " ")
+                            if let p = s.currentPath, let panel = f.panel { if panel == .swarms { f.goal = text } else { f.prompt = text }; f.start(panel, project: p) }
+                        case "flow-from": if w.count > 1, let p = s.currentPath { FlowStore.shared.open(.workflows, from: w[1], title: s.scannedTitle(w[1]) ?? "", kind: s.row(w[1], in: p)?.kind ?? .claude, project: p) }
+                        case "flow-stop": FlowStore.shared.stopAll()
+                        case "flow-insert": if w.count > 1, let r = FlowStore.shared.runs.first { FlowStore.shared.insert(r.final, into: w[1]) }
+                        case "mouse": // from and to, in points from the top left of the window
+                            let n = w.dropFirst().compactMap { Double($0) }
+                            if n.count == 4 { drag(n) }
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }

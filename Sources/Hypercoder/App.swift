@@ -17,6 +17,7 @@ struct HypercoderApp: App {
         Window("Hypercoder", id: "main") {
             RootView()
                 .environment(AppStore.shared)
+                .environment(FlowStore.shared)
                 .frame(minWidth: 760, minHeight: 440)
         }
         .windowStyle(.hiddenTitleBar)
@@ -48,6 +49,11 @@ struct HypercoderApp: App {
                     MainActor.assumeIsolated { withAnimation(.easeInOut(duration: 0.18)) { AppStore.shared.toggleAllCards() } }
                 }
                     .keyboardShortcut("p", modifiers: [.option, .command])
+                Divider()
+                Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .workflows ? nil : .workflows } } label: { Text(verbatim: "Workflows") }
+                    .keyboardShortcut("w", modifiers: [.option, .command])
+                Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
+                    .keyboardShortcut("s", modifiers: [.option, .command])
                 Divider()
                 Button("Alternar chat / terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
                     .keyboardShortcut("t")
@@ -166,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         MainActor.assumeIsolated {
             AppStore.shared.saveOpenSessions()
             AppStore.shared.stopAll()
+            FlowStore.shared.stopAll()
         }
     }
 
@@ -179,6 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         if let id = info["sessionId"] as? String, let project = info["project"] as? String {
             DispatchQueue.main.async { MainActor.assumeIsolated { AppStore.shared.show(sessionId: id, project: project) } }
+        }
+        if let id = info["flowRun"] as? String {
+            DispatchQueue.main.async { MainActor.assumeIsolated { NSApp.activate(ignoringOtherApps: true); FlowStore.shared.show(id) } }
         }
         completionHandler()
     }

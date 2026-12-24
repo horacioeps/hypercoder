@@ -59,6 +59,7 @@ struct TabBar: View {
                 }
                 .fixedSize()
             }
+            FlowButtons().padding(.leading, sp(8))
             Spacer(minLength: 24)
             HStack(spacing: 0) { controls }.fixedSize()
         }
@@ -457,6 +458,7 @@ struct EmptyProjects: View {
 
 struct ProjectView: View {
     @Environment(AppStore.self) private var store
+    @Environment(FlowStore.self) private var flows
     let project: Project
     var body: some View {
         GeometryReader { g in
@@ -471,7 +473,9 @@ struct ProjectView: View {
                         .transition(.move(edge: .leading).combined(with: .opacity))
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
                 }
-                SessionDetail(project: project)
+                Group {
+                    if let panel = flows.panel { FlowPane(panel: panel, project: project) } else { SessionDetail(project: project) }
+                }
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                 if store.showRightPanel {
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.rightWidth = min(560, max(220, rw - d)) }
@@ -858,6 +862,9 @@ struct SessionDetail: View {
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                        if !t.unidentified, t.remote?.isCloud != true {
+                            FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), kind: t.kind, project: project.path)
+                        }
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
                     if !t.running {
@@ -914,6 +921,7 @@ struct SessionPreview: View {
         let msgs: [PreviewMessage] = store.conversations[row.id] ?? []
         VStack(alignment: .leading, spacing: sp(0)) {
             SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
+                if row.host == nil, row.file != nil { FlowSessionMenu(id: row.id, title: row.title, kind: row.kind, project: project.path) }
                 Button("Renombrar…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {
                     HStack(spacing: sp(5)) { Text("Abrir sesión"); Text("↩").foregroundStyle(.white.opacity(0.7)) }

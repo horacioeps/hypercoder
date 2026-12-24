@@ -43,6 +43,11 @@ enum ShortcutCatalog {
             Item(keys: ["esc"], text: "Detener a Claude"),
             Item(keys: ["⌘", "V"], text: "Pegar una imagen"),
         ]),
+        Group(title: "Varios agentes", symbol: "point.3.connected.trianglepath.dotted", items: [
+            Item(keys: ["⌥", "⌘", "W"], text: "Abrir o cerrar los workflows"),
+            Item(keys: ["⌥", "⌘", "S"], text: "Abrir o cerrar los swarms"),
+            Item(keys: ["⌘", "↩"], text: "Ejecutar"),
+        ]),
         Group(title: "Selector de proyectos", symbol: "magnifyingglass", items: [
             Item(keys: ["↑", "↓"], text: "Moverte por la lista"),
             Item(keys: ["↩"], text: "Abrir"),
