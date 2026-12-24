@@ -70,6 +70,6 @@ If you have an "Apple Development" certificate the app is signed with it, so mac
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free to use, copy and modify for **noncommercial** purposes (personal use, research, education, nonprofits).
 
-**Commercial use** requires a separate license. Contact horacio@horacio-ps.com.
+**Commercial use** requires a separate license. Contact horacio@validabits.com.
 
-Required Notice: Copyright (c) 2026 Horacio Pérez Sánchez (horacio@horacio-ps.com)
+Required Notice: Copyright (c) 2026 Horacio Pérez Sánchez (horacio@validabits.com)
