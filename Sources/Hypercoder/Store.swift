@@ -207,6 +207,7 @@ final class AppStore {
                                         exists: FileManager.default.fileExists(atPath:)).map(Project.init(path:))
         tabColors = defaults.dictionary(forKey: "tabColors") as? [String: Int] ?? [:]
         assignTabColors()
+        lastUse = defaults.dictionary(forKey: "projectLastUse") as? [String: Double] ?? [:]
         currentPath = defaults.string(forKey: "currentPath") ?? projects.first?.path
         if let p = currentPath, !projects.contains(where: { $0.path == p }) { currentPath = projects.first?.path }
         selection = defaults.dictionary(forKey: "selection") as? [String: String] ?? [:]
@@ -274,6 +275,53 @@ final class AppStore {
         defaults.set(selection, forKey: "selection")
     }
 
+    // MARK: Order of the projects: the last one opened or worked on, first
+
+    /// When each project was last opened here or had activity in its sessions.
+    @ObservationIgnored private var lastUse: [String: Double] = [:]
+    @ObservationIgnored private var visit: (project: String, since: Date, counted: Bool)?
+    /// With the mouse over them the projects stay still, so none moves away from under a click.
+    @ObservationIgnored var pointingAtProjects = false
+
+    /// Last activity (seconds since 1970) of a project's sessions. A live session counts when it starts or ends
+    /// a turn, not at every line it writes, or two projects working at once would keep swapping places.
+    nonisolated static func lastActivity(of project: String, scanned: [ScannedSession], live: [LiveInfo]) -> Double {
+        // Without a message since it was opened, its status only says when: reopening them all at launch isn't activity.
+        let used = live.filter { $0.promptedAt > 0 && !$0.isAutomatic }
+        let ids = Set(used.map(\.sessionId))
+        let turns = used.filter { isInside($0.cwd, project) }.map { max($0.promptedAt, $0.statusUpdatedAt) / 1000 }
+        let files = scanned.filter { !ids.contains($0.id) }.map(\.modified.timeIntervalSince1970)
+        return max(turns.max() ?? 0, files.max() ?? 0)
+    }
+
+    /// The most recent first; the rest keep their order.
+    nonisolated static func ordered(_ paths: [String], by lastUse: [String: Double]) -> [String] {
+        paths.enumerated().sorted {
+            let a = lastUse[$0.element] ?? 0, b = lastUse[$1.element] ?? 0
+            return a == b ? $0.offset < $1.offset : a > b
+        }.map(\.element)
+    }
+
+    private func orderProjects() {
+        var use = lastUse
+        for p in projects { use[p.path] = max(use[p.path] ?? 0, Self.lastActivity(of: p.path, scanned: scanned[p.path] ?? [], live: live)) }
+        // Opening a project counts after a few seconds in it: passing through with ⌘W doesn't change the order.
+        if let cur = currentPath {
+            if visit?.project != cur { visit = (cur, Date(), false) }
+            if let v = visit, !v.counted, Date().timeIntervalSince(v.since) >= 4 {
+                use[cur] = Date().timeIntervalSince1970
+                visit?.counted = true
+            }
+        }
+        if use != lastUse { lastUse = use; defaults.set(use, forKey: "projectLastUse") }
+        guard !pointingAtProjects else { return }
+        let old = projects.map(\.path), new = Self.ordered(old, by: use)
+        guard new != old else { return }
+        let byPath = Dictionary(projects.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+        withAnimation(style.movimiento ? .easeInOut(duration: 0.25) : nil) { projects = new.compactMap { byPath[$0] } }
+        save()
+    }
+
     var currentProject: Project? { projects.first { $0.path == currentPath } }
 
     // MARK: Periodic refresh
@@ -305,6 +353,8 @@ final class AppStore {
         }
         if ticks % 20 == 9 { saveOpenSessions() }
         if ticks == 2 { restoreOpenSessions() }
+        if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
+        if ticks > 5, ticks % 4 == 1 { orderProjects() }
         if ticks % 10 == 2, showMemory {
             let paths = projects.map(\.path), lv = live
             DispatchQueue.global(qos: .utility).async {

@@ -43,6 +43,8 @@ struct TabBar: View {
                 }
                 .padding(.horizontal, sp(4))
                 .layoutPriority(1)
+                .onHover { store.pointingAtProjects = $0 }
+                .onDisappear { store.pointingAtProjects = false }
                 HStack(spacing: sp(2)) {
                     Button { store.addProjectViaPanel() } label: {
                         Image(systemName: "plus").font(.system(size: fs(11), weight: .medium)).frame(width: 22, height: 20)
@@ -360,6 +362,8 @@ struct ProjectList: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .onAppear { reader.scrollTo(store.currentPath) }
+                .onHover { store.pointingAtProjects = $0 }
+                .onDisappear { store.pointingAtProjects = false }
             }
             .frame(height: height)
             PanelDivider(horizontal: true) { store.projectsHeight = Self.height(rows: 1, row: row, dragged: max(1, height + $0), panel: panelHeight) }

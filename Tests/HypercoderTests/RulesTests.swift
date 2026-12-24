@@ -300,3 +300,22 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(cloud.hasPrefix("Cursor CLI · ") && cloud != whereText(.cursor, host: nil))
     }
 }
+
+@Suite struct ProjectOrderTests {
+    private func live(_ id: String, prompted: Double, status: Double) -> LiveInfo {
+        LiveInfo(pid: 1, sessionId: id, cwd: "/p", status: "busy", kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: prompted, statusUpdatedAt: status)
+    }
+    private func file(_ id: String, _ t: Double) -> ScannedSession {
+        ScannedSession(id: id, cwd: "/p", file: URL(fileURLWithPath: "/x"), modified: Date(timeIntervalSince1970: t))
+    }
+    @Test func mostRecentFirstAndTheRestStay() {
+        #expect(AppStore.ordered(["a", "b", "c", "d"], by: ["c": 5, "b": 9]) == ["b", "c", "a", "d"])
+    }
+    @Test func aWorkingSessionCountsByItsTurnsNotItsLines() {
+        #expect(AppStore.lastActivity(of: "/p", scanned: [file("s", 900)], live: [live("s", prompted: 100_000, status: 200_000)]) == 200)
+    }
+    @Test func reopeningASessionIsNotActivity() {
+        #expect(AppStore.lastActivity(of: "/p", scanned: [file("s", 50)], live: [live("s", prompted: 0, status: 900_000)]) == 50)
+        #expect(AppStore.lastActivity(of: "/q", scanned: [], live: [live("s", prompted: 1, status: 900_000)]) == 0)
+    }
+}
