@@ -215,7 +215,7 @@ struct RightPanel: View {
     // MARK: Activity across all projects
 
     private var activityCard: some View {
-        let all = store.live.filter { !$0.isAutomatic && !store.localArchived.contains($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
@@ -236,7 +236,7 @@ struct RightPanel: View {
             group("En reposo", idle, color: .gray) { l in
                 tr("parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))")
             }
-            let asleep = store.sleeping.values.filter { !store.localArchived.contains($0.id) }.sorted { $0.id < $1.id }
+            let asleep = store.sleeping.values.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
                 heading(tr("Dormidas") + " · \(asleep.count)")
                 ForEach(asleep, id: \.id) { z in

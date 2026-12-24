@@ -472,13 +472,19 @@ final class AppStore {
     }
 
     private func isArchivedRow(_ r: SessionRow) -> Bool {
-        Self.isArchived(r, here: localArchived, inCursor: cursorArchived, runningHere: terminals[r.id]?.running ?? false)
+        Self.isArchived(r, here: localArchived, inCursor: cursorArchived, runningHere: isOpenHere(r.id))
     }
 
     nonisolated static func isArchived(_ r: SessionRow, here: Set<String>, inCursor: Set<String>, runningHere: Bool) -> Bool {
         if here.contains(r.id) { return !runningHere }
         return !r.state.isActive && inCursor.contains(r.id)
     }
+
+    /// Open in this app, even if asleep.
+    private func isOpenHere(_ id: String) -> Bool { terminals[id]?.running == true || sleeping[id] != nil }
+
+    /// Archived here and not open again here: out of the right panel, as it's apart in the left one.
+    func hiddenAsArchived(_ id: String) -> Bool { localArchived.contains(id) && !isOpenHere(id) }
 
     func isArchived(_ id: String) -> Bool { localArchived.contains(id) || cursorArchived.contains(id) }
 
@@ -1401,7 +1407,7 @@ final class AppStore {
 
     /// Right panel list, in the same order: working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
-        let all = live.filter { !$0.isAutomatic }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         func waiting(_ l: LiveInfo) -> Bool {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
