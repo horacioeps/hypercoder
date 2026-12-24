@@ -314,6 +314,11 @@ private func live(name: String?, source: String?) -> LiveInfo {
     @Test func aWorkingSessionCountsByItsTurnsNotItsLines() {
         #expect(AppStore.lastActivity(of: "/p", scanned: [file("s", 900)], live: [live("s", prompted: 100_000, status: 200_000)]) == 200)
     }
+    @Test func writingToAnArchivedSessionBringsItBack() {
+        #expect(!AppStore.usedAgain(live("s", prompted: 0, status: 900), archivedAt: nil)) // just opened
+        #expect(AppStore.usedAgain(live("s", prompted: 500, status: 900), archivedAt: nil))
+        #expect(!AppStore.usedAgain(live("s", prompted: 500, status: 900), archivedAt: 600)) // from before archiving it
+    }
     @Test func reopeningASessionIsNotActivity() {
         #expect(AppStore.lastActivity(of: "/p", scanned: [file("s", 50)], live: [live("s", prompted: 0, status: 900_000)]) == 50)
         #expect(AppStore.lastActivity(of: "/q", scanned: [], live: [live("s", prompted: 1, status: 900_000)]) == 0)

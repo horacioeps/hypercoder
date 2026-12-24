@@ -33,7 +33,7 @@ enum RowState: Equatable {
         switch self {
         case .working: return tr("trabajando")
         case .waiting: return tr("te espera")
-        case .idleHere: return tr("abierta")
+        case .idleHere: return tr("sin actividad")
         case .elsewhere(let place, let busy): return busy ? tr("trabajando en \(place)") : tr("abierta en \(place)")
         case .asleep: return tr("dormida")
         case .archived: return ""
@@ -93,7 +93,14 @@ final class AppStore {
     /// Project picker (⌘O) is open.
     var showPicker = false
     /// Sessions archived in Cursor (read from its database every 10 s).
-    var cursorArchived: Set<String> = []
+    var cursorArchived: Set<String> = [] {
+        // Archived in Cursor again after being used here: that is the latest word.
+        didSet { if !oldValue.isEmpty { reopened.subtract(cursorArchived.subtracting(oldValue)) } }
+    }
+    /// Archived in Cursor but used or unarchived here since.
+    var reopened: Set<String> = [] { didSet { if reopened != oldValue { defaults.set(Array(reopened), forKey: "reopenedSessions") } } }
+    /// When each one was archived in this run: its last turn, from before, doesn't bring it back.
+    @ObservationIgnored private var archivedAt: [String: Double] = [:]
     /// Sessions archived here (right click → Archivar), kept across launches.
     var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
     /// "Archived" group expanded.
@@ -216,6 +223,7 @@ final class AppStore {
         sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
+        reopened = Set(defaults.stringArray(forKey: "reopenedSessions") ?? [])
         projectsInBar = defaults.bool(forKey: "projectsInBar")
         projectsHeight = defaults.double(forKey: "projectsHeight")
         showLeftPanel = defaults.object(forKey: "showLeftPanel") as? Bool ?? true
@@ -341,7 +349,7 @@ final class AppStore {
             for (id, z) in sleeping where lv.contains(where: { $0.sessionId == id && $0.pid != z.pid }) && terminals[id] == nil { sleeping[id] = nil }
         }
         if showRightPanel { refreshIndicators() }
-        if ticks % 2 == 0 { updateAttention() }
+        if ticks % 2 == 0 { updateAttention(); unarchiveUsed() }
         ticks += 1
         if ticks % 4 == 0 { identifyNewSessions() }
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
@@ -522,7 +530,7 @@ final class AppStore {
     }
 
     private func isArchivedRow(_ r: SessionRow) -> Bool {
-        Self.isArchived(r, here: localArchived, inCursor: cursorArchived, runningHere: isOpenHere(r.id))
+        Self.isArchived(r, here: localArchived, inCursor: cursorArchived.subtracting(reopened), runningHere: isOpenHere(r.id))
     }
 
     nonisolated static func isArchived(_ r: SessionRow, here: Set<String>, inCursor: Set<String>, runningHere: Bool) -> Bool {
@@ -536,7 +544,7 @@ final class AppStore {
     /// Archived here and not open again here: out of the right panel, as it's apart in the left one.
     func hiddenAsArchived(_ id: String) -> Bool { localArchived.contains(id) && !isOpenHere(id) }
 
-    func isArchived(_ id: String) -> Bool { localArchived.contains(id) || cursorArchived.contains(id) }
+    func isArchived(_ id: String) -> Bool { localArchived.contains(id) || (cursorArchived.contains(id) && !reopened.contains(id)) }
 
     // MARK: Archive and delete (right click on a session, in either panel)
 
@@ -544,13 +552,25 @@ final class AppStore {
     func archive(_ id: String) {
         guard stop(id) else { return }
         localArchived.insert(id)
+        archivedAt[id] = Date().timeIntervalSince1970 * 1000
         recentlyEnded.removeAll { $0.info.sessionId == id }
         attention.remove(id)
         tick += 1
     }
 
+    /// Only you archive a session; writing to an archived one takes it back to the list, and it stays there when closed.
+    private func unarchiveUsed() {
+        for (id, t) in terminals where t.running && isArchived(id) {
+            if let l = live.first(where: { $0.pid == t.pid }), Self.usedAgain(l, archivedAt: archivedAt[id]) { unarchive(id) }
+        }
+    }
+
+    /// Opening it isn't enough: a click to look at it opens it.
+    nonisolated static func usedAgain(_ l: LiveInfo, archivedAt: Double?) -> Bool { l.promptedAt > (archivedAt ?? 0) }
+
     func unarchive(_ id: String) {
         localArchived.remove(id)
+        if cursorArchived.contains(id) { reopened.insert(id) }
         tick += 1
     }
 

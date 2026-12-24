@@ -401,9 +401,9 @@ struct SessionActions: View {
     var deletable = true
     var body: some View {
         ContinueItems(id: id)
-        if store.localArchived.contains(id) {
+        if store.isArchived(id) {
             Button("Desarchivar") { store.unarchive(id) }
-        } else if !store.cursorArchived.contains(id) {
+        } else {
             Button("Archivar") { store.archive(id) }
         }
         if !deletable {

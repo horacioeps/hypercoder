@@ -199,7 +199,7 @@
 "No se ha podido sincronizar" = "Could not sync";
 "te espera" = "waiting for you";
 "Sesión %@" = "Session %@";
-"abierta" = "open";
+"sin actividad" = "idle";
 "trabajando en %@" = "working in %@";
 "abierta en %@" = "open in %@";
 "Esta sesión está abierta en otro sitio" = "This session is open somewhere else";
