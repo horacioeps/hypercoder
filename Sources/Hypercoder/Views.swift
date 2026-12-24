@@ -67,7 +67,7 @@ struct TabBar: View {
     }
 
     @ViewBuilder private var controls: some View {
-        if store.showMemory, store.memory.app > 0 {
+        if store.showsTabs, store.showMemory, store.memory.app > 0 { // otherwise it heads the project list
             MemoryButton().padding(.trailing, sp(12))
         }
         StyleMenu().padding(.trailing, 12)
@@ -321,6 +321,14 @@ struct ProjectList: View {
     @Environment(AppStore.self) private var store
     let panelHeight: CGFloat
 
+    private var addButton: some View {
+        Button { store.addProjectViaPanel() } label: {
+            Label("Añadir", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless).fixedSize()
+        .help("Añadir proyecto (⌘O)")
+    }
+
     /// Height of the rows: what they need up to 40 % of the panel, or what you left by dragging (between one row and 70 %).
     static func height(rows: Int, row: CGFloat, dragged: CGFloat, panel: CGFloat) -> CGFloat {
         dragged > 0 ? max(row, min(dragged, panel * 0.7)) : max(row, min(CGFloat(rows) * row, panel * 0.4))
@@ -334,12 +342,12 @@ struct ProjectList: View {
                 Text("Proyectos").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
                 IfItFits { Hint("⌘W ⇧⌘W") }.help("Proyecto siguiente / anterior (⌘1…⌘9: ir a uno)")
                 Spacer(minLength: 0)
-                Button { store.addProjectViaPanel() } label: {
-                    Label("Añadir", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless).fixedSize()
-                .help("Añadir proyecto (⌘O)")
+                ViewThatFits(in: .horizontal) { addButton; addButton.labelStyle(.iconOnly) }
+                    .layoutPriority(1)
                 IfItFits { Hint("⌘O") }
+                if store.showMemory, store.memory.app > 0 {
+                    MemoryButton().fixedSize().padding(.leading, sp(6)) // over the column it adds up
+                }
             }
             .frame(height: PanelRows.title)
             .padding(.horizontal, sp(12)).padding(.top, PanelRows.top).padding(.bottom, sp(4))
