@@ -34,6 +34,14 @@ enum RunPlace: Hashable {
         }
     }
 
+    var name: String {
+        switch self {
+        case .mac: return tr("Este Mac")
+        case .cloud: return tr("Nube")
+        case .ssh(let host): return host
+        }
+    }
+
     var icon: String {
         switch self {
         case .mac: return "plus"
@@ -185,19 +193,17 @@ struct CloudPane: View {
     }
 }
 
-/// «Dónde corre» (menu bar and arrow of «Nueva»).
-struct RunPlacePicker: View {
+/// Every agent in every place, a click each. The ticked one is what ⌘N starts: the last one chosen.
+struct NewSessionChoices: View {
     @Environment(AppStore.self) private var store
     var body: some View {
-        if let p = store.currentPath {
-            Picker("Dónde corre", selection: Binding(get: { store.place(for: p) }, set: { store.places[p] = $0.rawValue })) {
-                Label("Este Mac", systemImage: "laptopcomputer").tag(RunPlace.mac)
-                ForEach(store.remoteHosts, id: \.self) { host in
-                    Label { Text(verbatim: host) } icon: { Image(systemName: "server.rack") }.tag(RunPlace.ssh(host))
+        ForEach(store.runPlaces, id: \.self) { place in
+            if place != store.runPlaces.first { Divider() }
+            ForEach(AgentCheck.kinds.filter { place != .cloud || Cloud.supports($0) }, id: \.self) { k in
+                Toggle(isOn: Binding(get: { k == store.newSessionAgent && place == store.newSessionPlace }, set: { _ in store.newSession(k, at: place) })) {
+                    Label { Text(verbatim: "\(k.label) · \(place.name)") } icon: { Image(systemName: place == .mac ? "laptopcomputer" : place.icon) }
                 }
-                Label("Nube (Claude y Cursor)", systemImage: "cloud").tag(RunPlace.cloud)
             }
-            .pickerStyle(.inline)
         }
     }
 }

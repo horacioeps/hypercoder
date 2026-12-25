@@ -371,9 +371,8 @@
 "Mandarle un mensaje" = "Send it a message";
 "Enviado. La respuesta sale en la web." = "Sent. The answer shows on the web.";
 "No se ha podido enviar. Ábrela en la web." = "Couldn't send it. Open it on the web.";
-"Dónde corre" = "Runs on";
+"Nueva sesión con…" = "New Session With…";
 "Este Mac" = "This Mac";
-"Nube (Claude y Cursor)" = "Cloud (Claude and Cursor)";
 "Continuar en…" = "Continue On…";
 "Continúa donde lo dejaste." = "Go on where you left off.";
 "¿Continuar «%@» en %@?" = "Continue “%@” on %@?";

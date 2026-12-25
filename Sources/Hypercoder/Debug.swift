@@ -111,6 +111,15 @@ enum DebugSnapshot {
                         case "mouse": // from and to, in points from the top left of the window
                             let n = w.dropFirst().compactMap { Double($0) }
                             if n.count == 4 { drag(n) }
+                        case "menu": // writes the entries of the File submenu «Nueva sesión con…»; with a number, chooses that one
+                            guard let file = NSApp.mainMenu?.items.dropFirst().first?.submenu else { break }
+                            file.delegate?.menuNeedsUpdate?(file); file.update()
+                            guard let m = file.items.first(where: { $0.submenu != nil })?.submenu else { break }
+                            m.delegate?.menuNeedsUpdate?(m); m.update()
+                            try? (file.items.map(\.title) + ["--"] + m.items.map { ($0.state == .on ? "✓ " : "  ") + ($0.isSeparatorItem ? "---" : $0.title) }).joined(separator: "\n")
+                                .write(toFile: path + ".menu.txt", atomically: true, encoding: .utf8)
+                            if w.count > 1, let i = Int(w[1]), m.items.indices.contains(i) { m.performActionForItem(at: i) }
+                        case "new-at": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = RunPlace(rawValue: w[2]) { s.newSession(k, at: p) }
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
                         case "work-mode": s.toggleHidingPersonal()
                         case "snooze": if w.count > 2, let sec = Double(w[2]), let p = s.currentPath { DayStore.shared.snooze(w[1], until: Date().addingTimeInterval(sec), title: s.title(forSession: w[1], liveName: nil), cwd: p) }

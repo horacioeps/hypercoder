@@ -117,13 +117,9 @@ struct NewSessionPane: View {
     @Environment(AppStore.self) private var store
     private var check: AgentCheck { .shared }
 
-    private var places: [RunPlace] { [.mac] + store.remoteHosts.map { .ssh($0) } + [.cloud] }
+    private var places: [RunPlace] { store.runPlaces }
     private var agent: AgentKind { store.newSessionAgent }
-    /// Where it would really run: Codex has no cloud from here.
-    private var place: RunPlace {
-        let p = store.currentPath.map { store.place(for: $0) } ?? .mac
-        return p == .cloud && !Cloud.supports(agent) ? .mac : p
-    }
+    private var place: RunPlace { store.newSessionPlace }
 
     var body: some View {
         GeometryReader { g in
@@ -135,7 +131,7 @@ struct NewSessionPane: View {
                             chip(k.label, icon: nil, on: k == agent) { choose(k, nil) }
                         }
                         chips(places) { p in
-                            chip(name(p), icon: icon(p), on: p == place) { choose(nil, p) }
+                            chip(p.name, icon: icon(p), on: p == place) { choose(nil, p) }
                                 .disabled(p == .cloud && !Cloud.supports(agent))
                                 .help(p == .cloud && !Cloud.supports(agent) ? tr("Codex no se puede abrir en la nube desde aquí") : "")
                                 .contextMenu { if case .ssh(let h) = p { Button("Quitar \(h) de la lista") { store.removeRemoteHost(h) } } }
@@ -165,13 +161,6 @@ struct NewSessionPane: View {
         if let p { store.places[project] = p.rawValue }
     }
 
-    private func name(_ p: RunPlace) -> String {
-        switch p {
-        case .mac: return tr("Este Mac")
-        case .cloud: return tr("Nube")
-        case .ssh(let h): return h
-        }
-    }
     private func icon(_ p: RunPlace) -> String { p == .mac ? "laptopcomputer" : p.icon }
 
     // MARK: Choices
@@ -235,11 +224,11 @@ struct NewSessionPane: View {
     /// What to expect of the chosen agent there, if it isn't ready.
     private var warning: String? {
         guard place != .cloud, let r = check.results[place] else { return nil }
-        guard let info = r.info else { return tr("Sin conexión con \(name(place)). ¿Necesita VPN?") }
-        if !info.tmux { return tr("Falta tmux en \(name(place)): sin él no se pueden abrir sesiones allí.") }
+        guard let info = r.info else { return tr("Sin conexión con \(place.name). ¿Necesita VPN?") }
+        if !info.tmux { return tr("Falta tmux en \(place.name): sin él no se pueden abrir sesiones allí.") }
         guard let a = info.agents[agent] else { return nil }
-        if a.version == nil { return tr("\(agent.label) no está instalado en \(name(place)).") }
-        return a.account == .no ? tr("\(agent.label) te pedirá iniciar sesión en \(name(place)).") : nil
+        if a.version == nil { return tr("\(agent.label) no está instalado en \(place.name).") }
+        return a.account == .no ? tr("\(agent.label) te pedirá iniciar sesión en \(place.name).") : nil
     }
 
     // MARK: Installed versions
@@ -268,7 +257,7 @@ struct NewSessionPane: View {
                 }
                 ForEach(places, id: \.self) { p in
                     GridRow {
-                        Label { Text(verbatim: name(p)).lineLimit(1).truncationMode(.middle) } icon: { Image(systemName: icon(p)) }
+                        Label { Text(verbatim: p.name).lineLimit(1).truncationMode(.middle) } icon: { Image(systemName: icon(p)) }
                             .font(.system(size: fs(12), weight: .medium))
                         ForEach(AgentCheck.kinds, id: \.self) { k in cell(k, p) }
                     }

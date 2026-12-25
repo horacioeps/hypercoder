@@ -1009,6 +1009,21 @@ final class AppStore {
     /// The one ⌘N starts.
     var newSessionAgent: AgentKind { currentPath.map { agent(for: $0) } ?? .claude }
 
+    /// Everywhere a session can run.
+    var runPlaces: [RunPlace] { [.mac] + remoteHosts.map { .ssh($0) } + [.cloud] }
+    /// Where ⌘N starts it; Codex has no cloud from here.
+    var newSessionPlace: RunPlace {
+        let p = currentPath.map { place(for: $0) } ?? .mac
+        return p == .cloud && !Cloud.supports(newSessionAgent) ? .mac : p
+    }
+    /// Starts one and keeps the choice for the project's next ones.
+    func newSession(_ kind: AgentKind, at place: RunPlace) {
+        guard let project = currentPath else { addProjectViaPanel(); return }
+        agents[project] = kind.rawValue
+        places[project] = place.rawValue
+        newSession()
+    }
+
     /// Where a new session of that agent would run: nil = this Mac, empty = the cloud.
     func newSessionHost(_ kind: AgentKind) -> String? {
         let p = currentPath.map { place(for: $0) } ?? .mac

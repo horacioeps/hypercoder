@@ -27,7 +27,6 @@ struct HypercoderApp: App {
                 NewSessionMenuItems().environment(AppStore.shared)
                 Button("Nueva sesión desde una tarea…") { AppStore.shared.openTasks() }
                     .keyboardShortcut("n", modifiers: [.shift, .command]).disabled(!FaenaStore.shared.isOn)
-                RunPlacePicker().environment(AppStore.shared)
                 Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")
                 Button("Abrir la carpeta del proyecto en el Finder") { if let p = AppStore.shared.currentPath { openInFinder(p) } }

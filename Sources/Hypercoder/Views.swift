@@ -597,20 +597,21 @@ struct SessionList: View {
         Menu {
             NewSessionItems()
         } label: {
-            Label(label, systemImage: store.place(for: project.path).icon).font(.system(size: fs(12))).lineLimit(1)
+            Label(label, systemImage: store.newSessionPlace.icon).font(.system(size: fs(12))).lineLimit(1)
         } primaryAction: {
             store.newSession()
         }
         .menuStyle(.button).buttonStyle(.borderless).fixedSize()
     }
 
-    /// Says in which project, and also where it will run unless it's this Mac.
-    private var newLabel: String {
-        switch store.newSessionHost(store.agent(for: project.path)) {
-        case nil: return tr("Nueva en \(project.name)")
-        case "": return tr("Nueva en \(project.name)") + " · " + tr("Nube")
-        case let host?: return tr("Nueva en \(project.name)") + " · " + host
-        }
+    /// Says in which project, and also the agent and the place unless they are Claude and this Mac.
+    /// The project is named above too, so with little room that goes first. Always four, longest first.
+    private var newLabels: [String] {
+        let agent = store.agent(for: project.path), place = store.newSessionPlace
+        let what = (agent == .claude ? [] : [agent.label]) + (place == .mac ? [] : [place.name])
+        let full = tr("Nueva en \(project.name)")
+        if what.isEmpty { return [full, tr("Nueva en \(shortened(project.name, to: 14))"), tr("Nueva"), ""] }
+        return [([full] + what).joined(separator: " · "), ([tr("Nueva")] + what).joined(separator: " · "), what.joined(separator: " · "), ""]
     }
 
     /// On top, level with the right panel's first group; at the bottom when the projects are above.
@@ -672,7 +673,9 @@ struct SessionList: View {
             // On a line of its own, so the project's name fits.
             HStack {
                 ViewThatFits(in: .horizontal) {
-                    newMenu(newLabel); newMenu(tr("Nueva en \(project.name)")); newMenu(tr("Nueva en \(shortened(project.name, to: 14))")); newMenu(tr("Nueva")); newMenu("")
+                    // One by one: ViewThatFits stops the app if it is given a ForEach.
+                    let l = newLabels
+                    newMenu(l[0]); newMenu(l[1]); newMenu(l[2]); newMenu(l[3])
                 }
                 .layoutPriority(1)
                 .help("Nueva sesión en \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
@@ -735,15 +738,12 @@ struct SessionList: View {
     }
 }
 
-/// Which agent a new session starts with.
+/// The arrow of «Nueva».
 struct NewSessionItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
-        ForEach([AgentKind.claude, .cursor, .codex], id: \.self) { k in
-            Button { store.newSession(k) } label: { Text(verbatim: whereText(k, host: store.newSessionHost(k))) }
-        }
-        if FaenaStore.shared.isOn { Button("Desde una tarea…") { store.openTasks() } }
-        RunPlacePicker()
+        NewSessionChoices()
+        if FaenaStore.shared.isOn { Divider(); Button("Desde una tarea…") { store.openTasks() } }
     }
 }
 
@@ -1120,20 +1120,13 @@ func shortened(_ name: String, to max: Int) -> String {
     name.count <= max ? name : name.prefix(max - 1).trimmingCharacters(in: .whitespaces) + "…"
 }
 
-/// File menu: each says which project, which agent and where.
+/// File menu: what ⌘N does, saying which project, agent and place, and any other combination.
 struct NewSessionMenuItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
-        item(.claude)
-        item(.cursor)
-        item(.codex)
-    }
-    private func title(_ k: AgentKind) -> String {
-        let place = whereText(k, host: store.newSessionHost(k))
-        return store.currentProject.map { tr("Nueva sesión en \($0.name): \(place)") } ?? tr("Nueva sesión: \(place)")
-    }
-    private func item(_ k: AgentKind) -> some View {
-        Button(title(k)) { store.newSession(k) }
-            .keyboardShortcut(k == store.newSessionAgent ? KeyboardShortcut("n") : nil)
+        let what = whereText(store.newSessionAgent, host: store.newSessionPlace.host)
+        Button(store.currentProject.map { tr("Nueva sesión en \($0.name): \(what)") } ?? tr("Nueva sesión: \(what)")) { store.newSession() }
+            .keyboardShortcut("n")
+        Menu("Nueva sesión con…") { NewSessionChoices() }
     }
 }
