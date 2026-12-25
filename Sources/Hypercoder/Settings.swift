@@ -55,7 +55,7 @@ struct SettingsView: View {
                     Text("En la barra superior").tag(true)
                 }
                 Toggle("Mostrar la memoria (proyecto y sesiones)", isOn: $s.showMemory)
-                Toggle("Partir en dos líneas los textos largos de las sesiones abiertas", isOn: $s.wrapLines)
+                Toggle("Partir en dos líneas los nombres largos de los paneles", isOn: $s.wrapLines)
                 Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }
             Section("Estilo") {

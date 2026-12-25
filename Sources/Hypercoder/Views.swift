@@ -357,14 +357,17 @@ struct ProjectList: View {
         .help("Añadir proyecto (⌘O)")
     }
 
-    /// Height of the rows: what they need up to 40 % of the panel, or what you left by dragging (between one row and 70 %).
-    static func height(rows: Int, row: CGFloat, dragged: CGFloat, panel: CGFloat) -> CGFloat {
-        dragged > 0 ? max(row, min(dragged, panel * 0.7)) : max(row, min(CGFloat(rows) * row, panel * 0.4))
+    /// What the rows take; names on two lines make some taller.
+    @State private var content: CGFloat = 0
+
+    /// Height of the list: what its rows need up to 40 % of the panel, or what you left by dragging (between one row and 70 %).
+    static func height(content: CGFloat, row: CGFloat, dragged: CGFloat, panel: CGFloat) -> CGFloat {
+        dragged > 0 ? max(row, min(dragged, panel * 0.7)) : max(row, min(content, panel * 0.4))
     }
 
     var body: some View {
         let row = fs(14) + sp(14)
-        let height = Self.height(rows: store.shownProjects.count, row: row, dragged: store.projectsHeight, panel: panelHeight)
+        let height = Self.height(content: content > 0 ? content : CGFloat(store.shownProjects.count) * row, row: row, dragged: store.projectsHeight, panel: panelHeight)
         VStack(spacing: 0) {
             HStack(spacing: sp(6)) {
                 Text("Proyectos").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
@@ -382,8 +385,11 @@ struct ProjectList: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(store.shownProjects) { ProjectRow(project: $0).frame(height: row).id($0.path) }
+                        ForEach(store.shownProjects) { ProjectRow(project: $0, height: row).id($0.path) }
                     }
+                    .background(GeometryReader { g in
+                        Color.clear.onAppear { content = g.size.height }.onChange(of: g.size.height) { _, h in content = h }
+                    })
                     .padding(.horizontal, sp(8))
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -392,7 +398,7 @@ struct ProjectList: View {
                 .onDisappear { store.pointingAtProjects = false }
             }
             .frame(height: height)
-            PanelDivider(horizontal: true) { store.projectsHeight = Self.height(rows: 1, row: row, dragged: max(1, height + $0), panel: panelHeight) }
+            PanelDivider(horizontal: true) { store.projectsHeight = Self.height(content: row, row: row, dragged: max(1, height + $0), panel: panelHeight) }
                 .padding(.top, sp(6))
                 .onTapGesture(count: 2) { store.projectsHeight = 0 }
                 .help("Arrastra para cambiar la altura; doble clic: la justa para tus proyectos")
@@ -404,6 +410,8 @@ struct ProjectRow: View {
     @Environment(AppStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     let project: Project
+    /// With its name on one line.
+    let height: CGFloat
     @State private var hover = false
 
     var body: some View {
@@ -414,30 +422,37 @@ struct ProjectRow: View {
                 .frame(width: 8, height: 8)
                 .overlay { if selected { Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1) } } // may match the project's color
             Text(project.name).font(.system(size: fs(selected ? 14 : 13), weight: selected ? .bold : .regular))
-                .lineLimit(1).truncationMode(.tail)
+                .lineLimit(store.wrapLines ? 2 : 1).truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: true).padding(.vertical, sp(3))
             Spacer(minLength: 0)
-            if hover {
-                Button { openInFinder(project.path) } label: {
-                    Image(systemName: "folder").font(.system(size: fs(11))).frame(width: 20, height: 18).contentShape(Rectangle())
+            // Both take their room all the time, or a name could change its lines under the mouse.
+            ZStack(alignment: .trailing) {
+                HStack(spacing: sp(7)) {
+                    Button { openInFinder(project.path) } label: {
+                        Image(systemName: "folder").font(.system(size: fs(11))).frame(width: 20, height: 18).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Abrir su carpeta en el Finder")
+                    Button { store.close(project: project) } label: {
+                        Image(systemName: "xmark").font(.system(size: fs(9), weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Cerrar proyecto")
                 }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Abrir su carpeta en el Finder")
-                Button { store.close(project: project) } label: {
-                    Image(systemName: "xmark").font(.system(size: fs(9), weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
+                .opacity(hover ? 1 : 0).allowsHitTesting(hover).accessibilityHidden(!hover)
+                HStack(spacing: sp(7)) {
+                    if activity.waiting > 0 {
+                        Text(verbatim: "\(activity.waiting)").font(.system(size: fs(11), weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.orange).fixedSize().help("Sesiones que te esperan")
+                    }
+                    if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
+                        Text(formatMemory(bytes)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
+                            .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                    }
                 }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Cerrar proyecto")
-            } else {
-                if activity.waiting > 0 {
-                    Text(verbatim: "\(activity.waiting)").font(.system(size: fs(11), weight: .semibold).monospacedDigit())
-                        .foregroundStyle(.orange).fixedSize().help("Sesiones que te esperan")
-                }
-                if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
-                    Text(formatMemory(bytes)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
-                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
-                }
+                .opacity(hover ? 0 : 1).allowsHitTesting(!hover)
             }
         }
         .padding(.horizontal, sp(6))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: height)
         .background(RoundedRectangle(cornerRadius: rad(6)).fill(fill(selected)))
         .contentShape(Rectangle())
         .onTapGesture { store.select(project: project.path, via: "click") }
@@ -614,7 +629,8 @@ struct SessionList: View {
             if store.projectsInBar { HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
                 Text(project.name)
                     .font(.system(size: fs(14), weight: .bold))
-                    .lineLimit(1).truncationMode(.middle)
+                    .lineLimit(store.wrapLines ? 2 : 1).truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
                     .help(project.path)
                 Spacer(minLength: 0)
                 if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
@@ -624,7 +640,7 @@ struct SessionList: View {
                         .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
                 }
             }
-                .frame(height: PanelRows.title)
+                .frame(minHeight: PanelRows.title)
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
             }
             HStack {
@@ -798,7 +814,8 @@ struct SessionRowView: View {
                     .frame(width: 9, height: 9)
             }
             HStack(alignment: .firstTextBaseline, spacing: sp(4)) {
-                Text(row.title).font(.system(size: fs(13))).lineLimit(1).truncationMode(.tail)
+                Text(row.title).font(.system(size: fs(13))).lineLimit(store.wrapLines ? 2 : 1).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(minWidth: 0, idealWidth: sp(75), alignment: .leading)
                 if let memory {
                     // Three points smaller than the title; a long title is cut before this is.

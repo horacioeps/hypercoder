@@ -284,11 +284,11 @@ private func live(name: String?, source: String?) -> LiveInfo {
 
 @Suite struct ProjectListTests {
     @Test @MainActor func heightFitsTheProjectsUnlessDragged() {
-        #expect(ProjectList.height(rows: 6, row: 30, dragged: 0, panel: 1000) == 180)
-        #expect(ProjectList.height(rows: 30, row: 30, dragged: 0, panel: 1000) == 400)
-        #expect(ProjectList.height(rows: 6, row: 30, dragged: 300, panel: 1000) == 300)
-        #expect(ProjectList.height(rows: 6, row: 30, dragged: 5, panel: 1000) == 30)
-        #expect(ProjectList.height(rows: 6, row: 30, dragged: 900, panel: 1000) == 700)
+        #expect(ProjectList.height(content: 180, row: 30, dragged: 0, panel: 1000) == 180)
+        #expect(ProjectList.height(content: 900, row: 30, dragged: 0, panel: 1000) == 400)
+        #expect(ProjectList.height(content: 180, row: 30, dragged: 300, panel: 1000) == 300)
+        #expect(ProjectList.height(content: 180, row: 30, dragged: 5, panel: 1000) == 30)
+        #expect(ProjectList.height(content: 180, row: 30, dragged: 900, panel: 1000) == 700)
     }
 }
 
@@ -412,9 +412,9 @@ private func live(name: String?, source: String?) -> LiveInfo {
         let bare = z.label(lastMessage: nil), old = z.label(lastMessage: days)
         z.since = hours
         let known = z.label(lastMessage: days)
-        #expect(!bare.contains("·"))
+        #expect(bare.isEmpty)
         #expect(old.hasSuffix("2d"))
-        #expect(known.hasSuffix("3h"))
+        #expect(known == "3h")
     }
 }
 

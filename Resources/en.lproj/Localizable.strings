@@ -70,14 +70,11 @@
 "Trabajando" = "Working";
 "trabajando" = "working";
 "Te esperan" = "Waiting for you";
-"terminó · %@" = "finished · %@";
 "pide algo" = "needs input";
 "En reposo" = "Idle";
-"parada · %@" = "idle · %@";
 "Dormidas" = "Asleep";
 "dormida" = "asleep";
 "Cerradas hace poco" = "Recently closed";
-"cerrada · %@" = "closed · %@";
 "Ir a esta sesión · clic derecho: archivar o eliminar" = "Go to this session · right-click: archive or delete";
 "Desplegar todo" = "Unfold all";
 "Plegar todo" = "Fold all";
@@ -528,7 +525,7 @@
 "Abrir su carpeta en el Finder" = "Open its folder in the Finder";
 "Abrir la carpeta de %@ en el Finder (⌥⌘O)" = "Open the folder of %@ in the Finder (⌥⌘O)";
 "Abrir la carpeta del proyecto en el Finder" = "Open the project's folder in the Finder";
-"Partir en dos líneas los textos largos de las sesiones abiertas" = "Wrap long texts of the open sessions onto two lines";
+"Partir en dos líneas los nombres largos de los paneles" = "Wrap long names in the panels onto two lines";
 
 /* Work view */
 "Di antes qué proyectos son de trabajo" = "First say which projects are for work";
@@ -557,8 +554,7 @@
 "Abrir esta sesión" = "Open this session";
 "Abrir la sesión" = "Open the session";
 "Empieza otra sesión que recuerda todo hasta la respuesta a este mensaje. La original no cambia" = "Starts another session that remembers everything up to the answer to this message. The original does not change";
-"dormida · %@" = "asleep · %@";
-"dormida · último mensaje: %@" = "asleep · last message: %@";
+"último mensaje: %@" = "last message: %@";
 "1 mensaje" = "1 message";
 "1 mensaje propio" = "1 message of its own";
 

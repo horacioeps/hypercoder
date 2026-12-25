@@ -144,7 +144,7 @@ struct ThreadsPane: View {
 
     struct Selection: Equatable { let session: String; let message: ThreadMessage }
 
-    private static let column: CGFloat = 18, lane: CGFloat = 40
+    private static let column: CGFloat = 18, lane: CGFloat = 46
 
     var body: some View {
         let _ = store.tick
@@ -270,7 +270,7 @@ struct ThreadsPane: View {
             HStack(spacing: sp(6)) {
                 if l.depth > 0 { Image(systemName: "arrow.turn.down.right").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(color) }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: row?.title ?? String(l.id.prefix(8))).font(.system(size: fs(12), weight: .medium)).lineLimit(1)
+                    Text(verbatim: row?.title ?? String(l.id.prefix(8))).font(.system(size: fs(12), weight: .medium)).lineLimit(store.wrapLines ? 2 : 1)
                     HStack(spacing: sp(4)) {
                         if state.isActive { Circle().fill(state.color).frame(width: 6, height: 6) }
                         Text(verbatim: count(l)).lineLimit(1)

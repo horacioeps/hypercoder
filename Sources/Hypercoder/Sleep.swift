@@ -19,9 +19,9 @@ struct SleepingSession: Equatable {
     }
     /// How long it has been asleep or, when that wasn't saved, the age of its last message.
     func label(lastMessage: Date?) -> String {
-        if let since { return tr("dormida · \(compactAge(since))") }
-        if let lastMessage { return tr("dormida · último mensaje: \(compactAge(lastMessage))") }
-        return tr("dormida")
+        if let since { return compactAge(since) }
+        if let lastMessage { return tr("último mensaje: \(compactAge(lastMessage))") }
+        return ""
     }
     static func since(saved: [String: String]) -> Date? { saved["since"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) }
 }

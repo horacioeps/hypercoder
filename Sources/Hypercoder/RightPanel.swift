@@ -148,7 +148,7 @@ struct RightPanel: View {
                 ForEach(store.planUsage) { u in
                     VStack(alignment: .leading, spacing: sp(4)) {
                         HStack {
-                            Text(u.name).foregroundStyle(.secondary).lineLimit(1)
+                            Text(u.name).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)
                             Spacer()
                             Text("\(Int(u.percent.rounded())) %").monospacedDigit()
                         }
@@ -234,12 +234,12 @@ struct RightPanel: View {
             if all.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
-            group("Trabajando", working, color: .green) { _ in tr("trabajando") }
+            group("Trabajando", working, color: .green) { _ in "" }
             group("Te esperan", waiting, color: .orange) { l in
-                l.status == "idle" ? tr("terminó · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))") : tr("pide algo")
+                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)) : tr("pide algo")
             }
             group("En reposo", idle, color: .gray) { l in
-                tr("parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))")
+                compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000))
             }
             let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
@@ -266,7 +266,7 @@ struct RightPanel: View {
                 heading(tr("Cerradas hace poco"))
                 ForEach(ended, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
-                                state: tr("cerrada · \(compactAge(e.at))"), color: .secondary.opacity(0.5), agent: e.info.agent,
+                                state: compactAge(e.at), color: .secondary.opacity(0.5), agent: e.info.agent,
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
                     }
@@ -293,6 +293,7 @@ struct RightPanel: View {
             .frame(height: PanelRows.group)
     }
 
+    /// `state`: only what the heading above doesn't say already.
     private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
@@ -307,7 +308,7 @@ struct RightPanel: View {
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }
                     }
-                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + " · " + state)
+                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (state.isEmpty ? "" : " · " + state))
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)
                 }
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
