@@ -24,6 +24,15 @@ final class FakeHome {
     }
 }
 
+func codexCount(_ at: Date, total: Int, last: Int, pct: Double) -> [String: Any] {
+    ["timestamp": at.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)), "type": "event_msg",
+     "payload": ["type": "token_count",
+                 "info": ["total_token_usage": ["total_tokens": total, "output_tokens": total / 10],
+                          "last_token_usage": ["total_tokens": last, "output_tokens": last / 10], "model_context_window": 1000],
+                 "rate_limits": ["primary": ["used_percent": pct, "window_minutes": 300, "resets_at": 5_000_000_000],
+                                 "secondary": ["used_percent": 12, "window_minutes": 10_080, "resets_at": 5_000_000_000]]] as [String: Any]]
+}
+
 func jsonl(_ records: [[String: Any]]) throws -> Data {
     var d = Data()
     for r in records { d.append(try JSONSerialization.data(withJSONObject: r, options: [.withoutEscapingSlashes])); d.append(10) }
@@ -178,5 +187,32 @@ func append(_ records: [[String: Any]], to f: URL) throws {
         try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
         try Data("x".utf8).write(to: sub.appendingPathComponent("agent.jsonl"))
         #expect(SessionInspection.lastWrite(of: f) > Date().addingTimeInterval(-60))
+    }
+
+    @Test func codexCountsItsTokensAndLimits() throws {
+        let home = try FakeHome(), now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let dir = CodexSessions.root.appendingPathComponent("2026/01/01")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let f = dir.appendingPathComponent("rollout-a.jsonl"), counter = CodexCounter()
+        // One from yesterday, one from today, and the same one written again with newer limits.
+        try jsonl([codexCount(now.addingTimeInterval(-86_400), total: 100, last: 100, pct: 1), codexCount(now, total: 300, last: 200, pct: 2),
+                   codexCount(now.addingTimeInterval(1), total: 300, last: 200, pct: 3)]).write(to: f)
+        #expect(counter.session(f) == TokenUsage(context: 200, total: 300, output: 30, messages: 2, window: 1000))
+        var u = counter.overview(now: now)
+        #expect(u.today.total == 200 && u.today.messages == 1)
+        #expect(u.limits.map(\.minutes) == [300, 10_080] && u.limits.map(\.percent) == [3, 12])
+        // What is added later counts on top, and the limits come from the latest answer of any session.
+        let h = try FileHandle(forWritingTo: f); try h.seekToEnd()
+        try h.write(contentsOf: jsonl([codexCount(now.addingTimeInterval(9), total: 350, last: 50, pct: 4)])); try h.close()
+        try jsonl([codexCount(now.addingTimeInterval(5), total: 70, last: 70, pct: 9)]).write(to: dir.appendingPathComponent("rollout-b.jsonl"))
+        u = counter.overview(now: now)
+        #expect(u.today.total == 320 && u.today.messages == 3 && u.limits.first?.percent == 4)
+        _ = home
+    }
+
+    @Test func aCodexLimitPastItsTimeStartsAgain() {
+        let l = CodexLimit(minutes: 300, percent: 80, reset: Date(timeIntervalSince1970: 100))
+        #expect(l.current(Date(timeIntervalSince1970: 99)).percent == 80)
+        #expect(l.current(Date(timeIntervalSince1970: 100)).percent == 0)
     }
 }

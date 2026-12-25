@@ -38,6 +38,118 @@ struct TokenUsage: Equatable {
     var total: Int = 0          // everything processed (input + cache + output)
     var output: Int = 0         // what Claude wrote
     var messages = 0
+    var window = 0              // size of the context, when the agent says it (Codex)
+}
+
+/// One of Codex's plan limits: its length, how much is used and when it starts again.
+struct CodexLimit: Equatable, Identifiable {
+    let minutes: Int
+    var percent: Double
+    var reset: Date?
+    var id: Int { minutes }
+
+    var name: String {
+        switch minutes {
+        case 300: return tr("5 horas")
+        case 10_080: return tr("Semana")
+        default: return minutes % 1440 == 0 ? "\(minutes / 1440) d" : "\(minutes / 60) h"
+        }
+    }
+
+    /// Once its time is up the limit starts again from zero, though Codex hasn't written it yet.
+    func current(_ now: Date = Date()) -> CodexLimit {
+        guard let reset, reset <= now else { return self }
+        return CodexLimit(minutes: minutes, percent: 0, reset: nil)
+    }
+}
+
+/// What Codex has used today in all its sessions, and its plan limits as of its last answer.
+struct CodexUsage: Equatable {
+    var today = TokenUsage()
+    var limits: [CodexLimit] = []
+    var at: Date?
+}
+
+/// Reads the counts Codex writes in its session files after each answer (`token_count`), only what's new each time.
+final class CodexCounter: @unchecked Sendable {
+    static let shared = CodexCounter()
+    private let lock = NSLock()
+    private struct FileState {
+        var offset = 0, lastTotal = -1, day = ""
+        var usage = TokenUsage(), today = TokenUsage()
+        var limits: [CodexLimit] = [], at: Date?
+    }
+    private var files: [String: FileState] = [:]
+    private let iso: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
+    }()
+
+    func session(_ url: URL) -> TokenUsage { lock.lock(); defer { lock.unlock() }; return update(url, now: Date()).usage }
+
+    /// Only opens files changed in the last week, the longest a limit lasts.
+    func overview(now: Date = Date()) -> CodexUsage {
+        lock.lock(); defer { lock.unlock() }
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let e = FileManager.default.enumerator(at: CodexSessions.root, includingPropertiesForKeys: keys) else { return CodexUsage() }
+        var out = CodexUsage()
+        for case let f as URL in e where f.pathExtension == "jsonl" {
+            guard let m = try? f.resourceValues(forKeys: Set(keys)).contentModificationDate, now.timeIntervalSince(m) < 7 * 86_400 else { continue }
+            let s = update(f, now: now)
+            out.today.total += s.today.total; out.today.output += s.today.output; out.today.messages += s.today.messages
+            if let at = s.at, at > out.at ?? .distantPast { out.at = at; out.limits = s.limits }
+        }
+        return out
+    }
+
+    private func update(_ url: URL, now: Date) -> FileState {
+        let cal = Calendar.current, c = cal.dateComponents([.year, .month, .day], from: now), day = "\(c.year!)-\(c.month!)-\(c.day!)"
+        var st = files[url.path] ?? FileState()
+        if st.day != day { st.today = TokenUsage(); st.day = day }
+        defer { files[url.path] = st }
+        guard let h = try? FileHandle(forReadingFrom: url) else { return st }
+        defer { try? h.close() }
+        let size = Int((try? h.seekToEnd()) ?? 0)
+        if size < st.offset { st = FileState(day: day) }
+        guard size > st.offset, (try? h.seek(toOffset: UInt64(st.offset))) != nil, let data = try? h.readToEnd(),
+              let end = data.lastIndex(of: 10) else { return st }
+        let chunk = data[data.startIndex...end], marker = Data("\"token_count\"".utf8)
+        var from = chunk.startIndex
+        while let r = fastFirst(marker, in: chunk, from: from) {
+            let start = chunk[chunk.startIndex..<r.lowerBound].lastIndex(of: 10).map { $0 + 1 } ?? chunk.startIndex
+            let stop = chunk[r.upperBound...].firstIndex(of: 10) ?? chunk.endIndex
+            from = stop
+            guard stop - start < 100_000, let o = try? JSONSerialization.jsonObject(with: Data(chunk[start..<stop])) as? [String: Any],
+                  let p = o["payload"] as? [String: Any], p["type"] as? String == "token_count" else { continue }
+            let at = (o["timestamp"] as? String).flatMap(iso.date(from:))
+            if let at, let l = p["rate_limits"] as? [String: Any] {
+                let limits = ["primary", "secondary"].compactMap { k -> CodexLimit? in
+                    guard let w = l[k] as? [String: Any], let m = (w["window_minutes"] as? NSNumber)?.intValue,
+                          let pct = (w["used_percent"] as? NSNumber)?.doubleValue else { return nil }
+                    return CodexLimit(minutes: m, percent: pct, reset: (w["resets_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+                }
+                if !limits.isEmpty { st.limits = limits; st.at = at }
+            }
+            guard let info = p["info"] as? [String: Any], let total = info["total_token_usage"] as? [String: Any],
+                  let last = info["last_token_usage"] as? [String: Any] else { continue }
+            func n(_ d: [String: Any], _ k: String) -> Int { (d[k] as? NSNumber)?.intValue ?? 0 }
+            let sum = n(total, "total_tokens")
+            // Codex writes the same count again when only the limits changed.
+            guard sum != st.lastTotal else { continue }
+            st.lastTotal = sum
+            st.usage.context = n(last, "total_tokens")
+            st.usage.window = n(info, "model_context_window")
+            st.usage.total = sum
+            st.usage.output = n(total, "output_tokens")
+            st.usage.messages += 1
+            if let at, cal.isDate(at, inSameDayAs: now) {
+                st.today.total += n(last, "total_tokens")
+                st.today.output += n(last, "output_tokens")
+                st.today.messages += 1
+            }
+        }
+        st.offset += chunk.count
+        return st
+    }
 }
 
 /// Counts tokens in the .jsonl files without rereading them whole (continues where it left off).

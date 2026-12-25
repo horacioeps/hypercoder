@@ -36,9 +36,14 @@ struct RightPanel: View {
                     card("Tarea de Faena", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
                 }
                 if let id { forkCard(id) }
-                if let id { contextCard(id) }
-                tokensCard(id)
-                limitsCard
+                let agent = store.shownAgent(project.path)
+                if let id { contextCard(id, agent) }
+                tokensCard(id, agent)
+                switch agent {
+                case .claude: limitsCard
+                case .codex: codexLimitsCard
+                case .cursor: card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") { noData(agent) }
+                }
                 gitCard
             }
             .padding(.horizontal, sp(14)).padding(.bottom, sp(14)).padding(.top, PanelRows.top)
@@ -107,11 +112,13 @@ struct RightPanel: View {
 
     // MARK: Context
 
-    private func contextCard(_ id: String) -> some View {
-        let st = statusContextPercent(id)
-        let tokens = store.sessionTokens[id]?.context ?? 0
-        let pct = st?.pct ?? (tokens > 0 ? Double(tokens) / 10_000 : 0) // no data from Claude: out of 1 M
+    private func contextCard(_ id: String, _ agent: AgentKind) -> some View {
+        let st = agent == .claude ? statusContextPercent(id) : nil
+        let use = store.sessionTokens[id], tokens = use?.context ?? 0, window = use?.window ?? 0
+        // Codex writes the size of its context; without data from Claude's status line, out of 1 M.
+        let pct = st?.pct ?? (tokens > 0 ? Double(tokens) * 100 / Double(window > 0 ? window : 1_000_000) : 0)
         return card("Contexto de la sesión", key: "contexto", icon: "text.alignleft") {
+            if agent == .cursor || (agent == .codex && tokens == 0) { noData(agent) } else {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(pct.rounded())) %").font(.system(size: fs(20), weight: .semibold)).monospacedDigit()
                 if tokens > 0 { Text(formatTokens(tokens) + " tokens").font(.system(size: fs(11.5))).foregroundStyle(.secondary) }
@@ -119,28 +126,48 @@ struct RightPanel: View {
             }
             bar(pct / 100, warn: pct >= 70)
             if pct >= 70 {
-                Text("Conviene compactar pronto (/compactar-horacio).").font(.system(size: fs(11))).foregroundStyle(.orange)
+                Text(agent == .codex ? "Conviene compactar pronto (/compact)." : "Conviene compactar pronto (/compactar-horacio).").font(.system(size: fs(11))).foregroundStyle(.orange)
             }
-            if st == nil {
+            if agent == .codex {
+                Text("De \(formatTokens(window)) que admite el modelo.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            } else if st == nil {
                 Text("Sin dato de la barra de Claude; calculado sobre 1 M.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             }
+            }
         }
+    }
+
+    @ViewBuilder private func noData(_ agent: AgentKind) -> some View {
+        Text(agent == .cursor ? "Hypercoder no tiene este dato para Cursor CLI." : "Aún sin dato: aparece cuando Codex responde.")
+            .font(.system(size: fs(11))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Tokens
 
-    private func tokensCard(_ id: String?) -> some View {
+    private func tokensCard(_ id: String?, _ agent: AgentKind) -> some View {
         card("Tokens", key: "tokens", icon: "number") {
-            if let id, let u = store.sessionTokens[id] {
-                row("Esta sesión", formatTokens(u.total), sub: tr("\(formatTokens(u.output)) escritos por Claude · \(u.messages) respuestas"))
+            if agent == .cursor { noData(agent) } else {
+            if let id, let u = store.sessionTokens[id], u.messages > 0 {
+                row("Esta sesión", formatTokens(u.total), sub: tr("\(formatTokens(u.output)) escritos por \(agent.label) · \(u.messages) respuestas"))
             }
-            let t = store.todayTokens
-            row("Hoy, todas las sesiones", t.messages == 0 ? tr("calculando…") : formatTokens(t.total),
+            let t = agent == .codex ? store.codexUsage?.today ?? TokenUsage() : store.todayTokens
+            let known = agent == .codex ? store.codexUsage != nil : t.messages > 0
+            row("Hoy, todas las sesiones de \(agent.label)", known ? formatTokens(t.total) : tr("calculando…"),
                 sub: t.messages == 0 ? nil : tr("\(formatTokens(t.output)) escritos · \(t.messages) respuestas"))
+            }
         }
     }
 
     // MARK: Plan limits
+
+    private var codexLimitsCard: some View {
+        card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") {
+            if let u = store.codexUsage, let at = u.at, !u.limits.isEmpty {
+                ForEach(u.limits) { l in let c = l.current(); limitRow(c.name, c.percent, c.reset) }
+                Text("Según la última respuesta de Codex (\(at.formatted(date: .abbreviated, time: .shortened)))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+            } else { noData(.codex) }
+        }
+    }
 
     private var limitsCard: some View {
         card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") {
@@ -161,8 +188,8 @@ struct RightPanel: View {
                 }
                 Text("De /usage de Claude Code, cada 10 min").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else if let l = store.limits {
-                if let p = l.fivePct { limitRow("5 horas", p, l.fiveReset) }
-                if let p = l.sevenPct { limitRow("Semana", p, l.sevenReset) }
+                if let p = l.fivePct { limitRow(tr("5 horas"), p, l.fiveReset) }
+                if let p = l.sevenPct { limitRow(tr("Semana"), p, l.sevenReset) }
                 Text("Dato de Claude Code de \(compactAge(l.at)) atrás").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else {
                 Text("Aún sin dato: aparece cuando una sesión de la terminal actualiza su barra.")
@@ -171,16 +198,16 @@ struct RightPanel: View {
         }
     }
 
-    private func limitRow(_ name: String.LocalizationValue, _ pct: Double, _ reset: Date?) -> some View {
+    private func limitRow(_ name: String, _ pct: Double, _ reset: Date?) -> some View {
         VStack(alignment: .leading, spacing: sp(4)) {
             HStack {
-                Text(tr(name)).foregroundStyle(.secondary)
+                Text(verbatim: name).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(Int(pct.rounded())) %").monospacedDigit()
-                if let reset { Text("· se renueva en \(untilText(reset))").foregroundStyle(.secondary) }
             }
             .font(.system(size: fs(12)))
             bar(pct / 100, warn: pct >= 80)
+            if let reset { Text("se renueva en \(untilText(reset))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary) }
         }
     }
 

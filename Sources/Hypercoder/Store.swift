@@ -171,6 +171,14 @@ final class AppStore {
     @ObservationIgnored private var fetchingUsage = false
     var sessionTokens: [String: TokenUsage] = [:]
     var todayTokens = TokenUsage()
+    /// The same for Codex, with its plan limits; nil until read.
+    var codexUsage: CodexUsage?
+
+    /// Whose numbers the right panel shows: the selected session's agent or, without one, the project's.
+    func shownAgent(_ project: String) -> AgentKind {
+        guard let id = selection[project] else { return agent(for: project) }
+        return row(id, in: project)?.kind ?? terminals[id]?.kind ?? .claude
+    }
     var git: [String: GitStatus] = [:]
     /// Sessions closed in the last 24 hours, newest first; kept between launches.
     var recentlyEnded: [EndedSession] = [] {
@@ -1594,10 +1602,10 @@ final class AppStore {
                 }
             }
         }
-        if ticks % 4 == 1 || (currentPath.flatMap { selection[$0] }.map { sessionTokens[$0] == nil } ?? false), let p = currentPath, let id = selection[p], let f = file(of: id, in: p), f.pathExtension == "jsonl",
-           !f.path.contains("/.codex/") {
+        if ticks % 4 == 1 || (currentPath.flatMap { selection[$0] }.map { sessionTokens[$0] == nil } ?? false), let p = currentPath, let id = selection[p], let f = file(of: id, in: p), f.pathExtension == "jsonl" {
+            let codex = f.path.contains("/.codex/")
             DispatchQueue.global(qos: .utility).async {
-                let u = TokenCounter.shared.update(f).session
+                let u = codex ? CodexCounter.shared.session(f) : TokenCounter.shared.update(f).session
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.sessionTokens[id] != u { AppStore.shared.sessionTokens[id] = u } } }
             }
         }
@@ -1605,6 +1613,12 @@ final class AppStore {
             DispatchQueue.global(qos: .utility).async {
                 let t = TokenCounter.shared.today()
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.todayTokens != t { AppStore.shared.todayTokens = t } } }
+            }
+        }
+        if ticks % 10 == 5 || (codexUsage == nil && ticks % 2 == 1), let p = currentPath, shownAgent(p) == .codex {
+            DispatchQueue.global(qos: .utility).async {
+                let u = CodexCounter.shared.overview()
+                DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.codexUsage != u { AppStore.shared.codexUsage = u } } }
             }
         }
         if let p = currentPath, ticks % 30 == 7 || (git[p] == nil && ticks % 4 == 3) {

@@ -54,8 +54,13 @@
 "Abrir proyecto: escribe para buscar en los recientes de Cursor" = "Open project: type to search Cursor's recent projects";
 "Tokens" = "Tokens";
 "Esta sesión" = "This session";
-"%@ escritos por Claude · %lld respuestas" = "%@ written by Claude · %lld replies";
-"Hoy, todas las sesiones" = "Today, all sessions";
+"%@ escritos por %@ · %lld respuestas" = "%@ written by %@ · %lld replies";
+"Hoy, todas las sesiones de %@" = "Today, all %@ sessions";
+"Conviene compactar pronto (/compact)." = "Compact soon (/compact).";
+"De %@ que admite el modelo." = "Out of the %@ the model takes.";
+"Hypercoder no tiene este dato para Cursor CLI." = "Hypercoder doesn't have this for Cursor CLI.";
+"Aún sin dato: aparece cuando Codex responde." = "No data yet: it appears when Codex answers.";
+"Según la última respuesta de Codex (%@)" = "As of Codex's last answer (%@)";
 "calculando…" = "calculating…";
 "%@ escritos · %lld respuestas" = "%@ written · %lld replies";
 "Límites del plan" = "Plan limits";
@@ -65,7 +70,7 @@
 "Semana" = "Week";
 "Dato de Claude Code de %@ atrás" = "From Claude Code, last updated: %@";
 "Aún sin dato: aparece cuando una sesión de la terminal actualiza su barra." = "No data yet: it appears when a terminal session updates its status line.";
-"· se renueva en %@" = "· resets in %@";
+"se renueva en %@" = "resets in %@";
 "Git del proyecto" = "Project git";
 "Esta carpeta no es un repositorio git." = "This folder is not a git repository.";
 "Rama" = "Branch";

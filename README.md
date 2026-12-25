@@ -45,7 +45,7 @@
 | New sessions in its cloud | ✓ | – | ✓ |
 | Sleep when idle | ✓ | – | – |
 | Fork from any message | ✓ | – | – |
-| Context, tokens and plan limits | ✓ | – | – |
+| Context, tokens and plan limits | ✓ | ✓ | – |
 
 ## Features
 
@@ -96,7 +96,7 @@
 
 ### Right panel and looks
 
-- **Right panel (⌥⌘I):** the open sessions of every project on top; below them, the context, tokens and plan limits of a Claude session, its fork, and the project's git status with a sync button. Every section folds, and so does each group of sessions (“Idle”, “Recently closed”…).
+- **Right panel (⌥⌘I):** the open sessions of every project on top; below them, the context, tokens and plan limits of the selected Claude or Codex session, its fork, and the project's git status with a sync button. Every section folds, and so does each group of sessions (“Idle”, “Recently closed”…).
 - **Only the result:** a switch in Settings makes Claude sessions show your last message and the answer, without the steps in between.
 - **Light and dark** follow the system, Claude Code's theme in the terminal included. Style presets, Classic or Apple, with eleven parts you can toggle one by one.
 - **Every shortcut** is listed in a window (⌘/) and can be shown next to its button (⌃⌘K).
