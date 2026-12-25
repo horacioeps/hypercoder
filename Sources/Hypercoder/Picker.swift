@@ -165,6 +165,6 @@ struct ProjectPicker: View {
 
     private func choose(_ items: [String]) {
         store.showPicker = false
-        if index < min(items.count, 300) { store.addProject(items[index]) } else { store.chooseFolder() }
+        if index < min(items.count, 300) { store.addProject(items[index], via: "picker") } else { store.chooseFolder() }
     }
 }

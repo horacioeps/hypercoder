@@ -281,7 +281,7 @@ struct RightPanel: View {
             heading("\(tr(title)) · \(items.count)")
             ForEach(items, id: \.pid) { l in
                 activityRow(id: l.sessionId, title: store.title(of: l), cwd: l.cwd, state: state(l), color: color, agent: l.agent,
-                            place: store.runsHere(l) ? nil : l.placeLabel, isHere: store.runsHere(l), selected: store.selection[project.path] == l.sessionId) {
+                            place: store.runsHere(l) ? nil : l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }
             }
@@ -293,7 +293,7 @@ struct RightPanel: View {
             .frame(height: PanelRows.group)
     }
 
-    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, isHere: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: sp(8)) {
                 Group {
@@ -307,7 +307,7 @@ struct RightPanel: View {
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }
                     }
-                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (isHere ? " · Hypercoder" : "") + " · " + state)
+                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + " · " + state)
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)
                 }
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)

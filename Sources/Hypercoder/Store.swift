@@ -335,7 +335,9 @@ final class AppStore {
     /// With a hidden project open, goes to the first one in sight.
     private func leaveHiddenProject() {
         if let p = currentPath, !isHidden(p) { return }
+        let from = currentPath
         currentPath = shownProjects.first?.path
+        if currentPath != from { ActivityLog.write("project", project: currentPath ?? "-", "via=hidden", "from=\(from ?? "-")") }
         defaults.set(currentPath, forKey: "currentPath")
         if let p = currentPath { rescan(p) }
     }
@@ -775,21 +777,23 @@ final class AppStore {
         panel.prompt = tr("Añadir")
         panel.message = tr("Elige la carpeta del proyecto")
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls { addProject(url.path) }
+        for url in panel.urls { addProject(url.path, via: "folder") }
     }
 
-    func addProject(_ path: String) {
+    func addProject(_ path: String, via: String) {
         let p = normPath(path)
         if !projects.contains(where: { normPath($0.path) == p }) {
             projects.append(Project(path: p))
             save()
             askKind(of: p)
         }
-        select(project: p)
+        select(project: p, via: via)
     }
 
-    func select(project path: String) {
-        guard !isHidden(path) else { return }
+    /// `via`: what took you there, for the activity log.
+    func select(project path: String, via: String) {
+        guard !isHidden(path) else { ActivityLog.write("project-hidden", project: path, "via=\(via)"); return }
+        if path != currentPath { ActivityLog.write("project", project: path, "via=\(via)", "from=\(currentPath ?? "-")") }
         currentPath = path
         if let id = selection[path] { attention.remove(id) }
         save()
@@ -800,7 +804,7 @@ final class AppStore {
 
     func selectProject(index: Int) {
         guard shownProjects.indices.contains(index) else { return }
-        select(project: shownProjects[index].path)
+        select(project: shownProjects[index].path, via: "number")
     }
 
     func close(project: Project) {
@@ -816,7 +820,10 @@ final class AppStore {
         for t in terminals.values where t.project == project.path { t.stop(); terminals[t.sessionId] = nil }
         sleeping = sleeping.filter { $0.value.project != project.path }
         projects.removeAll { $0.path == project.path }
-        if currentPath == project.path { currentPath = shownProjects.first?.path }
+        if currentPath == project.path {
+            currentPath = shownProjects.first?.path
+            ActivityLog.write("project", project: currentPath ?? "-", "via=closed", "from=\(project.path)")
+        }
         save()
     }
 
@@ -826,7 +833,7 @@ final class AppStore {
         guard projects.count > 1, let cur = currentPath,
               let i = projects.firstIndex(where: { $0.path == cur }) else { return }
         let n = projects.count
-        select(project: projects[(i + (back ? n - 1 : 1)) % n].path)
+        select(project: projects[(i + (back ? n - 1 : 1)) % n].path, via: "next-project")
     }
 
     /// ⌃Tab / ⌃⇧Tab: go to the project's next or previous session, wrapping around.
@@ -1130,6 +1137,7 @@ final class AppStore {
 
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
         showThreads = false
+        ActivityLog.write(resume ? "session-open" : "session-new", project: project, "id=\(id)", "agent=\(kind.rawValue)", "cwd=\(cwd)", "current=\(currentPath ?? "-")")
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
         t.command = commands[id]
         t.applyFont(scale: fontScale)
@@ -1499,7 +1507,7 @@ final class AppStore {
 
     func show(sessionId: String, project: String) {
         guard !isHidden(project) else { return }
-        if projects.contains(where: { $0.path == project }) { select(project: project) }
+        if projects.contains(where: { $0.path == project }) { select(project: project, via: "show-session") }
         select(session: sessionId, in: project)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -1630,9 +1638,9 @@ final class AppStore {
         let target = projects.first { isInside(cwd, $0.path) }?.path ?? {
             // A session working in a worktree belongs to its repository's tab.
             let folder = repoFolder(normPath(cwd))
-            addProject(folder); return folder
+            addProject(folder, via: "jump"); return folder
         }()
-        select(project: target)
+        select(project: target, via: "jump")
         select(session: sessionId, in: target)
         rescan(target)
         tick += 1

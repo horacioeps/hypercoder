@@ -145,7 +145,7 @@ struct MemoryList: View {
             Divider()
             ForEach(parts) { p in
                 if let path = p.project {
-                    Button { store.showMemoryList = false; store.select(project: path) } label: {
+                    Button { store.showMemoryList = false; store.select(project: path, via: "memory-list") } label: {
                         VStack(alignment: .leading, spacing: sp(3)) {
                             row(ProjectNames.shown(path), p.bytes, size: 13, weight: .medium)
                             if p.bytes > 0 { bar(p.bytes, of: parts.first?.bytes ?? 0) }
@@ -306,7 +306,7 @@ struct ProjectTab: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { store.select(project: project.path) }
+        .onTapGesture { store.select(project: project.path, via: "click") }
         .onHover { hover = $0 }
         .help(project.path)
         .contextMenu { ProjectActions(project: project) }
@@ -440,7 +440,7 @@ struct ProjectRow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: rad(6)).fill(fill(selected)))
         .contentShape(Rectangle())
-        .onTapGesture { store.select(project: project.path) }
+        .onTapGesture { store.select(project: project.path, via: "click") }
         .onHover { hover = $0 }
         .help(project.path)
         .contextMenu { ProjectActions(project: project) }
@@ -580,12 +580,12 @@ struct SessionList: View {
         .menuStyle(.button).buttonStyle(.borderless).fixedSize()
     }
 
-    /// Says where it will run unless it's this Mac.
+    /// Says in which project, and also where it will run unless it's this Mac.
     private var newLabel: String {
         switch store.newSessionHost(store.agent(for: project.path)) {
-        case nil: return tr("Nueva")
-        case "": return tr("Nueva en la nube")
-        case let host?: return tr("Nueva en \(host)")
+        case nil: return tr("Nueva en \(project.name)")
+        case "": return tr("Nueva en \(project.name)") + " · " + tr("Nube")
+        case let host?: return tr("Nueva en \(project.name)") + " · " + host
         }
     }
 
@@ -640,14 +640,22 @@ struct SessionList: View {
                     ThreadsButton()
                 }
                 .layoutPriority(1)
-                ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")); newMenu("") }
-                    .layoutPriority(1) // the place before the shortcut
-                    .help("Nueva sesión: \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
-                IfItFits { Hint("⌘N") }
             }
             .frame(height: PanelRows.header)
             .padding(.horizontal, sp(12)).padding(.top, store.projectsInBar ? PanelRows.boxInset : sp(8))
             if store.projectsInBar { fontButtons.padding(.bottom, 4) }
+            // On a line of its own, so the project's name fits.
+            HStack {
+                ViewThatFits(in: .horizontal) {
+                    newMenu(newLabel); newMenu(tr("Nueva en \(project.name)")); newMenu(tr("Nueva en \(shortened(project.name, to: 14))")); newMenu(tr("Nueva")); newMenu("")
+                }
+                .layoutPriority(1)
+                .help("Nueva sesión en \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
+                Spacer(minLength: 0)
+                IfItFits { Hint("⌘N") }
+            }
+            .frame(height: PanelRows.header)
+            .padding(.horizontal, sp(12)).padding(.bottom, 4)
             List(selection: sel) {
                 // Like Cursor: a single list by last activity, with the archived ones collapsed at the end.
                 ForEach(rows.active) { r in clickable(r) }
@@ -1080,7 +1088,12 @@ struct PanelFontButtons: View {
     }
 }
 
-/// File menu: each says which agent and where.
+/// “Annual report 2026” → “Annual report…”
+func shortened(_ name: String, to max: Int) -> String {
+    name.count <= max ? name : name.prefix(max - 1).trimmingCharacters(in: .whitespaces) + "…"
+}
+
+/// File menu: each says which project, which agent and where.
 struct NewSessionMenuItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
@@ -1088,8 +1101,12 @@ struct NewSessionMenuItems: View {
         item(.cursor)
         item(.codex)
     }
+    private func title(_ k: AgentKind) -> String {
+        let place = whereText(k, host: store.newSessionHost(k))
+        return store.currentProject.map { tr("Nueva sesión en \($0.name): \(place)") } ?? tr("Nueva sesión: \(place)")
+    }
     private func item(_ k: AgentKind) -> some View {
-        Button("Nueva sesión: \(whereText(k, host: store.newSessionHost(k)))") { store.newSession(k) }
+        Button(title(k)) { store.newSession(k) }
             .keyboardShortcut(k == store.newSessionAgent ? KeyboardShortcut("n") : nil)
     }
 }

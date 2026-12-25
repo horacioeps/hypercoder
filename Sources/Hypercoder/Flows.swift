@@ -654,7 +654,7 @@ final class FlowStore {
         let store = AppStore.shared
         guard let t = store.terminals[id], t.running else { NSSound.beep(); return }
         store.setChatMode(false) // the chat has its own text box and wouldn't show it
-        store.select(project: t.project)
+        store.select(project: t.project, via: "flow")
         store.select(session: id, in: t.project)
         panel = nil
         t.view.send(txt: t.view.getTerminal().bracketedPasteMode ? "\u{1b}[200~" + text + "\u{1b}[201~" : text.replacingOccurrences(of: "\n", with: " "))
@@ -665,7 +665,7 @@ final class FlowStore {
         guard let id = r.session else { return }
         FlowSessions.show(id)
         let store = AppStore.shared
-        store.select(project: project)
+        store.select(project: project, via: "flow")
         store.select(session: id, in: project)
         if store.terminals[id]?.running != true { store.launch(id: id, project: project, cwd: project, resume: true, kind: s.agent) }
         panel = nil

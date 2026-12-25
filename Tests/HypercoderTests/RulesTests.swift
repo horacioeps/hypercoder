@@ -469,3 +469,24 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(FaenaRules.token(inEnvFile: "A=1\nexport FAENA_TOKEN='abc'\n") == "abc")
     }
 }
+
+@Suite struct ActivityLogTests {
+    @Test func oneLinePerEvent() {
+        let l = ActivityLog.line("session-new", project: "/w/a\tb", ["id=1", "cwd=/w\nx"])
+        #expect(l.split(separator: "\t").dropFirst().joined(separator: "|") == "session-new|/w/a b|id=1|cwd=/w x\n")
+    }
+
+    @Test func appendsAndSetsAsideWhenBig() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("logs/a.log")
+        for t in ["uno\n", "dos\n", "tres\n"] { ActivityLog.append(t, to: f, limit: 6) }
+        #expect(try String(contentsOf: f, encoding: .utf8) == "tres\n")
+        #expect(try String(contentsOf: f.appendingPathExtension("1"), encoding: .utf8) == "uno\ndos\n")
+    }
+
+    @Test func longProjectNamesAreShortened() {
+        #expect(shortened("Website", to: 14) == "Website")
+        #expect(shortened("Annual report 2026", to: 14) == "Annual report…")
+    }
+}

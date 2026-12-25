@@ -374,10 +374,11 @@
 "En la barra superior" = "In the top bar";
 "Nube de %@" = "%@ Cloud";
 "Corre en este Mac" = "Runs on this Mac";
-"Nueva en la nube" = "New in the Cloud";
-"Nueva en %@" = "New on %@";
+"Nueva en %@" = "New in %@";
 "Nueva sesión: %@" = "New Session: %@";
-"Nueva sesión: %@ (⌘N). En la flecha, otro agente u otro sitio" = "New session: %@ (⌘N). Arrow: another agent or place";
+"Nueva sesión en %@: %@" = "New Session in %@: %@";
+"Nueva sesión en %@  ⌘N" = "New Session in %@  ⌘N";
+"Nueva sesión en %@: %@ (⌘N). En la flecha, otro agente u otro sitio" = "New session in %@: %@ (⌘N). Arrow: another agent or place";
 "Nueva sesión" = "New Session";
 "Revisión en cadena" = "Chain Review";
 "Consenso de tres" = "Consensus of Three";

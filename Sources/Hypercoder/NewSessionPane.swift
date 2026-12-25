@@ -143,7 +143,7 @@ struct NewSessionPane: View {
                         addMachine
                     }
                     VStack(spacing: sp(8)) {
-                        Button { store.newSession() } label: { Text("Nueva sesión  ⌘N") }
+                        Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("Nueva sesión en \($0.name)  ⌘N") } ?? tr("Nueva sesión  ⌘N")) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                         WhereTag(kind: agent, host: place.host)
                         if let warning { Text(verbatim: warning).font(.system(size: fs(12))).foregroundStyle(.orange).multilineTextAlignment(.center) }

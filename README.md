@@ -55,7 +55,8 @@
 - **Or as tabs in the top bar:** choose it in Settings; they also come back while the left panel is hidden. When they don't fit, the longest names are shortened, except the selected one.
 - **Add projects with ⌘O,** from the same recent projects Cursor uses.
 - **Status dots:** green = working, orange = waiting for you, gray = idle. One click opens a session; with the arrow keys you only preview it (Return opens it).
-- **Agent and place always in sight:** a tag over each session, such as “Claude · This Mac”, “Codex · labserver” or “Cursor CLI · Cursor Cloud”. The “New” button and its menu say it before you start one.
+- **Agent and place always in sight:** a tag over each session, such as “Claude · This Mac”, “Codex · labserver” or “Cursor CLI · Cursor Cloud”. The “New in <project>” button and its menu say in which project and where before you start one.
+- **Activity log:** `~/Library/Logs/Hypercoder/activity.log` records each project you go to (and how you got there) and each session that starts, with its folder. It stays on this Mac and holds no conversations. Above 1 MB it is set aside as `activity.log.1`.
 - **Many sessions in parallel:** switch with a click or ⌃Tab; the others keep working. A notification and a dock badge tell you when one finishes or needs you.
 - **Sessions running elsewhere** (another terminal, `claude agents`, Cursor) are listed too, with an orange tag.
 - **Archive or delete** with a right click. Only you archive a session; writing to an archived one takes it back to the list. Deleting moves the conversation to the Trash after asking.
