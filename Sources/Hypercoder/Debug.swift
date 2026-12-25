@@ -79,7 +79,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · wrap · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -111,6 +111,7 @@ enum DebugSnapshot {
                             let n = w.dropFirst().compactMap { Double($0) }
                             if n.count == 4 { drag(n) }
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
+                        case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }

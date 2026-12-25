@@ -521,3 +521,10 @@
 "No instalado" = "Not installed";
 "Listo" = "Ready";
 "Instalado" = "Installed";
+
+/* Project folder in the Finder */
+"Abrir en el Finder" = "Open in Finder";
+"Abrir su carpeta en el Finder" = "Open its folder in the Finder";
+"Abrir la carpeta de %@ en el Finder (⌥⌘O)" = "Open the folder of %@ in the Finder (⌥⌘O)";
+"Abrir la carpeta del proyecto en el Finder" = "Open the project's folder in the Finder";
+"Partir en dos líneas los textos largos de las sesiones abiertas" = "Wrap long texts of the open sessions onto two lines";

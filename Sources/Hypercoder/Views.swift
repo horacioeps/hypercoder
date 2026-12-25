@@ -298,12 +298,18 @@ struct ProjectTab: View {
     }
 }
 
+/// Opens a folder in the Finder: in a new tab of its window, or in a window if there is none. If it was already
+/// open, that tab comes to the front. All of it is the Finder's doing («Open folders in tabs» in its settings).
+@MainActor func openInFinder(_ path: String) {
+    if !NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true)) { NSSound.beep() }
+}
+
 /// Context menu of a project, in its tab and in the list.
 struct ProjectActions: View {
     @Environment(AppStore.self) private var store
     let project: Project
     var body: some View {
-        Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: project.path)]) }
+        Button("Abrir en el Finder") { openInFinder(project.path) }
         Button("Cerrar proyecto") { store.close(project: project) }
     }
 }
@@ -392,6 +398,10 @@ struct ProjectRow: View {
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
             if hover {
+                Button { openInFinder(project.path) } label: {
+                    Image(systemName: "folder").font(.system(size: fs(11))).frame(width: 20, height: 18).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Abrir su carpeta en el Finder")
                 Button { store.close(project: project) } label: {
                     Image(systemName: "xmark").font(.system(size: fs(9), weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
                 }
@@ -602,6 +612,11 @@ struct SessionList: View {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
                 IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Sesión siguiente / anterior")
                 Spacer(minLength: 0)
+                Button { openInFinder(project.path) } label: {
+                    Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless).layoutPriority(1)
+                .help("Abrir la carpeta de \(project.name) en el Finder (⌥⌘O)")
                 ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")) }
                     .layoutPriority(1) // the place before the shortcut
                     .help("Nueva sesión: \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")

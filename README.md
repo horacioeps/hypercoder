@@ -99,6 +99,7 @@
 | Action | Keys |
 |---|---|
 | Open project | ⌘O |
+| Open the project's folder in the Finder | ⌥⌘O |
 | Next / previous project | ⌘W / ⇧⌘W, or ⌘1…⌘9 |
 | New session | ⌘N |
 | Next / previous session | ⌃Tab / ⌃⇧Tab |

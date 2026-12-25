@@ -111,6 +111,8 @@ final class AppStore {
 
     // MARK: Settings (⌘,). Saved in ~/Library/Preferences/com.horacio.hypercoder.plist
     var showMemory = true { didSet { defaults.set(showMemory, forKey: "showMemory") } }
+    /// Long names and details of the open sessions (right panel) take two lines instead of being cut.
+    var wrapLines = true { didSet { defaults.set(wrapLines, forKey: "wrapLines") } }
     var tintTabs = true { didSet { defaults.set(tintTabs, forKey: "tintTabs") } }
     /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
     static let claudeThemes = ["auto", "dark", "light", "dark-daltonized", "light-daltonized", "dark-ansi", "light-ansi"]
@@ -221,6 +223,7 @@ final class AppStore {
         chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
         sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
+        wrapLines = defaults.object(forKey: "wrapLines") as? Bool ?? true
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
         reopened = Set(defaults.stringArray(forKey: "reopenedSessions") ?? [])

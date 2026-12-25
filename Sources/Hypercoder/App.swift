@@ -28,6 +28,8 @@ struct HypercoderApp: App {
                 RunPlacePicker().environment(AppStore.shared)
                 Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")
+                Button("Abrir la carpeta del proyecto en el Finder") { if let p = AppStore.shared.currentPath { openInFinder(p) } }
+                    .keyboardShortcut("o", modifiers: [.option, .command])
                 Divider()
                 Button("Cerrar proyecto") { AppStore.shared.closeCurrentProject() }
             }

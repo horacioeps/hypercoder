@@ -286,15 +286,16 @@ struct RightPanel: View {
                 }
                 .frame(width: 10, height: 10).padding(.top, sp(3.5))
                 VStack(alignment: .leading, spacing: sp(1)) {
-                    HStack(spacing: sp(6)) {
-                        Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(1)
+                    HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
+                        Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.wrapLines ? 2 : 1)
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }
                     }
                     Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (isHere ? " · Hypercoder" : "") + " · " + state)
-                        .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)
                 }
+                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.vertical, sp(4)).padding(.horizontal, sp(6))
