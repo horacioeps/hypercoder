@@ -26,6 +26,13 @@ enum Remote {
         h.range(of: "^[A-Za-z0-9_][A-Za-z0-9._@-]*$", options: .regularExpression) != nil
     }
 
+    /// Machines in the Settings text, without repeats.
+    static func hosts(_ text: String) -> [String] {
+        var out: [String] = []
+        for h in text.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace }).map(String.init) where isValidHost(h) && !out.contains(h) { out.append(h) }
+        return out
+    }
+
     static func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
     /// Folder of the project there (~/hypercoder/<name>), without accents or odd characters.
@@ -53,6 +60,12 @@ enum Remote {
         done
         """
         return ("/bin/sh", ["-c", loop, "hypercoder-ssh"] + sshOptions + [r.host, there])
+    }
+
+    /// Asks which agents that machine has; it changes nothing there. nil if there's no connection.
+    static func check(_ host: String, then done: @escaping @Sendable (String?) -> Void) {
+        let b64 = Data(script.utf8).base64EncodedString()
+        run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", host, "echo \(b64) | base64 -d | bash -l -s check"], then: done)
     }
 
     /// Ends the session there. The conversation stays in that machine.
@@ -136,7 +149,7 @@ enum Remote {
     static let script = #"""
     # Written by Hypercoder on every connection; changes here are lost.
     H="$HOME/hypercoder/.hc"
-    mkdir -p "$H/ids"; chmod 700 "$H"
+    [ "$1" = check ] || { mkdir -p "$H/ids"; chmod 700 "$H"; }
 
     newest() {
       for p in "$@"; do
@@ -147,6 +160,34 @@ enum Remote {
     }
     last() { ls -d "$@" 2>/dev/null | sort -V | tail -1; }
     family() { echo "$1"; for c in $(pgrep -P "$1"); do family "$c"; done; }
+
+    program() {
+      case "$1" in
+        claude) newest "$(command -v claude)" "$(last "$HOME"/.cursor/extensions/anthropic.claude-code-*/resources/native-binary/claude)";;
+        codex) newest "$(command -v codex)" "$(last "$HOME"/.cursor/extensions/openai.chatgpt-*/bin/linux-*/codex)";;
+        cursor) command -v cursor-agent;;
+      esac
+    }
+
+    # One line per agent: hc|agent|version|what it says about your account (only whether there is one).
+    check_one() {
+      exe=$(program "$1")
+      [ -n "$exe" ] || { echo "hc|$1||missing"; return; }
+      case "$1" in claude) ask="auth status";; codex) ask="login status";; cursor) ask="status";; esac
+      v=$(timeout 10 "$exe" --version </dev/null 2>/dev/null | head -1 | tr -d '|')
+      a=$(timeout 15 "$exe" $ask </dev/null 2>&1)
+      case "$a" in
+        *'"loggedIn": false'*|*[Nn]"ot logged in"*) a=no;;
+        *'"loggedIn": true'*|*"ogged in"*) a=yes;;
+        *) a=unknown;;
+      esac
+      echo "hc|$1|$v|$a"
+    }
+    check() {
+      command -v tmux >/dev/null && echo "hc|tmux||yes" || echo "hc|tmux||missing"
+      for k in claude codex cursor; do check_one $k & done
+      wait
+    }
 
     # Codex chooses its own session id. It is in the path of the file it keeps open; if that can't be read,
     # the first conversation started in this folder since then that no other session here has.
@@ -172,19 +213,19 @@ enum Remote {
       case "$kind" in
         claude)
           name="Claude Code"
-          exe=$(newest "$(command -v claude)" "$(last "$HOME"/.cursor/extensions/anthropic.claude-code-*/resources/native-binary/claude)")
+          exe=$(program claude)
           if ls "$HOME"/.claude/projects/*/"$id.jsonl" >/dev/null 2>&1; then set -- --resume "$id"; else set -- --session-id "$id"; fi
           set -- "$@" --settings "{\"theme\":\"$theme\"}";;
         codex)
           name="Codex"
-          exe=$(newest "$(command -v codex)" "$(last "$HOME"/.cursor/extensions/openai.chatgpt-*/bin/linux-*/codex)")
+          exe=$(program codex)
           set --
           [ -n "$saved" ] && set -- resume "$saved"
           [ -n "$exe" ] && "$exe" --help 2>/dev/null | grep -q -- --no-daemon && set -- "$@" --no-daemon
           if [ -n "$exe" ] && ! "$exe" login status >/dev/null 2>&1; then "$exe" login --device-auth; fi;;
         cursor)
           name="Cursor CLI"
-          exe=$(command -v cursor-agent)
+          exe=$(program cursor)
           set --
           # Resuming a session without messages would open its session picker instead.
           if ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$id" >/dev/null 2>&1; then set -- --resume "$id"
@@ -223,7 +264,7 @@ enum Remote {
     }
 
     cmd=$1; shift
-    case "$cmd" in open) open "$@";; inner) inner "$@";; esac
+    case "$cmd" in open) open "$@";; inner) inner "$@";; check) check;; esac
     exit
     """#
 }

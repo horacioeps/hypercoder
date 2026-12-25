@@ -553,7 +553,7 @@ struct SessionList: View {
 
     /// Says where it will run unless it's this Mac.
     private var newLabel: String {
-        switch store.newSessionHost(.claude) {
+        switch store.newSessionHost(store.agent(for: project.path)) {
         case nil: return tr("Nueva")
         case "": return tr("Nueva en la nube")
         case let host?: return tr("Nueva en \(host)")
@@ -604,7 +604,7 @@ struct SessionList: View {
                 Spacer(minLength: 0)
                 ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")) }
                     .layoutPriority(1) // the place before the shortcut
-                    .help("Nueva sesión: \(whereText(.claude, host: store.newSessionHost(.claude))) (⌘N). En la flecha, otro agente u otro sitio")
+                    .help("Nueva sesión: \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
                 IfItFits { Hint("⌘N") }
             }
             .frame(height: PanelRows.header)
@@ -894,22 +894,7 @@ struct SessionDetail: View {
 }
 
 struct Placeholder: View {
-    @Environment(AppStore.self) private var store
-    var body: some View {
-        VStack(spacing: sp(12)) {
-            if store.style.minimal {
-                Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 40, weight: .light)).foregroundStyle(.tertiary)
-                Text("Elige una sesión o empieza una nueva").font(.system(size: fs(15), weight: .medium)).foregroundStyle(.secondary)
-                Button { store.newSession() } label: { Text("Nueva sesión  ⌘N") }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                WhereTag(kind: .claude, host: store.newSessionHost(.claude))
-            } else {
-                Text("Elige una sesión a la izquierda").foregroundStyle(.secondary)
-                Text("o crea una nueva con ⌘N").font(.system(size: fs(12))).foregroundStyle(.tertiary)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
+    var body: some View { NewSessionPane() }
 }
 
 struct SessionPreview: View {
@@ -1058,11 +1043,12 @@ struct PanelFontButtons: View {
 struct NewSessionMenuItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
-        item(.claude).keyboardShortcut("n")
+        item(.claude)
         item(.cursor)
         item(.codex)
     }
     private func item(_ k: AgentKind) -> some View {
         Button("Nueva sesión: \(whereText(k, host: store.newSessionHost(k)))") { store.newSession(k) }
+            .keyboardShortcut(k == store.newSessionAgent ? KeyboardShortcut("n") : nil)
     }
 }

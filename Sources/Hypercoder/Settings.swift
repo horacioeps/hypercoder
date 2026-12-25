@@ -104,7 +104,7 @@ struct SettingsView: View {
                     }
                 }
                 TextField("Ruta de claude (vacío = la de tu terminal)", text: $s.claudePathOverride)
-                TextField("Otra máquina por SSH para sesiones nuevas (vacío = ninguna)", text: $s.remoteHost)
+                TextField("Otras máquinas por SSH para sesiones nuevas, separadas por comas", text: $s.remoteHost)
             }
             Section("Cursor") {
                 Toggle("Usar los proyectos recientes de Cursor en ⌘O", isOn: $s.useCursorRecents)

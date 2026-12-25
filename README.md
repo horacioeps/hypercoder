@@ -70,7 +70,8 @@
 ### Where sessions run
 
 - **This Mac, your server or the cloud:** the arrow of “New” lets you choose, for each project.
-- **Your own server over SSH:** type its name in Settings. Sessions run there inside `tmux`, in `~/hypercoder/<project>`, go on when you quit the app and reconnect by themselves. The server (Linux) needs `tmux` and the agents installed and signed in.
+- **New session screen:** pick the agent (Claude, Codex or Cursor CLI) and the place (this Mac, your servers or the cloud). A table shows what is installed in each one, its version and whether you are signed in. ⌘N starts what you last picked in that project.
+- **Your own server over SSH:** add one or several from the new session screen or in Settings. Sessions run there inside `tmux`, in `~/hypercoder/<project>`, go on when you quit the app and reconnect by themselves. The server (Linux) needs `tmux` and the agents installed and signed in.
 - **Claude's or Cursor's cloud:** those sessions are read on their web page; Claude's can also be messaged from here and brought to the Mac.
 - **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to its cloud.
 

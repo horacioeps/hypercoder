@@ -255,6 +255,7 @@ final class AppStore {
         terminalFontSize = defaults.object(forKey: "terminalFontSize") as? Double ?? 13
         terminalLineSpacing = defaults.object(forKey: "terminalLineSpacing2") as? Double ?? 1.32
         places = defaults.dictionary(forKey: "runPlaces") as? [String: String] ?? [:]
+        agents = defaults.dictionary(forKey: "runAgents") as? [String: String] ?? [:]
         remoteHost = defaults.string(forKey: "remoteHost") ?? ""
         if let d = defaults.data(forKey: "remoteSessions"), let list = try? JSONDecoder().decode([RemoteSession].self, from: d) {
             // A cloud one without address was never created.
@@ -805,10 +806,12 @@ final class AppStore {
         launch(id: row.id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
     }
 
-    func newSession(_ kind: AgentKind = .claude) {
+    /// Without `kind`, the agent chosen for this project.
+    func newSession(_ chosen: AgentKind? = nil) {
         guard let project = currentPath else { addProjectViaPanel(); return }
+        let kind = chosen ?? agent(for: project)
         switch place(for: project) {
-        case .ssh: if let host = validRemoteHost { newSession(kind, on: host); return }
+        case .ssh(let host): newSession(kind, on: host); return
         case .cloud where Cloud.supports(kind):
             if let task = askTask(kind) { startInCloud(kind, task: task, project: project) }
             return
@@ -826,12 +829,14 @@ final class AppStore {
 
     // MARK: Sessions on another machine
 
-    /// Machine for those sessions, as you would write it after `ssh` (Settings); empty: none.
+    /// Machines for those sessions, as you would write them after `ssh`, separated by commas; empty: none.
     var remoteHost = "" { didSet { defaults.set(remoteHost, forKey: "remoteHost") } }
-    var validRemoteHost: String? {
-        let h = remoteHost.trimmingCharacters(in: .whitespaces)
-        return Remote.isValidHost(h) ? h : nil
+    var remoteHosts: [String] { Remote.hosts(remoteHost) }
+    func addRemoteHost(_ h: String) {
+        guard Remote.isValidHost(h), !remoteHosts.contains(h) else { return }
+        remoteHost = (remoteHosts + [h]).joined(separator: ", ")
     }
+    func removeRemoteHost(_ h: String) { remoteHost = remoteHosts.filter { $0 != h }.joined(separator: ", ") }
     private(set) var remotes: [String: RemoteSession] = [:] {
         didSet { if let d = try? JSONEncoder().encode(Array(remotes.values)) { defaults.set(d, forKey: "remoteSessions") } }
     }
@@ -846,16 +851,21 @@ final class AppStore {
     var places: [String: String] = [:] { didSet { defaults.set(places, forKey: "runPlaces") } }
     func place(for project: String) -> RunPlace {
         let p = places[project].flatMap(RunPlace.init) ?? .mac
-        return p == .ssh && validRemoteHost == nil ? .mac : p
+        guard case .ssh(let host) = p else { return p }
+        if host.isEmpty { return remoteHosts.first.map { .ssh($0) } ?? .mac }
+        return remoteHosts.contains(host) ? p : .mac
     }
+
+    /// Agent of each project's new sessions (`AgentKind`), as last chosen.
+    var agents: [String: String] = [:] { didSet { defaults.set(agents, forKey: "runAgents") } }
+    func agent(for project: String) -> AgentKind { agents[project].flatMap(AgentKind.init) ?? .claude }
+    /// The one ⌘N starts.
+    var newSessionAgent: AgentKind { currentPath.map { agent(for: $0) } ?? .claude }
 
     /// Where a new session of that agent would run: nil = this Mac, empty = the cloud.
     func newSessionHost(_ kind: AgentKind) -> String? {
-        switch currentPath.map({ place(for: $0) }) ?? .mac {
-        case .mac: return nil
-        case .ssh: return validRemoteHost
-        case .cloud: return Cloud.supports(kind) ? "" : nil
-        }
+        let p = currentPath.map { place(for: $0) } ?? .mac
+        return p == .cloud && !Cloud.supports(kind) ? nil : p.host
     }
 
     /// What to run in a terminal instead of the agent (creating a cloud session, bringing one here).

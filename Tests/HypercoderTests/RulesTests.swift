@@ -324,3 +324,31 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(AppStore.lastActivity(of: "/q", scanned: [], live: [live("s", prompted: 1, status: 900_000)]) == 0)
     }
 }
+
+@Suite struct NewSessionPaneTests {
+    @Test func placesAreSavedAndRead() {
+        for p in [RunPlace.mac, .cloud, .ssh("labserver")] { #expect(RunPlace(rawValue: p.rawValue) == p) }
+        #expect(RunPlace(rawValue: "ssh") == .ssh("")) // from before there could be several
+        #expect(RunPlace(rawValue: "moon") == nil)
+    }
+    @Test func severalMachines() {
+        #expect(Remote.hosts("labserver") == ["labserver"])
+        #expect(Remote.hosts(" labserver, me@other;labserver -oProxy=x ") == ["labserver", "me@other"])
+        #expect(Remote.hosts("").isEmpty)
+        #expect(Remote.configured("Host lab lab.example.org\n  HostName x\nHost *\nhost\tother\n") == ["lab", "other"])
+    }
+    @Test func readsWhatAMachineHas() {
+        let out = "Welcome!\nhc|tmux||missing\nhc|codex|codex-cli 0.180.0-alpha.5.1|no\nhc|cursor||missing\nhc|claude|2.1.357 (Claude Code)|yes\n"
+        let i = PlaceInfo.parse(out)
+        #expect(i?.tmux == false)
+        #expect(i?.agents == [.codex: AgentInfo(version: "0.180.0-alpha.5.1", account: .no), .cursor: AgentInfo(), .claude: AgentInfo(version: "2.1.357", account: .yes)])
+        #expect(PlaceInfo.parse("Welcome!") == nil)
+    }
+    @Test func signedInOrNot() {
+        #expect(AgentInfo.account("{\n  \"loggedIn\": true") == .yes)
+        #expect(AgentInfo.account("{\n  \"loggedIn\": false") == .no)
+        #expect(AgentInfo.account("Logged in using ChatGPT") == .yes)
+        #expect(AgentInfo.account("Not logged in") == .no)
+        #expect(AgentInfo.account("Error loading configuration") == .unknown)
+    }
+}

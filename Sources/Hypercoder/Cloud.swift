@@ -2,8 +2,37 @@ import AppKit
 import SwiftUI
 
 /// Where a project's new sessions run.
-enum RunPlace: String, CaseIterable {
-    case mac, ssh, cloud
+enum RunPlace: Hashable {
+    case mac, ssh(String), cloud
+
+    /// How it is saved: «mac», «cloud», «ssh:machine». Plain «ssh», from before there could be several, is the first one.
+    init?(rawValue: String) {
+        switch rawValue {
+        case "mac": self = .mac
+        case "cloud": self = .cloud
+        case "ssh": self = .ssh("")
+        default:
+            guard rawValue.hasPrefix("ssh:") else { return nil }
+            self = .ssh(String(rawValue.dropFirst(4)))
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .mac: return "mac"
+        case .cloud: return "cloud"
+        case .ssh(let host): return "ssh:" + host
+        }
+    }
+
+    /// As sessions keep it: nil = this Mac, empty = the cloud.
+    var host: String? {
+        switch self {
+        case .mac: return nil
+        case .cloud: return ""
+        case .ssh(let host): return host
+        }
+    }
 
     var icon: String {
         switch self {
@@ -163,7 +192,9 @@ struct RunPlacePicker: View {
         if let p = store.currentPath {
             Picker("Dónde corre", selection: Binding(get: { store.place(for: p) }, set: { store.places[p] = $0.rawValue })) {
                 Label("Este Mac", systemImage: "laptopcomputer").tag(RunPlace.mac)
-                if let host = store.validRemoteHost { Label { Text(verbatim: host) } icon: { Image(systemName: "server.rack") }.tag(RunPlace.ssh) }
+                ForEach(store.remoteHosts, id: \.self) { host in
+                    Label { Text(verbatim: host) } icon: { Image(systemName: "server.rack") }.tag(RunPlace.ssh(host))
+                }
                 Label("Nube (Claude y Cursor)", systemImage: "cloud").tag(RunPlace.cloud)
             }
             .pickerStyle(.inline)
@@ -178,11 +209,11 @@ struct ContinueItems: View {
     var body: some View {
         if store.remotes[id] == nil, let s = store.scannedSession(id) {
             let kind = s.kind ?? .claude
-            let host = kind == .cursor ? nil : store.validRemoteHost
+            let hosts = kind == .cursor ? [] : store.remoteHosts
             let cloud = kind == .claude || (kind == .cursor && CursorCLISessions.isNewFormat(id))
-            if host != nil || cloud {
+            if !hosts.isEmpty || cloud {
                 Menu("Continuar en…") {
-                    if let host { Button { store.continueOnHost(s, host: host) } label: { Text(verbatim: host) } }
+                    ForEach(hosts, id: \.self) { host in Button { store.continueOnHost(s, host: host) } label: { Text(verbatim: host) } }
                     if cloud { Button("Nube") { store.continueInCloud(s) } }
                 }
                 .disabled(store.state(of: id) == .working)

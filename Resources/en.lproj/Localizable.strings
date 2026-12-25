@@ -291,8 +291,6 @@
 "Reabrir" = "Reopen";
 "Elige una sesión o empieza una nueva" = "Choose a session or start a new one";
 "Nueva sesión  ⌘N" = "New Session  ⌘N";
-"Elige una sesión a la izquierda" = "Choose a session on the left";
-"o crea una nueva con ⌘N" = "or create a new one with ⌘N";
 "Añadir proyecto (⌘O)" = "Add project (⌘O)";
 "Abrir sesión" = "Open Session";
 "Sin mensajes todavía." = "No messages yet.";
@@ -335,7 +333,7 @@
 "Terminar en %@…" = "End on %@…";
 "Desconectar (sigue en %@)" = "Disconnect (goes on on %@)";
 "Desconectada o terminada. Al reabrirla sigue donde estaba." = "Disconnected or ended. Reopen it to pick up where it was.";
-"Otra máquina por SSH para sesiones nuevas (vacío = ninguna)" = "Another machine over SSH for new sessions (empty = none)";
+"Otras máquinas por SSH para sesiones nuevas, separadas por comas" = "Other machines over SSH for new sessions, separated by commas";
 "Nube" = "Cloud";
 "Corre en la nube: sigue aunque apagues el Mac" = "Runs in the cloud: it goes on even if you turn off the Mac";
 "Nueva sesión de %@ en la nube" = "New %@ session in the cloud";
@@ -498,3 +496,28 @@
 "(No ha contestado.)" = "(Did not answer.)";
 "Detenido antes de terminar." = "Stopped before finishing.";
 "detenido" = "stopped";
+
+/* New session pane */
+"Quitar %@ de la lista" = "Remove %@ from the list";
+"Otra máquina" = "Another machine";
+"Escribir otra…" = "Type another…";
+"Añade una máquina a la que entras por SSH sin contraseña. Clic derecho en ella para quitarla" = "Adds a machine you reach over SSH without a password. Right-click it to remove it";
+"Otra máquina por SSH" = "Another machine over SSH";
+"Escríbela como detrás de «ssh»: usuario@máquina o su nombre en ~/.ssh/config. Tiene que ser Linux y dejarte entrar sin contraseña." = "Write it as you would after “ssh”: user@machine or its name in ~/.ssh/config. It must run Linux and let you in without a password.";
+"Codex no se puede abrir en la nube desde aquí" = "Codex can't be opened in the cloud from here";
+"Sin conexión con %@. ¿Necesita VPN?" = "No connection to %@. Does it need a VPN?";
+"Falta tmux en %@: sin él no se pueden abrir sesiones allí." = "tmux is missing on %@: sessions can't be opened there without it.";
+"%@ no está instalado en %@." = "%@ is not installed on %@.";
+"%@ te pedirá iniciar sesión en %@." = "%@ will ask you to sign in on %@.";
+"Instalación y versiones" = "Installation and versions";
+"Comprobar otra vez" = "Check again";
+"Tienes una más nueva en otro sitio: %@" = "You have a newer one elsewhere: %@";
+"No desde aquí" = "Not from here";
+"Comprobando…" = "Checking…";
+"Falta en este Mac" = "Missing on this Mac";
+"Sin iniciar sesión" = "Not signed in";
+"Con tu cuenta" = "With your account";
+"Sin conexión" = "No connection";
+"No instalado" = "Not installed";
+"Listo" = "Ready";
+"Instalado" = "Installed";
