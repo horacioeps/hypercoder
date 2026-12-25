@@ -586,7 +586,7 @@ final class FlowStore {
         guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, !AppStore.shared.isHidden(r.data.project) else { return }
         let c = UNMutableNotificationContent()
         c.title = r.data.title
-        c.subtitle = (r.data.project as NSString).lastPathComponent
+        c.subtitle = ProjectNames.shown(r.data.project)
         c.body = r.failed ? tr("Ha terminado con errores.") : tr("Ha terminado.")
         c.sound = .default
         c.userInfo = ["flowRun": r.id]

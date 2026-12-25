@@ -112,6 +112,13 @@ struct SettingsView: View {
                 Toggle("Separar las sesiones archivadas en Cursor", isOn: $s.useCursorArchive)
             }
             Section {
+                @Bindable var faena = FaenaStore.shared
+                TextField("Servidor de Faena (vacío = sin usar)", text: $faena.server)
+                TextField("Fichero con el token de Faena", text: $faena.tokenFile)
+            } header: { Text(verbatim: "Faena") } footer: {
+                Text("Enlaza sesiones de Claude con tareas. El fichero lleva una línea FAENA_TOKEN=…").font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 HStack {
                     Text("Fichero de ajustes").foregroundStyle(.secondary)
                     Spacer()

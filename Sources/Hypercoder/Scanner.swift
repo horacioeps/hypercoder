@@ -100,9 +100,9 @@ func isInside(_ cwd: String, _ project: String) -> Bool {
 /// failing that, the folder itself. A Claude worktree counts as its repository.
 func projectName(of cwd: String, projects: [String]) -> String {
     if let p = projects.filter({ isInside(cwd, $0) }).max(by: { normPath($0).count < normPath($1).count }) {
-        return (p as NSString).lastPathComponent
+        return ProjectNames.shown(p)
     }
-    return (repoFolder(cwd) as NSString).lastPathComponent
+    return ProjectNames.shown(repoFolder(cwd))
 }
 
 /// The repository a Claude worktree belongs to; any other folder, unchanged.

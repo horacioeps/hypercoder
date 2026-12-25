@@ -5,7 +5,7 @@ import UserNotifications
 struct Project: Codable, Hashable, Identifiable {
     let path: String
     var id: String { path }
-    var name: String { (path as NSString).lastPathComponent }
+    var name: String { ProjectNames.shown(path) }
 }
 
 enum RowState: Equatable {
@@ -464,6 +464,7 @@ final class AppStore {
             updateTurns(t)
         }
         if ticks % 10 == 3 { DayStore.shared.sample(visible: showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
+        if ticks % 600 == 4 { FaenaStore.shared.refresh() } // every 5 minutes
         if ticks % 20 == 15 { sleepIdleSessions() }
         if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
@@ -1489,7 +1490,7 @@ final class AppStore {
         let title = row(sessionId, in: project)?.title ?? given ?? tr("Sesión")
         let c = UNMutableNotificationContent()
         c.title = title
-        c.subtitle = (project as NSString).lastPathComponent
+        c.subtitle = ProjectNames.shown(project)
         c.body = body ?? tr("\((terminals[sessionId]?.kind ?? .claude).label) ha terminado o te necesita.")
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
@@ -1572,7 +1573,7 @@ final class AppStore {
     func syncGit(_ project: String) {
         guard let g = git[project], g.isRepo else { return }
         let a = NSAlert()
-        a.messageText = tr("Sincronizar «\((project as NSString).lastPathComponent)» con GitHub")
+        a.messageText = tr("Sincronizar «\(ProjectNames.shown(project))» con GitHub")
         a.informativeText = tr("Rama \(g.branch). Se bajan los cambios del remoto (git pull --rebase) y se suben los tuyos (git push). Los cambios sin commit no se tocan.")
         a.addButton(withTitle: tr("Sincronizar"))
         a.addButton(withTitle: tr("Cancelar"))

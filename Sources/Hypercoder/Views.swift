@@ -147,7 +147,7 @@ struct MemoryList: View {
                 if let path = p.project {
                     Button { store.showMemoryList = false; store.select(project: path) } label: {
                         VStack(alignment: .leading, spacing: sp(3)) {
-                            row((path as NSString).lastPathComponent, p.bytes, size: 13, weight: .medium)
+                            row(ProjectNames.shown(path), p.bytes, size: 13, weight: .medium)
                             if p.bytes > 0 { bar(p.bytes, of: parts.first?.bytes ?? 0) }
                             ForEach(p.sessions, id: \.info.pid) { s in
                                 HStack(spacing: sp(4)) {
@@ -328,6 +328,7 @@ struct ProjectActions: View {
         Picker("Tipo de proyecto", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
             ForEach(ProjectKind.allCases, id: \.self) { Text(verbatim: $0.label).tag(ProjectKind?.some($0)) }
         }
+        Button("Cambiar el nombre que se ve…") { ProjectNames.ask(project) }
         Button("Cerrar proyecto") { store.close(project: project) }
     }
 }

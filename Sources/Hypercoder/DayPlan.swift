@@ -105,11 +105,16 @@ final class DayStore {
 
     func isSnoozed(_ id: String) -> Bool { plan.snoozed[id] != nil }
 
-    func snooze(_ id: String, until: Date, title: String, cwd: String) {
+    func snooze(_ id: String, until: Date, title: String, cwd: String, tellFaena: Bool = true) {
         plan.snoozed[id] = .init(until: until, title: title, cwd: cwd)
         AppStore.shared.snoozedChanged(id)
+        if tellFaena { FaenaStore.shared.snoozed(id, until: until) }
     }
-    func wake(_ id: String) { plan.snoozed[id] = nil }
+    func wake(_ id: String, tellFaena: Bool = true) {
+        guard plan.snoozed.removeValue(forKey: id) != nil else { return }
+        AppStore.shared.snoozedChanged(id)
+        if tellFaena { FaenaStore.shared.woken(id) }
+    }
     func setLimit(_ minutes: Int?, for id: String) { plan.setLimit(minutes, for: id) }
     func move(_ old: String, to new: String) { plan.move(old, to: new) }
 
@@ -136,7 +141,9 @@ func snoozeText(_ d: Date) -> String {
     let time = d.formatted(date: .omitted, time: .shortened)
     if Calendar.current.isDateInToday(d) { return time }
     if Calendar.current.isDateInTomorrow(d) { return tr("mañana, \(time)") }
-    return d.formatted(.dateTime.weekday(.wide)) + ", " + time
+    // Within a week the weekday is enough.
+    let near = d.timeIntervalSinceNow < 6 * 86_400
+    return d.formatted(near ? .dateTime.weekday(.wide) : .dateTime.day().month(.abbreviated)) + ", " + time
 }
 
 /// In the menus of a session.

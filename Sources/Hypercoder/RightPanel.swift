@@ -32,6 +32,9 @@ struct RightPanel: View {
                     activityCard
                 }
                 themeCard
+                if let id, FaenaStore.shared.isOn, store.row(id, in: project.path)?.kind == .claude {
+                    card("Tarea de Faena", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
+                }
                 if let id { forkCard(id) }
                 if let id { contextCard(id) }
                 tokensCard(id)

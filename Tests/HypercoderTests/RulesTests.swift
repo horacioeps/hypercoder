@@ -438,3 +438,34 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(early.isEmpty && onTime == ["a"] && p.snoozed.isEmpty)
     }
 }
+
+@Suite struct FaenaTests {
+    private func t(_ text: String, start: String? = nil) -> FaenaTask { FaenaTask(id: text, path: "a.md", line: 1, raw: "", text: text, start: start) }
+    private let s1 = "78997911-5b79-4771-9550-3c4fe28268aa", s2 = "00000000-5b79-4771-9550-3c4fe28268aa"
+
+    @Test func linksLiveInTheText() {
+        let one = t(t("Llamar a [[Ana López|Ana]] #work").linked(to: s1, project: "Uno [x]"))
+        let two = t(one.linked(to: s2, project: "Dos"))
+        #expect(two.sessions == [s1, s2])
+        #expect(two.title == "Llamar a Ana #work")
+        #expect(two.unlinked(from: s2) == one.text)
+        #expect(one.unlinked(from: s1) == "Llamar a [[Ana López|Ana]] #work")
+    }
+    @Test func followsFaenaDates() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let today = ISO8601DateFormatter().date(from: "2026-12-25T11:00:00+01:00")!
+        let nine = ISO8601DateFormatter().date(from: "2026-12-28T09:00:00+01:00")!
+        func c(_ b: String??, _ n: String?) -> FaenaRules.Change { FaenaRules.change(before: b, now: n, today: today, calendar: cal) }
+        #expect(c(nil, "2026-12-28") == .none)
+        #expect(c(.some("2026-12-28"), "2026-12-28") == .none)
+        #expect(c(.some("2026-12-25"), "2026-12-28") == .snooze(until: nine))
+        #expect(c(.some(nil), "2026-12-28") == .snooze(until: nine))
+        #expect(c(.some("2026-12-28"), "2026-12-25") == .wake)
+    }
+    @Test func searchServerAndToken() {
+        #expect(FaenaRules.search("critica bano", in: [t("Baño: lista crítica"), t("Otra")]).count == 1)
+        #expect(FaenaRules.server("https://x.org/")?.absoluteString == "https://x.org")
+        #expect(FaenaRules.server("http://x.org") == nil && FaenaRules.server("http://127.0.0.1:8770") != nil && FaenaRules.server("") == nil)
+        #expect(FaenaRules.token(inEnvFile: "A=1\nexport FAENA_TOKEN='abc'\n") == "abc")
+    }
+}

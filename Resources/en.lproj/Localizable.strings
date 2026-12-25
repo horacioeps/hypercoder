@@ -576,3 +576,21 @@
 "Llevas %lld minutos hoy: es el máximo que le pusiste." = "%lld minutes today: that's the maximum you set.";
 "Pospuestas" = "Snoozed";
 "vuelve: %@" = "back: %@";
+
+/* Faena, project names */
+"Nombre del proyecto en Hypercoder" = "Project name in Hypercoder";
+"La carpeta no cambia. Vacío: vuelve a llamarse como la carpeta." = "The folder does not change. Empty: it goes back to the folder's name.";
+"Cambiar el nombre que se ve…" = "Change the name shown…";
+"La dirección de Faena no vale: tiene que empezar por https." = "The Faena address is not valid: it must start with https.";
+"Falta FAENA_TOKEN en %@." = "FAENA_TOKEN is missing in %@.";
+"Fichero con el token de Faena" = "File with the Faena token";
+"La tarea ha cambiado en Obsidian. Vuelve a intentarlo." = "The task has changed in Obsidian. Try again.";
+"Faena contesta con el error %lld." = "Faena answers with error %lld.";
+"desde el %@" = "from %@";
+"Quitar el enlace" = "Remove the link";
+"Buscar una tarea para enlazarla" = "Search for a task to link";
+"Enlazar esta sesión con la tarea" = "Link this session to the task";
+"Con el enlace, posponer la sesión hasta otro día pospone la tarea, y al revés." = "Once linked, snoozing the session until another day postpones the task, and the other way round.";
+"Tarea de Faena" = "Faena task";
+"Servidor de Faena (vacío = sin usar)" = "Faena server (empty = not used)";
+"Enlaza sesiones de Claude con tareas. El fichero lleva una línea FAENA_TOKEN=…" = "Links Claude sessions to tasks. The file has a line FAENA_TOKEN=…";

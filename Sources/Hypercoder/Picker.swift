@@ -83,7 +83,7 @@ struct ProjectPicker: View {
         guard !q.isEmpty else { return recents }
         let words = q.split(separator: " ").map(String.init)
         return recents.filter { p in
-            let hay = p.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            let hay = (p + " " + ProjectNames.shown(p)).lowercased().folding(options: .diacriticInsensitive, locale: nil)
             return words.allSatisfy { hay.contains($0.folding(options: .diacriticInsensitive, locale: nil)) }
         }
     }
@@ -138,7 +138,7 @@ struct ProjectPicker: View {
     }
 
     private func row(_ path: String, selected: Bool) -> some View {
-        let name = (path as NSString).lastPathComponent
+        let name = ProjectNames.shown(path)
         let parent = ((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath
         let open = store.projects.contains { normPath($0.path) == path }
         return HStack(spacing: sp(8)) {

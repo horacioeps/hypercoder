@@ -125,7 +125,7 @@ struct FlowPane: View {
                 Menu {
                     ForEach(past) { r in
                         Button { flows.show(r.id) } label: {
-                            Text(verbatim: "\(r.data.title) — \((r.data.project as NSString).lastPathComponent) · " + (r.isRunning ? tr("en marcha") : r.data.started.formatted(date: .abbreviated, time: .shortened)))
+                            Text(verbatim: "\(r.data.title) — \(ProjectNames.shown(r.data.project)) · " + (r.isRunning ? tr("en marcha") : r.data.started.formatted(date: .abbreviated, time: .shortened)))
                         }
                     }
                 } label: { Label("Resultados · \(past.count)", systemImage: "clock.arrow.circlepath").font(.system(size: fs(12))) }
@@ -188,7 +188,7 @@ struct FlowPane: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: r.data.prompt).font(.system(size: fs(12))).lineLimit(2).help(r.data.prompt)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(verbatim: (r.data.project as NSString).lastPathComponent + " · " + (r.isRunning ? tr("en marcha") : r.wasStopped ? tr("detenido") : tr("terminado")) + " · " + Self.time(r.data.started, r.data.ended))
+                    Text(verbatim: ProjectNames.shown(r.data.project) + " · " + (r.isRunning ? tr("en marcha") : r.wasStopped ? tr("detenido") : tr("terminado")) + " · " + Self.time(r.data.started, r.data.ended))
                         .font(.system(size: fs(11))).foregroundStyle(.secondary)
                 }
             }

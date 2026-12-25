@@ -116,6 +116,10 @@ enum DebugSnapshot {
                         case "snooze": if w.count > 2, let sec = Double(w[2]), let p = s.currentPath { DayStore.shared.snooze(w[1], until: Date().addingTimeInterval(sec), title: s.title(forSession: w[1], liveName: nil), cwd: p) }
                         case "limit": if w.count > 2 { DayStore.shared.setLimit(Int(w[2]), for: w[1]) }
                         case "count-time": DayStore.shared.assumeFront = true
+                        case "faena": FaenaStore.shared.refresh()
+                        case "faena-link": if w.count > 2, let p = s.currentPath, let t = FaenaRules.search(w.dropFirst(2).joined(separator: " "), in: FaenaStore.shared.tasks).first { FaenaStore.shared.link(w[1], to: t, project: ProjectNames.shown(p)) }
+                        case "faena-unlink": if w.count > 1 { FaenaStore.shared.unlink(w[1]) }
+                        case "wake": if w.count > 1 { DayStore.shared.wake(w[1]) }
                         case "threads": s.toggleThreads()
                         case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }
