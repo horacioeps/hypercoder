@@ -380,7 +380,7 @@ final class AppStore {
     // MARK: Order of the projects: the last one opened or worked on, first
 
     /// When each project was last opened here or had activity in its sessions.
-    @ObservationIgnored private var lastUse: [String: Double] = [:]
+    @ObservationIgnored private(set) var lastUse: [String: Double] = [:]
     @ObservationIgnored private var visit: (project: String, since: Date, counted: Bool)?
     /// With the mouse over them the projects stay still, so none moves away from under a click.
     @ObservationIgnored var pointingAtProjects = false

@@ -69,28 +69,43 @@ enum CursorArchive {
     }
 }
 
-/// Cursor-style project picker: type to filter, ↑↓ to move, Return to open.
+/// Cursor-style project picker: type to filter, ↑↓ to move, Return to open. Beside it, the projects
+/// opened lately and the ones nobody opens any more.
 struct ProjectPicker: View {
+    /// Size of the window it opens in.
+    let space: CGSize
     @Environment(AppStore.self) private var store
     @State private var query = ""
     @State private var recents: [String] = []
     @State private var index = 0
     @FocusState private var focused: Bool
 
-    private var filtered: [String] {
-        let recents = recents.filter { !store.isHidden($0) }
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return recents }
-        let words = q.split(separator: " ").map(String.init)
-        return recents.filter { p in
-            let hay = (p + " " + ProjectNames.shown(p)).lowercased().folding(options: .diacriticInsensitive, locale: nil)
-            return words.allSatisfy { hay.contains($0.folding(options: .diacriticInsensitive, locale: nil)) }
-        }
+    private var filtered: [String] { recents.filter { !store.isHidden($0) && matches($0) } }
+
+    private func matches(_ p: String) -> Bool {
+        func plain(_ s: String) -> String { s.lowercased().folding(options: .diacriticInsensitive, locale: nil) }
+        let words = plain(query).split(separator: " ")
+        guard !words.isEmpty else { return true }
+        let hay = plain(p + " " + ProjectNames.shown(p))
+        return words.allSatisfy { hay.contains($0) }
     }
 
     var body: some View {
+        let width = min(space.width - 40, 1200), side = min(max(width * 0.44, 340), 520)
+        let height = min(space.height - 44 - 24, 680)
+        HStack(alignment: .top, spacing: sp(10)) {
+            search.frame(width: min(width - side - sp(10), 720), height: height).pickerCard()
+            ProjectHistoryPanels(height: height, matches: matches) { path in
+                store.showPicker = false
+                store.addProject(path, via: "picker-history")
+            }
+            .frame(width: side)
+        }
+    }
+
+    private var search: some View {
         let items = filtered
-        VStack(spacing: sp(0)) {
+        return VStack(spacing: sp(0)) {
             TextField("Abrir proyecto: escribe para buscar en los recientes de Cursor", text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: fs(14)))
@@ -117,14 +132,9 @@ struct ProjectPicker: View {
                     }
                     .padding(sp(6))
                 }
-                .frame(maxHeight: 420)
                 .onChange(of: index) { _, i in proxy.scrollTo(i) }
             }
         }
-        .frame(width: 720)
-        .background(RoundedRectangle(cornerRadius: rad(12)).fill(Color(nsColor: .windowBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: rad(12)).stroke(Color.primary.opacity(0.12)))
-        .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
         .onAppear {
             if store.useCursorRecents {
                 recents = (UserDefaults.standard.array(forKey: "cursorRecentsCache") as? [String]) ?? []

@@ -54,6 +54,7 @@
 - **Projects in the left panel, above their sessions,** each with its status, how many sessions wait for you and its memory. The last one opened or worked on comes first. Drag the line below the list to give it more or less room (double-click: just enough).
 - **Or as tabs in the top bar:** choose it in Settings; they also come back while the left panel is hidden. When they don't fit, the longest names are shortened, except the selected one.
 - **Add projects with ⌘O,** from the same recent projects Cursor uses.
+- **Project history in ⌘O.** Beside the search, the projects opened in the last 30 days and the ones left alone for longer, oldest folder first, counting Hypercoder, Cursor, Claude and Codex. The bin moves an unused project's folder to the Mac's Trash without asking, and Undo puts it back.
 - **Status dots:** green = working, orange = waiting for you, gray = idle. One click opens a session; with the arrow keys you only preview it (Return opens it).
 - **Agent and place always in sight:** a tag over each session, such as “Claude · This Mac”, “Codex · labserver” or “Cursor CLI · Cursor Cloud”. The “New in <project>” button and its menu say in which project and where before you start one.
 - **Activity log:** `~/Library/Logs/Hypercoder/activity.log` records each project you go to (and how you got there) and each session that starts, with its folder. It stays on this Mac and holds no conversations. Above 1 MB it is set aside as `activity.log.1`.

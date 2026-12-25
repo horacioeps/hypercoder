@@ -21,7 +21,9 @@ struct RootView: View {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.15).ignoresSafeArea()
                         .onTapGesture { store.showPicker = false }
-                    ProjectPicker().padding(.top, 44)
+                    GeometryReader { g in
+                        ProjectPicker(space: g.size).padding(.top, 44).frame(maxWidth: .infinity)
+                    }
                 }
             }
             if store.showTasks {

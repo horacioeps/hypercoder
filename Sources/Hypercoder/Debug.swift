@@ -123,6 +123,12 @@ enum DebugSnapshot {
                         case "tasks": s.openTasks()
                         case "tasks-time": let a = Date(), c = s.projects.map { TaskMatch.Candidate(path: $0.path, names: [$0.name]) }, k = TaskMatch.know(FaenaStore.shared.tasks, among: c), b = Date(); _ = TaskMatch.list("a", tasks: FaenaStore.shared.tasks, known: k, current: nil); try? "\(FaenaStore.shared.tasks.count) \(b.timeIntervalSince(a)) \(Date().timeIntervalSince(b))".write(toFile: path + ".time.txt", atomically: true, encoding: .utf8)
                         case "task-start": if let p = s.currentPath, let x = TaskMatch.list(w.dropFirst().joined(separator: " "), tasks: FaenaStore.shared.tasks, known: TaskMatch.know(FaenaStore.shared.tasks, among: []), current: nil).last { s.start(from: x, in: p) }
+                        case "picker": s.showPicker.toggle()
+                        case "history": // what the ⌘O lists would show, and how long reading it takes
+                            let a = Date(), h = ProjectHistory.load(open: s.projects.map(\.path), lastUse: s.lastUse, cursorRecents: true)
+                            func text(_ k: KnownProject) -> String { "\(k.created?.description.prefix(10) ?? "-") \(k.opened?.description.prefix(16) ?? "-") \(k.inside) \(k.path)" }
+                            try? (["\(Date().timeIntervalSince(a)) s", "RECENT"] + h.recent.map(text) + ["UNUSED"] + h.unused.map(text)).joined(separator: "\n")
+                                .write(toFile: path + ".history.txt", atomically: true, encoding: .utf8)
                         case "threads": s.toggleThreads()
                         case "only-results": s.onlyResults.toggle()
                         case "screen": if w.count > 1, let t = s.terminals[w[1]]?.view.getTerminal() {

@@ -206,6 +206,19 @@ final class Scanner: @unchecked Sendable {
         return out.sorted { $0.modified > $1.modified }
     }
 
+    /// Every folder with Claude conversations and when the last of them changed, without reading them.
+    func folderUses() -> [(folder: String, at: Date)] {
+        let fm = FileManager.default
+        return ((try? fm.contentsOfDirectory(atPath: Paths.projects.path)) ?? []).compactMap { dir in
+            let url = Paths.projects.appendingPathComponent(dir)
+            let files = (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            let dates = files.filter { $0.pathExtension == "jsonl" }
+                .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+            guard let last = dates.max(), let cwd = cwdOf(dir: dir, url: url) else { return nil }
+            return (cwd, last)
+        }
+    }
+
     /// Working directory of a ~/.claude/projects folder (read from the first .jsonl that has it).
     private func cwdOf(dir: String, url: URL) -> String? {
         if let c = dirCwd[dir] { return c }

@@ -575,3 +575,40 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(shortened("Annual report 2026", to: 14) == "Annual report…")
     }
 }
+
+@Suite struct ProjectHistoryRules {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private func ago(_ days: Double) -> Date { now.addingTimeInterval(-days * 86_400) }
+
+    private func build(_ c: [String], _ uses: [(folder: String, at: Date)], open: [String] = [], created: [String: Double] = [:]) -> ProjectHistory {
+        ProjectHistory.build(candidates: c, uses: uses, open: open, now: now) { p in (created[p].map(ago), nil) }
+    }
+
+    @Test func recentNewestFirstAndUnusedOldestFolderFirst() {
+        let h = build(["/a", "/b", "/c", "/d", "/e"], [("/a", ago(5)), ("/b", ago(1)), ("/c", ago(40)), ("/d/sub", ago(31))],
+                      created: ["/c": 100, "/d": 300, "/e": 200])
+        #expect(h.recent.map(\.path) == ["/b", "/a"])
+        #expect(h.unused.map(\.path) == ["/d", "/e", "/c"])
+        #expect(h.unused[1].opened == nil)
+    }
+
+    @Test func windowsClosedTogetherKeepCursorsOrder() {
+        #expect(build(["/a", "/b"], [("/b", ago(2).addingTimeInterval(20)), ("/a", ago(2))]).recent.map(\.path) == ["/a", "/b"])
+    }
+
+    @Test func aFolderWithSomethingInUseInsideIsNeverOffered() {
+        // The parent of a project in use, and of one open here.
+        let h = build(["/all", "/all/x", "/more", "/box", "/box/old"], [("/all/x", ago(3)), ("/all", ago(90))], open: ["/more/y"])
+        #expect(h.recent.map(\.path) == ["/all/x"])
+        #expect(h.unused.map(\.path) == ["/box", "/box/old"])
+        #expect(h.unused.map(\.inside) == [1, 0])
+        #expect(build(["/a", "/a/old"], [("/a", ago(1)), ("/a/old", ago(50))]).unused.map(\.partOf) == ["/a"])
+    }
+
+    @Test func whichFoldersCanBeProjects() {
+        for p in ["/u/h", "/u", "/tmp/x", "/u/h/.ssh", "/u/h/Library/Mobile/x", "/u/h/Documents", "/u/h/p/.build/checkouts/q", "/u/hh/x"] {
+            #expect(!ProjectHistory.isProjectFolder(p, home: "/u/h"), "\(p)")
+        }
+        for p in ["/u/h/p", "/u/h/Documents/p", "/u/h/work/Library"] { #expect(ProjectHistory.isProjectFolder(p, home: "/u/h"), "\(p)") }
+    }
+}
