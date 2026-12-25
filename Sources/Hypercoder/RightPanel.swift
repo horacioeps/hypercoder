@@ -215,7 +215,7 @@ struct RightPanel: View {
     // MARK: Activity across all projects
 
     private var activityCard: some View {
-        let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
@@ -225,8 +225,9 @@ struct RightPanel: View {
         }
         let waitingIds = Set(waiting.map(\.sessionId))
         let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) }
+        let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) }
         return card("Sesiones abiertas · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
-            if all.isEmpty && store.recentlyEnded.isEmpty {
+            if all.isEmpty && ended.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
             group("Trabajando", working, color: .green) { _ in tr("trabajando") }
@@ -236,7 +237,7 @@ struct RightPanel: View {
             group("En reposo", idle, color: .gray) { l in
                 tr("parada · \(compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)))")
             }
-            let asleep = store.sleeping.values.sorted { $0.id < $1.id }
+            let asleep = store.sleeping.values.filter { !store.isHidden($0.project) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
                 heading(tr("Dormidas") + " · \(asleep.count)")
                 ForEach(asleep, id: \.id) { z in
@@ -247,9 +248,9 @@ struct RightPanel: View {
                     }
                 }
             }
-            if !store.recentlyEnded.isEmpty {
+            if !ended.isEmpty {
                 heading(tr("Cerradas hace poco"))
-                ForEach(store.recentlyEnded, id: \.info.sessionId) { e in
+                ForEach(ended, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
                                 state: tr("cerrada · \(compactAge(e.at))"), color: .secondary.opacity(0.5), agent: e.info.agent,
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {

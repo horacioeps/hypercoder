@@ -37,7 +37,7 @@ struct TabBar: View {
         HStack(spacing: sp(0)) {
             if store.showsTabs {
                 TabsLayout(spacing: 3) {
-                    ForEach(store.projects) { p in
+                    ForEach(store.shownProjects) { p in
                         ProjectTab(project: p).layoutValue(key: KeepsWidth.self, value: p.path == store.currentPath)
                     }
                 }
@@ -53,7 +53,7 @@ struct TabBar: View {
                     .foregroundStyle(.secondary)
                     .help("Añadir proyecto (⌘O)")
                     Hint("⌘O").padding(.trailing, sp(6))
-                    if (2...4).contains(store.projects.count) { // with more, the room is for their names
+                    if (2...4).contains(store.shownProjects.count) { // with more, the room is for their names
                         Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
                     }
                 }
@@ -73,6 +73,7 @@ struct TabBar: View {
         if store.showsTabs, store.showMemory, store.memory.app > 0 { // otherwise it heads the project list
             MemoryButton().padding(.trailing, sp(12))
         }
+        WorkModeButton().padding(.trailing, sp(12))
         StyleMenu().padding(.trailing, 12)
         Button { store.showHints.toggle() } label: {
             HStack(spacing: sp(3)) {
@@ -90,6 +91,20 @@ struct TabBar: View {
     }
 }
 
+/// Hides or shows the personal projects. It doesn't say on screen that something is hidden.
+struct WorkModeButton: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        Button { store.toggleHidingPersonal() } label: {
+            Image(systemName: store.hidingPersonal ? "briefcase" : "eye").font(.system(size: fs(11)))
+                .foregroundStyle(.secondary).frame(width: 20, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(store.hidingPersonal ? "Vista de trabajo (⌃⌘H)" : "Ocultar los proyectos personales (⌃⌘H)")
+        .accessibilityLabel(Text("Vista de trabajo (⌃⌘H)"))
+    }
+}
+
 /// Total memory; a click shows what each project uses.
 struct MemoryButton: View {
     @Environment(AppStore.self) private var store
@@ -98,7 +113,7 @@ struct MemoryButton: View {
         Button { store.showMemoryList.toggle() } label: {
             HStack(spacing: sp(4)) {
                 Image(systemName: "memorychip").font(.system(size: fs(10)))
-                Text(formatMemory(store.memory.total)).font(.system(size: fs(11)).monospacedDigit())
+                Text(formatMemory(store.shownMemory)).font(.system(size: fs(11)).monospacedDigit())
             }
             .foregroundStyle(.secondary)
             .contentShape(Rectangle())
@@ -114,7 +129,7 @@ struct MemoryList: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        let parts = MemoryPart.list(store.memory, projects: store.projects.map(\.path), live: store.live)
+        let parts = MemoryPart.list(store.memory, projects: store.shownProjects.map(\.path), live: store.live)
         ViewThatFits(in: .vertical) {
             content(parts)
             ScrollView { content(parts) }
@@ -126,7 +141,7 @@ struct MemoryList: View {
 
     private func content(_ parts: [MemoryPart]) -> some View {
         VStack(alignment: .leading, spacing: sp(8)) {
-            row(tr("Memoria total"), store.memory.total, size: 13, weight: .semibold)
+            row(tr("Memoria total"), store.shownMemory, size: 13, weight: .semibold)
             Divider()
             ForEach(parts) { p in
                 if let path = p.project {
@@ -310,6 +325,9 @@ struct ProjectActions: View {
     let project: Project
     var body: some View {
         Button("Abrir en el Finder") { openInFinder(project.path) }
+        Picker("Tipo de proyecto", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
+            ForEach(ProjectKind.allCases, id: \.self) { Text(verbatim: $0.label).tag(ProjectKind?.some($0)) }
+        }
         Button("Cerrar proyecto") { store.close(project: project) }
     }
 }
@@ -345,7 +363,7 @@ struct ProjectList: View {
 
     var body: some View {
         let row = fs(14) + sp(14)
-        let height = Self.height(rows: store.projects.count, row: row, dragged: store.projectsHeight, panel: panelHeight)
+        let height = Self.height(rows: store.shownProjects.count, row: row, dragged: store.projectsHeight, panel: panelHeight)
         VStack(spacing: 0) {
             HStack(spacing: sp(6)) {
                 Text("Proyectos").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
@@ -363,7 +381,7 @@ struct ProjectList: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(store.projects) { ProjectRow(project: $0).frame(height: row).id($0.path) }
+                        ForEach(store.shownProjects) { ProjectRow(project: $0).frame(height: row).id($0.path) }
                     }
                     .padding(.horizontal, sp(8))
                 }

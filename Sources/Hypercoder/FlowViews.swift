@@ -73,7 +73,9 @@ struct FlowPane: View {
     let project: Project
     @State private var selected: String?
 
-    private var run: FlowRun? { flows.run(panel == .swarms ? flows.shownSwarmRun : flows.shownWorkflowRun) }
+    private var run: FlowRun? {
+        flows.run(panel == .swarms ? flows.shownSwarmRun : flows.shownWorkflowRun).flatMap { AppStore.shared.isHidden($0.data.project) ? nil : $0 }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -118,7 +120,7 @@ struct FlowPane: View {
                 Text(verbatim: "Agentic Swarm").font(.system(size: fs(14), weight: .bold))
             }
             Spacer(minLength: 0)
-            let past = flows.runs.filter { ($0.data.swarm != nil) == (panel == .swarms) }
+            let past = flows.runs.filter { ($0.data.swarm != nil) == (panel == .swarms) && !AppStore.shared.isHidden($0.data.project) }
             if !past.isEmpty {
                 Menu {
                     ForEach(past) { r in

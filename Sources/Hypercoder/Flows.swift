@@ -583,7 +583,7 @@ final class FlowStore {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(old.id + ".json"))
             runs.removeAll { $0.id == old.id }
         }
-        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped else { return }
+        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, !AppStore.shared.isHidden(r.data.project) else { return }
         let c = UNMutableNotificationContent()
         c.title = r.data.title
         c.subtitle = (r.data.project as NSString).lastPathComponent

@@ -182,7 +182,7 @@ final class AppStore {
     /// Height given to the project list by dragging its edge; 0 = what it needs.
     var projectsHeight: Double = 0 { didSet { defaults.set(projectsHeight, forKey: "projectsHeight") } }
     /// With the left panel hidden the tabs come back, so the projects never go out of sight.
-    var showsTabs: Bool { projectsInBar || !showLeftPanel || projects.isEmpty }
+    var showsTabs: Bool { projectsInBar || !showLeftPanel || shownProjects.isEmpty }
 
     /// Sessions of a project that wait for you, and whether any is working.
     func activity(of project: String) -> (waiting: Int, working: Bool) {
@@ -267,6 +267,9 @@ final class AppStore {
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
         useCursorArchive = defaults.object(forKey: "useCursorArchive") as? Bool ?? true
+        projectKinds = (defaults.dictionary(forKey: "projectKinds") as? [String: String] ?? [:]).compactMapValues(ProjectKind.init)
+        hidingPersonal = defaults.bool(forKey: "hidingPersonal")
+        leaveHiddenProject()
         let savedScale = defaults.double(forKey: "fontScale")
         fontScale = savedScale > 0 ? savedScale : 1
         ShellEnv.preload()
@@ -285,6 +288,77 @@ final class AppStore {
         defaults.set(projects.map(\.path), forKey: "projects")
         defaults.set(currentPath, forKey: "currentPath")
         defaults.set(selection, forKey: "selection")
+    }
+
+    // MARK: Personal projects, which one button hides (at the office, sharing the screen…)
+
+    /// What you said each project is, by normalized path.
+    private(set) var projectKinds: [String: ProjectKind] = [:] { didSet { defaults.set(projectKinds.mapValues(\.rawValue), forKey: "projectKinds") } }
+    /// Only the work projects are in sight. It lasts across launches, so nothing personal comes back by itself.
+    private(set) var hidingPersonal = false { didSet { defaults.set(hidingPersonal, forKey: "hidingPersonal") } }
+
+    func kind(of project: String) -> ProjectKind? { projectKinds[normPath(project)] }
+
+    func setKind(_ k: ProjectKind, of project: String) {
+        projectKinds[normPath(project)] = k
+        leaveHiddenProject()
+        updateBadge()
+    }
+
+    /// Whether a folder (a project or one inside it) must not be seen now.
+    func isHidden(_ folder: String) -> Bool { hidingPersonal && ProjectKind.of(folder, kinds: projectKinds) != .work }
+
+    /// The projects in sight.
+    var shownProjects: [Project] { hidingPersonal ? projects.filter { !isHidden($0.path) } : projects }
+
+    /// Sessions go on working while hidden.
+    func toggleHidingPersonal() {
+        if !hidingPersonal, !projects.contains(where: { kind(of: $0.path) == .work }) {
+            let a = NSAlert()
+            a.messageText = tr("Di antes qué proyectos son de trabajo")
+            a.informativeText = tr("Clic derecho en un proyecto → «Tipo de proyecto». Al ocultar lo personal solo se ven los de trabajo; los que no tienen tipo también se ocultan.")
+            a.runModal()
+            return
+        }
+        hidingPersonal.toggle()
+        if hidingPersonal {
+            showPicker = false
+            showMemoryList = false
+            // Those already on screen or in the Notification Center may name a personal session.
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            leaveHiddenProject()
+        }
+        updateBadge()
+        tick += 1
+    }
+
+    /// With a hidden project open, goes to the first one in sight.
+    private func leaveHiddenProject() {
+        if let p = currentPath, !isHidden(p) { return }
+        currentPath = shownProjects.first?.path
+        defaults.set(currentPath, forKey: "currentPath")
+        if let p = currentPath { rescan(p) }
+    }
+
+    private func updateBadge() {
+        let n = attention.filter { id in !hidingPersonal || !isHidden(terminals[id]?.project ?? "") }.count
+        NSApp?.dockTile.badgeLabel = n == 0 ? nil : "\(n)"
+    }
+
+    /// A new project: asks what it is, if you use this.
+    private func askKind(of path: String) {
+        guard !projectKinds.isEmpty, kind(of: path) == nil else { return }
+        let guess = ProjectKind.guess(path)
+        let a = NSAlert()
+        a.messageText = tr("¿«\((path as NSString).lastPathComponent)» es personal o de trabajo?")
+        a.informativeText = tr("Sirve para ocultar los personales con un botón. Se cambia con clic derecho en el proyecto.")
+        for k in [guess, guess == .work ? .personal : .work] { a.addButton(withTitle: k.label) }
+        a.addButton(withTitle: tr("Luego"))
+        switch a.runModal() {
+        case .alertFirstButtonReturn: setKind(guess, of: path)
+        case .alertSecondButtonReturn: setKind(guess == .work ? .personal : .work, of: path)
+        default: break
+        }
     }
 
     // MARK: Order of the projects: the last one opened or worked on, first
@@ -366,7 +440,7 @@ final class AppStore {
         if ticks % 20 == 9 { saveOpenSessions() }
         if ticks == 2 { restoreOpenSessions() }
         if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
-        if ticks > 5, ticks % 4 == 1 { orderProjects() }
+        if ticks > 5, ticks % 4 == 1, NSApp.modalWindow == nil { orderProjects() }
         if ticks % 10 == 2, showMemory {
             let paths = projects.map(\.path), lv = live
             DispatchQueue.global(qos: .utility).async {
@@ -453,7 +527,7 @@ final class AppStore {
                 notify(sessionId: id, project: t.project)
             }
         }
-        NSApp.dockTile.badgeLabel = attention.isEmpty ? nil : "\(attention.count)"
+        updateBadge()
     }
 
     // MARK: Sidebar rows
@@ -704,11 +778,16 @@ final class AppStore {
 
     func addProject(_ path: String) {
         let p = normPath(path)
-        if !projects.contains(where: { normPath($0.path) == p }) { projects.append(Project(path: p)) }
+        if !projects.contains(where: { normPath($0.path) == p }) {
+            projects.append(Project(path: p))
+            save()
+            askKind(of: p)
+        }
         select(project: p)
     }
 
     func select(project path: String) {
+        guard !isHidden(path) else { return }
         currentPath = path
         if let id = selection[path] { attention.remove(id) }
         save()
@@ -718,8 +797,8 @@ final class AppStore {
     }
 
     func selectProject(index: Int) {
-        guard projects.indices.contains(index) else { return }
-        select(project: projects[index].path)
+        guard shownProjects.indices.contains(index) else { return }
+        select(project: shownProjects[index].path)
     }
 
     func close(project: Project) {
@@ -735,12 +814,13 @@ final class AppStore {
         for t in terminals.values where t.project == project.path { t.stop(); terminals[t.sessionId] = nil }
         sleeping = sleeping.filter { $0.value.project != project.path }
         projects.removeAll { $0.path == project.path }
-        if currentPath == project.path { currentPath = projects.first?.path }
+        if currentPath == project.path { currentPath = shownProjects.first?.path }
         save()
     }
 
     /// ⌘W / ⌘⇧W: go to the next or previous project, wrapping around.
     func cycleProject(back: Bool) {
+        let projects = shownProjects
         guard projects.count > 1, let cur = currentPath,
               let i = projects.firstIndex(where: { $0.path == cur }) else { return }
         let n = projects.count
@@ -777,7 +857,7 @@ final class AppStore {
         for (k, t) in terminals where !t.running && k != id { terminals[k] = nil }
         save()
         refreshPreviewIfNeeded()
-        NSApp.dockTile.badgeLabel = attention.isEmpty ? nil : "\(attention.count)"
+        updateBadge()
         wakeVisible()
     }
 
@@ -1378,7 +1458,7 @@ final class AppStore {
     // MARK: Notifications
 
     private func notify(sessionId: String, project: String) {
-        guard Bundle.main.bundleIdentifier != nil else { return }
+        guard Bundle.main.bundleIdentifier != nil, !isHidden(project) else { return }
         let title = row(sessionId, in: project)?.title ?? tr("Sesión")
         let c = UNMutableNotificationContent()
         c.title = title
@@ -1390,6 +1470,7 @@ final class AppStore {
     }
 
     func show(sessionId: String, project: String) {
+        guard !isHidden(project) else { return }
         if projects.contains(where: { $0.path == project }) { select(project: project) }
         select(session: sessionId, in: project)
         NSApp.activate(ignoringOtherApps: true)
@@ -1495,7 +1576,7 @@ final class AppStore {
 
     /// Right panel list, in the same order: working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
-        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         func waiting(_ l: LiveInfo) -> Bool {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
@@ -1517,6 +1598,7 @@ final class AppStore {
 
     /// Jumps to a session in any project (opening its tab if needed).
     func jump(to sessionId: String, cwd: String) {
+        guard !isHidden(cwd) else { return }
         let target = projects.first { isInside(cwd, $0.path) }?.path ?? {
             // A session working in a worktree belongs to its repository's tab.
             let folder = repoFolder(normPath(cwd))

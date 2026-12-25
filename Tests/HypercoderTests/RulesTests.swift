@@ -352,3 +352,18 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(AgentInfo.account("Error loading configuration") == .unknown)
     }
 }
+
+@Suite struct ProjectKindTests {
+    @Test func theClosestLabelledFolderCounts() {
+        let kinds: [String: ProjectKind] = ["/w": .work, "/w/music": .personal]
+        #expect(ProjectKind.of("/w", kinds: kinds) == .work)
+        #expect(ProjectKind.of("/w/tool/src", kinds: kinds) == .work)
+        #expect(ProjectKind.of("/w/music/loops", kinds: kinds) == .personal)
+        #expect(ProjectKind.of("/other", kinds: kinds) == nil) // hidden too
+        #expect(ProjectKind.of("/work", kinds: kinds) == nil)
+    }
+    @Test func suggestsByFolder() {
+        #expect(ProjectKind.guess("/Users/me/Documents/Personal/Home") == .personal)
+        #expect(ProjectKind.guess("/Users/me/work/personality") == .work)
+    }
+}

@@ -51,6 +51,8 @@ struct HypercoderApp: App {
                     MainActor.assumeIsolated { withAnimation(.easeInOut(duration: 0.18)) { AppStore.shared.toggleAllCards() } }
                 }
                     .keyboardShortcut("p", modifiers: [.option, .command])
+                Button("Ocultar o mostrar los proyectos personales") { MainActor.assumeIsolated { AppStore.shared.toggleHidingPersonal() } }
+                    .keyboardShortcut("h", modifiers: [.control, .command])
                 Divider()
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .workflows ? nil : .workflows } } label: { Text(verbatim: "Workflows") }
                     .keyboardShortcut("w", modifiers: [.option, .command])

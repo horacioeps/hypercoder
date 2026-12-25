@@ -78,6 +78,7 @@ struct ProjectPicker: View {
     @FocusState private var focused: Bool
 
     private var filtered: [String] {
+        let recents = recents.filter { !store.isHidden($0) }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return recents }
         let words = q.split(separator: " ").map(String.init)

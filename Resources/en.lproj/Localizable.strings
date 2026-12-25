@@ -528,3 +528,16 @@
 "Abrir la carpeta de %@ en el Finder (⌥⌘O)" = "Open the folder of %@ in the Finder (⌥⌘O)";
 "Abrir la carpeta del proyecto en el Finder" = "Open the project's folder in the Finder";
 "Partir en dos líneas los textos largos de las sesiones abiertas" = "Wrap long texts of the open sessions onto two lines";
+
+/* Work view */
+"Di antes qué proyectos son de trabajo" = "First say which projects are for work";
+"Clic derecho en un proyecto → «Tipo de proyecto». Al ocultar lo personal solo se ven los de trabajo; los que no tienen tipo también se ocultan." = "Right-click a project → “Project type”. When personal ones are hidden only work projects are shown; those without a type are hidden too.";
+"¿«%@» es personal o de trabajo?" = "Is “%@” personal or for work?";
+"Sirve para ocultar los personales con un botón. Se cambia con clic derecho en el proyecto." = "It lets one button hide the personal ones. Right-click the project to change it.";
+"Luego" = "Later";
+"Trabajo" = "Work";
+"Personal" = "Personal";
+"Tipo de proyecto" = "Project type";
+"Vista de trabajo (⌃⌘H)" = "Work view (⌃⌘H)";
+"Ocultar los proyectos personales (⌃⌘H)" = "Hide personal projects (⌃⌘H)";
+"Ocultar o mostrar los proyectos personales" = "Hide or show personal projects";
