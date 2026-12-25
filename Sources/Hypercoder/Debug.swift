@@ -14,6 +14,7 @@ enum DebugSnapshot {
         guard let down = event(.leftMouseDown), let up = event(.leftMouseUp) else { return }
         let hit = w.contentView?.superview?.hitTest(p)
         FileHandle.standardError.write(Data("click on \(hit.map { String(describing: type(of: $0)) } ?? "nothing") key=\(w.isKeyWindow)\n".utf8))
+        if let b = hit as? NSButton { b.performClick(nil); return } // its mouseDown would wait for a real mouse
         // A window in the background swallows clicks, so this one goes straight to the view under the point.
         // Text follows the mouse inside mouseDown until the button goes up: that event must be waiting already.
         let waits = hit is NSTextField || hit is NSTextView
