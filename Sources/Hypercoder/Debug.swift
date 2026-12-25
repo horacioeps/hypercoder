@@ -120,6 +120,9 @@ enum DebugSnapshot {
                         case "faena-link": if w.count > 2, let p = s.currentPath, let t = FaenaRules.search(w.dropFirst(2).joined(separator: " "), in: FaenaStore.shared.tasks).first { FaenaStore.shared.link(w[1], to: t, project: ProjectNames.shown(p)) }
                         case "faena-unlink": if w.count > 1 { FaenaStore.shared.unlink(w[1]) }
                         case "wake": if w.count > 1 { DayStore.shared.wake(w[1]) }
+                        case "tasks": s.openTasks()
+                        case "tasks-time": let a = Date(), c = s.projects.map { TaskMatch.Candidate(path: $0.path, names: [$0.name]) }, k = TaskMatch.know(FaenaStore.shared.tasks, among: c), b = Date(); _ = TaskMatch.list("a", tasks: FaenaStore.shared.tasks, known: k, current: nil); try? "\(FaenaStore.shared.tasks.count) \(b.timeIntervalSince(a)) \(Date().timeIntervalSince(b))".write(toFile: path + ".time.txt", atomically: true, encoding: .utf8)
+                        case "task-start": if let p = s.currentPath, let x = TaskMatch.list(w.dropFirst().joined(separator: " "), tasks: FaenaStore.shared.tasks, known: TaskMatch.know(FaenaStore.shared.tasks, among: []), current: nil).last { s.start(from: x, in: p) }
                         case "threads": s.toggleThreads()
                         case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }

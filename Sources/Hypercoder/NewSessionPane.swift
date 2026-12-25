@@ -145,6 +145,7 @@ struct NewSessionPane: View {
                     VStack(spacing: sp(8)) {
                         Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("Nueva sesión en \($0.name)  ⌘N") } ?? tr("Nueva sesión  ⌘N")) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
+                        if FaenaStore.shared.isOn { Button("Desde una tarea…  ⇧⌘N") { store.openTasks() }.controlSize(.large) }
                         WhereTag(kind: agent, host: place.host)
                         if let warning { Text(verbatim: warning).font(.system(size: fs(12))).foregroundStyle(.orange).multilineTextAlignment(.center) }
                     }

@@ -594,3 +594,18 @@
 "Tarea de Faena" = "Faena task";
 "Servidor de Faena (vacío = sin usar)" = "Faena server (empty = not used)";
 "Enlaza sesiones de Claude con tareas. El fichero lleva una línea FAENA_TOKEN=…" = "Links Claude sessions to tasks. The file has a line FAENA_TOKEN=…";
+"Desde una tarea…" = "From a task…";
+"Desde una tarea…  ⇧⌘N" = "From a task…  ⇧⌘N";
+"Nueva sesión desde una tarea…" = "New Session from a Task…";
+"Sesión nueva desde una tarea de Faena" = "New session from a Faena task";
+"Sesión nueva desde una tarea: escribe para buscarla" = "New session from a task: type to find it";
+"El de cada tarea" = "Each task's own";
+"Proyecto en el que se abre la sesión" = "Project the session opens in";
+"No encuentro tareas de este proyecto. Escribe para buscar en todas." = "No tasks found for this project. Type to search them all.";
+"Ninguna tarea coincide." = "No task matches.";
+"Se abre en Claude, en este Mac, con el texto escrito y sin enviar. La tarea queda enlazada al enviarlo; una nota entera no se enlaza." = "Opens in Claude, on this Mac, with the text written but not sent. The task is linked when you send it; a whole note isn't linked.";
+"ya tiene sesión" = "already has a session";
+"Nota entera · %lld tareas" = "Whole note · %lld tasks";
+"Nota de Obsidian: %@" = "Obsidian note: %@";
+"Tareas abiertas de la nota de Obsidian %@:" = "Open tasks in the Obsidian note %@:";
+"Tarea: %@" = "Task: %@";

@@ -92,6 +92,10 @@ final class AppStore {
     var chatMode = true
     /// Project picker (⌘O) is open.
     var showPicker = false
+    /// The list of tasks to start a session from.
+    var showTasks = false
+    @ObservationIgnored var taskDrafts: [String: TaskDraft] = [:]
+    func openTasks() { showPicker = false; showTasks = true }
     /// Sessions archived in Cursor (read from its database every 10 s).
     var cursorArchived: Set<String> = [] {
         // Archived in Cursor again after being used here: that is the latest word.
@@ -329,6 +333,7 @@ final class AppStore {
         hidingPersonal.toggle()
         if hidingPersonal {
             showPicker = false
+            showTasks = false
             showMemoryList = false
             // Those already on screen or in the Notification Center may name a personal session.
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -437,6 +442,7 @@ final class AppStore {
         }
         let ended = EndedSession.recent(recentlyEnded, open: Set(live.map(\.sessionId)))
         if ended != recentlyEnded { recentlyEnded = ended }
+        if !taskDrafts.isEmpty { deliverTaskDrafts() }
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention(); unarchiveUsed() }
         ticks += 1
@@ -581,6 +587,13 @@ final class AppStore {
         // Opened here and without messages yet: the left list calls it this way too.
         if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("Nueva sesión") }
         return title(forSession: l.sessionId, liveName: l.name)
+    }
+
+    /// Since when it is stopped (ms since 1970). Reopening a session isn't using it: until you write in it, its last message counts.
+    func idleSince(_ l: LiveInfo) -> Double { Self.idleSince(l, lastMessage: scannedDate(l.sessionId)) }
+    nonisolated static func idleSince(_ l: LiveInfo, lastMessage: Date?) -> Double {
+        guard l.promptedAt <= 0, let lastMessage else { return l.statusUpdatedAt }
+        return min(l.statusUpdatedAt, lastMessage.timeIntervalSince1970 * 1000)
     }
 
     /// Without messages there is nothing to go back to.
@@ -764,7 +777,7 @@ final class AppStore {
     // MARK: Projects
 
     /// ⌘O and the + button: open the picker with Cursor's recent projects.
-    func addProjectViaPanel() { showPicker = true }
+    func addProjectViaPanel() { showTasks = false; showPicker = true }
 
     /// Soft, well-separated hues for the project tabs, in the order they are handed out.
     static let tabHues: [Double] = [0.58, 0.07, 0.36, 0.78, 0.50, 0.95, 0.14, 0.68, 0.0, 0.25]
@@ -1634,7 +1647,7 @@ final class AppStore {
 
     /// Right panel list, in the same order: working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
-        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
         func waiting(_ l: LiveInfo) -> Bool {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"

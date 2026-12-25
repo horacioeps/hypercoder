@@ -10,6 +10,8 @@ struct FaenaTask: Decodable, Equatable, Identifiable {
     let raw: String
     let text: String
     var start: String?
+    /// What is written under the task.
+    var notes: String?
 
     private static let link = try! NSRegularExpression(pattern: #"\s*\[▶ Claude[^\]]*\]\((?:cursor|vscode)://anthropic\.claude-code/open\?session=([0-9a-f-]+)\)"#)
 

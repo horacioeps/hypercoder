@@ -73,7 +73,7 @@
 - **This Mac, your server or the cloud:** the arrow of “New” lets you choose, for each project.
 - **Threads (⌥⌘T):** the Claude sessions of a project drawn as lines, one dot per message of yours. Pick a dot to read it and start a child session from there; it leaves its parent's line at that point.
 - **Your day:** with the clock of each session (or a right-click) you snooze it for one hour, three, until tomorrow or until Monday: it leaves the lists of what is pending, sends no notifications and comes back on its own. It also counts the minutes you have had it in front of you today and tells you when you reach the maximum you set.
-- **Faena:** with your server's address in Settings, each Claude session can be linked to a task (the “Faena task” card in the right panel). Snoozing one until another day postpones the other.
+- **Faena:** with your server's address in Settings, each Claude session can be linked to a task (the “Faena task” card in the right panel). Snoozing one until another day postpones the other. With ⇧⌘N, or “From a task…” in the “New” menu, you pick a task or a note and a Claude session opens in its project, with the text written but not sent.
 - **Shown name:** right-click a project to give it another name in Hypercoder; the folder does not change.
 - **Work view (⌃⌘H):** one button hides your personal projects, with their sessions and notifications, and only the work ones stay in sight. Right-click a project to say what it is. Hidden sessions go on working.
 - **New session screen:** pick the agent (Claude, Codex or Cursor CLI) and the place (this Mac, your servers or the cloud). A table shows what is installed in each one, its version and whether you are signed in. ⌘N starts what you last picked in that project.

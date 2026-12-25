@@ -418,6 +418,48 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct TaskSourceTests {
+    private func task(_ text: String, _ path: String, notes: String? = nil) -> FaenaTask {
+        FaenaTask(id: text, path: path, line: 1, raw: "- [ ] " + text, text: text, notes: notes)
+    }
+    private let projects = [TaskMatch.Candidate(path: "/p/Garden", names: ["Garden"]), .init(path: "/p/Garden tools", names: ["Garden tools"]),
+                            .init(path: "/p/web", names: ["Mi página", "web"])]
+
+    @Test func findsTheProject() {
+        #expect(TaskMatch.project(of: task("Buy seeds", "Notes/Garden.md"), among: projects) == "/p/Garden")
+        #expect(TaskMatch.project(of: task("GARDEN TOOLS · Sharpen", "Daily/2026-01-01.md"), among: projects) == "/p/Garden tools")
+        #expect(TaskMatch.project(of: task("Plan", "Notes/Ideas for the garden.md"), among: projects) == "/p/Garden")
+        #expect(TaskMatch.project(of: task("Colores", "Notes/Mi pagina.md"), among: projects) == "/p/web")
+        #expect(TaskMatch.project(of: task("Look at the web", "Notes/The web.md"), among: projects) == nil)
+    }
+    @Test func listsTheCurrentProjectAndSearchesEverything() {
+        let a = task("Water", "Garden.md"), b = task("Prune", "Garden.md"), c = task("Water bill", "Home.md")
+        let owner = TaskMatch.know([a, b, c], among: projects)
+        #expect(TaskMatch.list("", tasks: [c, a, b], known: owner, current: "/p/Garden") == [.note(path: "Garden.md", tasks: [a, b]), .task(a), .task(b)])
+        #expect(TaskMatch.list("WATER", tasks: [c, a, b], known: owner, current: "/p/Garden") == [.task(a), .task(c)])
+        #expect(TaskMatch.list("", tasks: [c, a, b], known: owner, current: nil).isEmpty)
+    }
+    @Test func isTypedInPiecesWithoutSendingIt() {
+        #expect(TaskMatch.keystrokes("abcde\nf @g\n\u{1b}é", piece: 3) == ["abc", "de", "\u{1b}\r", "f @", "g ", "\u{1b}\r", "é"])
+    }
+    @Test func thePromptHasTheTaskItsNotesAndWhereItIs() {
+        let t = task("Water [[Garden|the garden]] [▶ Claude: x](cursor://anthropic.claude-code/open?session=11111111-1111-4111-8111-111111111111)", "Garden.md", notes: "  Twice a week\n\n")
+        let lines = TaskSource.task(t).prompt.split(separator: "\n")
+        #expect(lines.count == 3 && lines[0].contains("Water the garden") && lines[1] == "Twice a week" && lines[2].hasSuffix("Garden.md"))
+    }
+}
+
+@Suite struct IdleSinceTests {
+    private func live(prompted: Double) -> LiveInfo {
+        LiveInfo(pid: 1, sessionId: "a", cwd: "/p", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: prompted, statusUpdatedAt: 9_000)
+    }
+    @Test func reopeningIsNotUsing() {
+        #expect(AppStore.idleSince(live(prompted: 0), lastMessage: Date(timeIntervalSince1970: 4)) == 4_000)
+        #expect(AppStore.idleSince(live(prompted: 8_000), lastMessage: Date(timeIntervalSince1970: 4)) == 9_000)
+        #expect(AppStore.idleSince(live(prompted: 0), lastMessage: nil) == 9_000)
+    }
+}
+
 @Suite struct EndedSessionTests {
     private func closed(_ id: String, hoursAgo: Double, now: Date) -> EndedSession {
         EndedSession(info: LiveInfo(pid: 1, sessionId: id, cwd: "/p", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,

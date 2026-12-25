@@ -219,7 +219,7 @@ struct RightPanel: View {
 
     private var activityCard: some View {
         let snoozed = DayStore.shared.plan.snoozed.filter { !store.isHidden($0.value.cwd) }.sorted { ($0.value.until, $0.key) < ($1.value.until, $1.key) }
-        let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { store.idleSince($0) > store.idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
@@ -236,10 +236,10 @@ struct RightPanel: View {
             }
             group("Trabajando", key: "working", working, color: .green) { _ in "" }
             group("Te esperan", key: "waiting", waiting, color: .orange) { l in
-                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)) : tr("pide algo")
+                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : tr("pide algo")
             }
             group("En reposo", key: "idle", idle, color: .gray) { l in
-                compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000))
+                compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000))
             }
             let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {

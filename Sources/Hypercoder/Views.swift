@@ -24,6 +24,13 @@ struct RootView: View {
                     ProjectPicker().padding(.top, 44)
                 }
             }
+            if store.showTasks {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                        .onTapGesture { store.showTasks = false }
+                    TaskPicker().padding(.top, 44)
+                }
+            }
         }
     }
 }
@@ -733,6 +740,7 @@ struct NewSessionItems: View {
         ForEach([AgentKind.claude, .cursor, .codex], id: \.self) { k in
             Button { store.newSession(k) } label: { Text(verbatim: whereText(k, host: store.newSessionHost(k))) }
         }
+        if FaenaStore.shared.isOn { Button("Desde una tarea…") { store.openTasks() } }
         RunPlacePicker()
     }
 }
