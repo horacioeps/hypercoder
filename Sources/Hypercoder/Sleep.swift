@@ -8,6 +8,16 @@ struct SleepingSession: Equatable {
     let cwd: String
     /// Process that was running it (it can take a moment to disappear).
     let pid: Int32
+    /// Unknown in the ones put to sleep before 0.9.0.
+    var since: Date? = nil
+
+    /// As saved between launches.
+    var saved: [String: String] {
+        var d = ["id": id, "project": project, "cwd": cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"]
+        if let since { d["since"] = String(since.timeIntervalSince1970) }
+        return d
+    }
+    static func since(saved: [String: String]) -> Date? { saved["since"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) }
 }
 
 /// Why closing a session's process now would lose something.

@@ -70,6 +70,7 @@
 ### Where sessions run
 
 - **This Mac, your server or the cloud:** the arrow of “New” lets you choose, for each project.
+- **Threads (⌥⌘T):** the Claude sessions of a project drawn as lines, one dot per message of yours. Pick a dot to read it and start a child session from there; it leaves its parent's line at that point.
 - **Work view (⌃⌘H):** one button hides your personal projects, with their sessions and notifications, and only the work ones stay in sight. Right-click a project to say what it is. Hidden sessions go on working.
 - **New session screen:** pick the agent (Claude, Codex or Cursor CLI) and the place (this Mac, your servers or the cloud). A table shows what is installed in each one, its version and whether you are signed in. ⌘N starts what you last picked in that project.
 - **Your own server over SSH:** add one or several from the new session screen or in Settings. Sessions run there inside `tmux`, in `~/hypercoder/<project>`, go on when you quit the app and reconnect by themselves. The server (Linux) needs `tmux` and the agents installed and signed in.
@@ -85,7 +86,7 @@
 ### Memory
 
 - **See it:** the total, each project's, and each running session's next to its name.
-- **Free it:** after 30 minutes unused (adjustable, or never) a Claude session goes to sleep. It stays in the lists with a moon and resumes when you go back to it. Sessions that are working, waiting for you, hold unsent text, or left a command or a timer running stay awake.
+- **Free it:** after 30 minutes unused (adjustable, or never) a Claude session goes to sleep. It stays in the lists with a moon and how long it has been asleep, and resumes when you go back to it. Sessions that are working, waiting for you, hold unsent text, or left a command or a timer running stay awake.
 
 ### Right panel and looks
 

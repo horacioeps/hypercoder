@@ -502,7 +502,7 @@ struct ProjectView: View {
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
                 }
                 Group {
-                    if let panel = flows.panel { FlowPane(panel: panel, project: project) } else { SessionDetail(project: project) }
+                    if let panel = flows.panel { FlowPane(panel: panel, project: project) } else if store.showThreads { ThreadsPane(project: project) } else { SessionDetail(project: project) }
                 }
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                 if store.showRightPanel {
@@ -630,12 +630,16 @@ struct SessionList: View {
                 Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
                 IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Sesión siguiente / anterior")
                 Spacer(minLength: 0)
-                Button { openInFinder(project.path) } label: {
-                    Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
+                HStack(spacing: 0) {
+                    Button { openInFinder(project.path) } label: {
+                        Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Abrir la carpeta de \(project.name) en el Finder (⌥⌘O)")
+                    ThreadsButton()
                 }
-                .buttonStyle(.borderless).layoutPriority(1)
-                .help("Abrir la carpeta de \(project.name) en el Finder (⌥⌘O)")
-                ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")) }
+                .layoutPriority(1)
+                ViewThatFits(in: .horizontal) { newMenu(newLabel); newMenu(tr("Nueva")); newMenu("") }
                     .layoutPriority(1) // the place before the shortcut
                     .help("Nueva sesión: \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
                 IfItFits { Hint("⌘N") }

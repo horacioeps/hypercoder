@@ -94,7 +94,7 @@ struct RightPanel: View {
                     Label("Fork desde el final", systemImage: "plus.square.on.square").font(.system(size: fs(11.5)))
                 }
                 .buttonStyle(.bordered).controlSize(.small)
-                Text("Para empezar desde un punto: clic derecho en un mensaje tuyo del chat → «Hacer fork desde aquí». La sesión original no cambia.")
+                Text("Para empezar desde un punto: en los hilos del proyecto (⌥⌘T), elige un mensaje; o en el chat, clic derecho en un mensaje tuyo → «Hacer fork desde aquí». La sesión original no cambia.")
                     .font(.system(size: fs(10.5))).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Solo para sesiones de Claude que ya tienen mensajes.").font(.system(size: fs(11))).foregroundStyle(.secondary)
@@ -242,7 +242,7 @@ struct RightPanel: View {
                 heading(tr("Dormidas") + " · \(asleep.count)")
                 ForEach(asleep, id: \.id) { z in
                     activityRow(id: z.id, title: store.title(forSession: z.id, liveName: nil), cwd: z.cwd,
-                                state: tr("dormida"), color: .secondary, symbol: "moon.fill",
+                                state: z.since.map { tr("dormida · \(compactAge($0))") } ?? tr("dormida"), color: .secondary, symbol: "moon.fill",
                                 place: nil, selected: store.selection[project.path] == z.id) {
                         store.jump(to: z.id, cwd: z.cwd)
                     }

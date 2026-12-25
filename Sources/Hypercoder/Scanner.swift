@@ -467,7 +467,7 @@ private func firstPrompt(in data: Data) -> String? {
 }
 
 /// Readable text of a message: drops tool results and internal notices.
-private func readableText(_ content: Any?) -> String? {
+func readableText(_ content: Any?) -> String? {
     var parts: [String] = []
     if let s = content as? String {
         parts = [s]

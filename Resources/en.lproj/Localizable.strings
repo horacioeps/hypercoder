@@ -102,7 +102,7 @@
 "Las reabre (sin perder nada) para que cojan el tema; las que están trabajando se dejan" = "Reopens them (nothing is lost) so they pick up the theme; the ones working are left alone";
 "Fork de esta sesión" = "Fork this session";
 "Fork desde el final" = "Fork from the end";
-"Para empezar desde un punto: clic derecho en un mensaje tuyo del chat → «Hacer fork desde aquí». La sesión original no cambia." = "To start from a given point: right-click one of your chat messages → “Fork from Here”. The original session doesn't change.";
+"Para empezar desde un punto: en los hilos del proyecto (⌥⌘T), elige un mensaje; o en el chat, clic derecho en un mensaje tuyo → «Hacer fork desde aquí». La sesión original no cambia." = "To start from a point: choose a message in the project's threads (⌥⌘T), or right-click a message of yours in the chat → “Fork from here”. The original session does not change.";
 "Solo para sesiones de Claude que ya tienen mensajes." = "Only for Claude sessions that already have messages.";
 "Contexto de la sesión" = "Session context";
 "Conviene compactar pronto (/compactar-horacio)." = "Time to compact soon (/compact).";
@@ -541,3 +541,21 @@
 "Vista de trabajo (⌃⌘H)" = "Work view (⌃⌘H)";
 "Ocultar los proyectos personales (⌃⌘H)" = "Hide personal projects (⌃⌘H)";
 "Ocultar o mostrar los proyectos personales" = "Hide or show personal projects";
+
+/* Threads */
+"Hilos: tus sesiones y las que salen de ellas (⌥⌘T)" = "Threads: your sessions and the ones that come out of them (⌥⌘T)";
+"Hilos del proyecto" = "Project threads";
+"Hilos de %@" = "Threads of %@";
+"Cada punto es un mensaje tuyo" = "Each dot is a message of yours";
+"Solo las que tienen hijas" = "Only those with children";
+"Ninguna sesión de este proyecto tiene hijas todavía." = "No session in this project has children yet.";
+"Este proyecto aún no tiene sesiones de Claude con mensajes." = "This project has no Claude sessions with messages yet.";
+"Nueva sesión hija desde aquí" = "New child session from here";
+"%lld mensajes" = "%lld messages";
+"%lld mensajes propios" = "%lld messages of its own";
+"Abrir esta sesión" = "Open this session";
+"Abrir la sesión" = "Open the session";
+"Empieza otra sesión que recuerda todo hasta la respuesta a este mensaje. La original no cambia" = "Starts another session that remembers everything up to the answer to this message. The original does not change";
+"dormida · %@" = "asleep · %@";
+"1 mensaje" = "1 message";
+"1 mensaje propio" = "1 message of its own";

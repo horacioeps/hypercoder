@@ -849,8 +849,16 @@ final class AppStore {
 
     // MARK: Sessions
 
+    /// The project's threads, in the center instead of the session.
+    private(set) var showThreads = false
+    func toggleThreads() {
+        showThreads = !showThreads || FlowStore.shared.panel != nil
+        FlowStore.shared.panel = nil
+    }
+
     func select(session id: String?, in project: String) {
         selection[project] = id
+        showThreads = false
         FlowStore.shared.panel = nil
         if let id { attention.remove(id) }
         // Closed terminals that are no longer shown are released.
@@ -865,6 +873,7 @@ final class AppStore {
     /// it only shows its messages, because two copies at once could lose some.
     func clicked(_ id: String, in project: String) {
         FlowStore.shared.panel = nil
+        showThreads = false
         if selection[project] != id { select(session: id, in: project) }
         guard remotes[id]?.isCloud != true, terminals[id]?.running != true, sleeping[id] == nil, !isOpenElsewhere(id),
               let row = row(id, in: project) else { return }
@@ -1117,6 +1126,7 @@ final class AppStore {
     }
 
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
+        showThreads = false
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
         t.command = commands[id]
         t.applyFont(scale: fontScale)
@@ -1176,7 +1186,7 @@ final class AppStore {
     /// Closes a session's process and keeps it in the lists; it resumes when you go back to it.
     func putToSleep(_ id: String) {
         guard let t = terminals[id], t.running, t.kind == .claude, t.remote == nil else { return }
-        sleeping[id] = SleepingSession(id: id, project: t.project, cwd: t.cwd, pid: t.pid)
+        sleeping[id] = SleepingSession(id: id, project: t.project, cwd: t.cwd, pid: t.pid, since: Date())
         attention.remove(id)
         t.stop()
         saveOpenSessions()
@@ -1650,7 +1660,7 @@ final class AppStore {
         // A session without messages has nothing to resume.
         let open = terminals.values.filter { $0.running && !$0.unidentified && $0.remote?.isCloud != true && sleeping[$0.sessionId] == nil && ($0.kind != .claude || $0.remote != nil || file(of: $0.sessionId, in: $0.project) != nil) }
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
-        let asleep = sleeping.values.map { ["id": $0.id, "project": $0.project, "cwd": $0.cwd, "kind": AgentKind.claude.rawValue, "asleep": "1"] }
+        let asleep = sleeping.values.map(\.saved)
         defaults.set(open + asleep, forKey: "openSessions")
         defaults.set(chatMode, forKey: "chatMode")
     }
@@ -1667,7 +1677,7 @@ final class AppStore {
                   projects.contains(where: { $0.path == project }) else { continue }
             let cwd = s["cwd"] ?? project
             if s["asleep"] == "1", id != onScreen {
-                sleeping[id] = SleepingSession(id: id, project: project, cwd: cwd, pid: 0)
+                sleeping[id] = SleepingSession(id: id, project: project, cwd: cwd, pid: 0, since: SleepingSession.since(saved: s))
                 continue
             }
             launch(id: id, project: project, cwd: cwd, resume: true,

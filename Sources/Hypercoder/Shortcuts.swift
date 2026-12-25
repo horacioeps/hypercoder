@@ -16,6 +16,7 @@ enum ShortcutCatalog {
         ]),
         Group(title: "Sesiones", symbol: "bubble.left.and.bubble.right", items: [
             Item(keys: ["⌘", "N"], text: "Sesión nueva"),
+            Item(keys: ["⌥", "⌘", "T"], text: "Hilos del proyecto"),
             Item(keys: ["⌥", "⌘", "F"], text: "Fork de la sesión (desde el final)"),
             Item(keys: ["⌃", "⇥"], text: "Sesión siguiente"),
             Item(keys: ["⌃", "⇧", "⇥"], text: "Sesión anterior"),

@@ -367,3 +367,43 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(ProjectKind.guess("/Users/me/work/personality") == .work)
     }
 }
+
+@Suite struct ThreadTests {
+    private func s(_ id: String, _ t: Double, _ m: String) -> SessionThread {
+        SessionThread(id: id, created: Date(timeIntervalSince1970: t), messages: m.map { ThreadMessage(uuid: String($0), text: "") })
+    }
+    @Test func childrenLeaveTheirParentWhereTheyPart() {
+        // b parts from a after 2 messages, c from b after 4, d from a at its end; x is another conversation.
+        let trees = ThreadTree.build([s("c", 3, "12BCz"), s("a", 1, "1234"), s("x", 9, "9"), s("b", 2, "12BC"), s("d", 4, "1234"), s("empty", 5, "")])
+        #expect(trees.count == 2)
+        let t = trees.first { $0.id == "a" }!
+        #expect(t.lanes.map(\.id) == ["a", "d", "b", "c"])
+        #expect(t.lanes.map(\.parent) == [nil, "a", "a", "b"])
+        #expect(t.lanes.map(\.start) == [0, 4, 2, 4])
+        #expect(t.lanes.map(\.own.count) == [4, 0, 2, 1])
+        #expect(t.lanes.map(\.depth) == [0, 1, 1, 2])
+    }
+    @Test func readsYourMessagesAndTheirAnswers() {
+        let lines = [
+            #"{"type":"user","uuid":"u1","timestamp":"2026-12-25T10:00:00Z","message":{"role":"user","content":"hola"}}"#,
+            #"{"type":"assistant","uuid":"a1","message":{"content":[{"type":"text","text":"primera"}]}}"#,
+            #"{"type":"user","uuid":"r1","message":{"content":[{"tool_use_id":"t","type":"tool_result","content":"x"}]}}"#,
+            #"{"type":"assistant","uuid":"a2","message":{"content":[{"type":"text","text":"segunda"}]}}"#,
+            #"{"type":"user","uuid":"m","isMeta":true,"message":{"content":"interno"}}"#,
+            #"{"type":"user","uuid":"u2","message":{"content":[{"type":"text","text":"otra"}]}}"#,
+        ]
+        let d = Data(lines.joined(separator: "\n").utf8)
+        let m = ThreadReader.messages(d)
+        #expect(m.map(\.uuid) == ["u1", "u2"])
+        #expect(ThreadReader.answer(d, after: m[0].offset) == "segunda")
+        #expect(ThreadReader.answer(d, after: m[1].offset) == nil)
+    }
+}
+
+@Suite struct SleepingSinceTests {
+    @Test func sinceSurvivesARestart() {
+        let z = SleepingSession(id: "a", project: "/p", cwd: "/p", pid: 1, since: Date(timeIntervalSince1970: 1_000))
+        #expect(SleepingSession.since(saved: z.saved) == z.since)
+        #expect(SleepingSession.since(saved: ["id": "a", "asleep": "1"]) == nil)
+    }
+}
