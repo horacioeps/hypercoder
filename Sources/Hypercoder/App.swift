@@ -71,6 +71,7 @@ struct HypercoderApp: App {
             }
             CommandGroup(replacing: .help) {
                 ShortcutsMenuItem()
+                ChangelogMenuItem()
             }
             CommandMenu("Proyectos") {
                 Button("Proyecto siguiente   ⌘W") { AppStore.shared.cycleProject(back: false) }
@@ -93,6 +94,12 @@ struct HypercoderApp: App {
             ShortcutsView()
         }
         .windowResizability(.contentSize)
+        .defaultPosition(.center)
+
+        Window("Novedades", id: "novedades") {
+            ChangelogView()
+        }
+        .defaultSize(width: 560, height: 640)
         .defaultPosition(.center)
     }
 }
@@ -179,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             AppStore.shared.saveOpenSessions()
+            AppStore.shared.recordWork(last: true)
             AppStore.shared.stopAll()
             FlowStore.shared.stopAll()
         }

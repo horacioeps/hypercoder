@@ -51,11 +51,7 @@ struct RightPanel: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let version = AppVersion.text {
-                Text(verbatim: version).font(.system(size: fs(10))).foregroundStyle(.tertiary)
-                    .lineLimit(1).minimumScaleFactor(0.7).textSelection(.enabled)
-                    .padding(.horizontal, sp(14)).padding(.vertical, sp(6))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(PanelBackground())
+                VersionButton(version: version).background(PanelBackground())
             }
         }
         .background(PanelBackground())
@@ -248,19 +244,22 @@ struct RightPanel: View {
         let snoozed = DayStore.shared.plan.snoozed.filter { !store.isHidden($0.value.cwd) }.sorted { ($0.value.until, $0.key) < ($1.value.until, $1.key) }
         let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { store.idleSince($0) > store.idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
+        // The ones cut go apart, on top, until you write in them.
+        let cut = store.shownCut, cutIds = Set(cut.map(\.info.sessionId))
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
         let waiting = all.filter { l in
-            l.status != "busy" && (store.attention.contains(l.sessionId) || l.status != "idle"
+            l.status != "busy" && !cutIds.contains(l.sessionId) && (store.attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
         let waitingIds = Set(waiting.map(\.sessionId))
-        let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) }
-        let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !DayStore.shared.isSnoozed($0.info.sessionId) }
+        let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
+        let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
         return card("Sesiones abiertas · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
-            if all.isEmpty && ended.isEmpty && snoozed.isEmpty {
+            if all.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
+            if !cut.isEmpty { cutGroup(cut) }
             group("Trabajando", key: "working", working, color: .green) { _ in "" }
             group("Te esperan", key: "waiting", waiting, color: .orange) { l in
                 l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : tr("pide algo")
@@ -268,7 +267,7 @@ struct RightPanel: View {
             group("En reposo", key: "idle", idle, color: .gray) { l in
                 compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000))
             }
-            let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
+            let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !cutIds.contains($0.id) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
                 heading(tr("Dormidas"), asleep.count, key: "asleep")
                 if !store.foldedGroups.contains("asleep") { ForEach(asleep, id: \.id) { z in
@@ -298,6 +297,31 @@ struct RightPanel: View {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
                     }
                 } }
+            }
+        }
+    }
+
+    /// Reminder after a power cut, a crash or quitting: what was halfway.
+    @ViewBuilder
+    private func cutGroup(_ cut: [CutSession]) -> some View {
+        heading(tr("Se quedaron a medias"), cut.count, key: "cut")
+        if !store.foldedGroups.contains("cut") {
+            Text("Trabajaban cuando se cerró Hypercoder o se apagó el Mac. Escribe en ellas para que sigan.")
+                .font(.system(size: fs(10.5))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ForEach(cut, id: \.info.sessionId) { c in
+                let id = c.info.sessionId
+                HStack(spacing: 0) {
+                    activityRow(id: id, title: store.scannedTitle(id) ?? c.title, cwd: c.info.cwd, state: compactAge(c.at),
+                                color: .orange, symbol: "exclamationmark.triangle.fill", agent: c.info.agent, place: nil,
+                                selected: store.selection[project.path] == id) { store.jump(to: id, cwd: c.info.cwd) }
+                    Button { store.forgetCut(id) } label: {
+                        Image(systemName: "xmark").font(.system(size: fs(9), weight: .semibold)).foregroundStyle(.secondary)
+                            .frame(width: 22, height: 22).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Quitar de este aviso; la sesión no se toca")
+                    .accessibilityLabel(Text("Quitar de este aviso; la sesión no se toca"))
+                }
             }
         }
     }

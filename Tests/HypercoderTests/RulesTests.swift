@@ -612,3 +612,46 @@ private func live(name: String?, source: String?) -> LiveInfo {
         for p in ["/u/h/p", "/u/h/Documents/p", "/u/h/work/Library"] { #expect(ProjectHistory.isProjectFolder(p, home: "/u/h"), "\(p)") }
     }
 }
+
+@Suite struct CutSessionTests {
+    private func live(_ id: String, pid: Int32 = 1, _ status: String = "busy", prompted: Double = 1_000, host: String? = nil) -> LiveInfo {
+        LiveInfo(pid: pid, sessionId: id, cwd: "/p", status: status, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                 promptedAt: prompted, statusUpdatedAt: 0, host: host)
+    }
+    private func cut(_ id: String, pid: Int32 = 1, at: Double = 100) -> CutSession {
+        CutSession(info: live(id, pid: pid), title: id, at: Date(timeIntervalSince1970: at))
+    }
+    @Test func workingIsBusyOrHalfwayAskingOnThisMac() {
+        #expect(WorkRecord.isWorking(live("a")) && WorkRecord.isWorking(live("a", "waiting")))
+        #expect(!WorkRecord.isWorking(live("a", "idle")) && !WorkRecord.isWorking(live("a", "waiting", prompted: 0)))
+        #expect(!WorkRecord.isWorking(live("a", host: "labserver")))
+    }
+    @Test func onlyWhatStoppedIsCut() {
+        let r = WorkRecord(working: [cut("goes on", pid: 7), cut("dead", pid: 8), cut("again", pid: 9, at: 300)], cut: [cut("older", at: 50), cut("again", at: 40)])
+        #expect(r.cutNow(live: [live("goes on", pid: 7)]).map(\.title) == ["again", "dead", "older"])
+    }
+    @Test func staysUntilYouWriteInIt() {
+        #expect(WorkRecord.pending([cut("a")], live: [live("a", pid: 5, "idle", prompted: 0)]).count == 1)
+        #expect(WorkRecord.pending([cut("a")], live: [live("a", pid: 5, prompted: 101_000)]).isEmpty)
+    }
+    @Test func survivesOnDisk() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "/working.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        #expect(WorkRecord.read(file) == WorkRecord())
+        WorkRecord(working: [cut("a")]).write(to: file)
+        let r = WorkRecord(working: [cut("b")], cut: [cut("a")])
+        r.write(to: file)
+        #expect(WorkRecord.read(file) == r)
+    }
+}
+
+@Suite struct ChangelogTests {
+    @Test func bothLanguagesListEveryVersionUpToThisOne() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        func text(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
+        let en = Release.parse(try text("Resources/en.lproj/CHANGELOG.md")), es = Release.parse(try text("Resources/es.lproj/CHANGELOG.md"))
+        #expect(en.first?.version == (try text("VERSION")).trimmingCharacters(in: .whitespacesAndNewlines))
+        #expect(en.map { "\($0.version) \($0.date) \($0.changes.count)" } == es.map { "\($0.version) \($0.date) \($0.changes.count)" })
+        #expect(en.allSatisfy { !$0.changes.isEmpty && $0.date.count == 10 })
+    }
+}

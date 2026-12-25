@@ -129,6 +129,9 @@ func append(_ records: [[String: Any]], to f: URL) throws {
                 .write(to: Paths.liveSessions.appendingPathComponent("\(pid).json"))
         }
         #expect(home.scanner.liveSessions().map(\.sessionId) == ["viva"])
+        // Written before that process existed: the number belonged to another one, before a restart of the Mac.
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: Paths.liveSessions.appendingPathComponent("\(getpid()).json").path)
+        #expect(home.scanner.liveSessions().isEmpty)
     }
 
     @Test func previewGroupsToolsAndHidesInternalNotices() throws {

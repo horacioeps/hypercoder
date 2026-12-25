@@ -631,3 +631,9 @@
 "Claude: ver solo el resultado, sin los pasos intermedios" = "Claude: show only the result, without the steps in between";
 "Es la vista «focus» de Claude, dentro de la misma ventana. Las sesiones paradas se reabren solas; las que trabajan o tienen algo a medias cambian la próxima vez que se abran. En una sesión, /focus vuelve a enseñar los pasos." = "This is Claude's focus view, inside the same window. Idle sessions reopen on their own; those working or halfway through something change the next time they open. In a session, /focus shows the steps again.";
 "Ver solo el resultado / todos los pasos de Claude" = "Show Only Claude's Result / Every Step";
+"Se quedaron a medias" = "Left halfway";
+"Trabajaban cuando se cerró Hypercoder o se apagó el Mac. Escribe en ellas para que sigan." = "They were working when Hypercoder closed or the Mac went off. Write in them to go on.";
+"Quitar de este aviso; la sesión no se toca" = "Remove from this reminder; the session isn’t touched";
+"Novedades" = "What’s new";
+"la que usas" = "the one you use";
+"Ver las novedades de cada versión" = "See what’s new in each version";

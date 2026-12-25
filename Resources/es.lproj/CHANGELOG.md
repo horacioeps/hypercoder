@@ -1,0 +1,123 @@
+# Novedades de Hypercoder
+
+## 0.16.0 · 2026-12-25
+
+- Tras un corte de luz, un cuelgue o un cierre, el panel derecho recuerda arriba qué sesiones se quedaron a medias, hasta que escribas en ellas o las quites.
+- Un clic en el número de versión enseña las novedades de cada una; también en el menú Ayuda.
+- Arreglado: tras reiniciar el Mac, una sesión ya cerrada podía salir como abierta.
+
+## 0.15.2 · 2026-12-25
+
+- El menú «Nueva» enseña cada agente en cada sitio, por ejemplo Cursor en tu servidor, y se elige con un clic.
+
+## 0.15.1 · 2026-12-25
+
+- Contexto, tokens y límites del plan de Codex cuando la sesión elegida es de Codex.
+
+## 0.15.0 · 2026-12-25
+
+- Al abrir un proyecto (⌘O) salen los usados hace poco y los que llevan más de 30 días sin abrir.
+- Un botón manda a la Papelera los que no usas, y se puede deshacer.
+
+## 0.14.0 · 2026-12-25
+
+- Ajuste para ver solo el resultado de Claude, sin los pasos intermedios.
+- Arreglado: algunas sesiones nuevas no se dormían.
+
+## 0.13.0 · 2026-12-25
+
+- Empezar una sesión desde una tarea o una nota de Faena (⇧⌘N).
+- El tiempo en reposo cuenta desde el último mensaje, también tras reiniciar.
+
+## 0.12.4 · 2026-12-25
+
+- Cada grupo de sesiones abiertas se pliega y conserva su título y su número.
+
+## 0.12.3 · 2026-12-25
+
+- Las sesiones cerradas siguen en la lista 24 horas, también tras reiniciar.
+
+## 0.12.2 · 2026-12-25
+
+- Los nombres largos ocupan dos líneas en los paneles.
+
+## 0.12.1 · 2026-12-25
+
+- Las sesiones paradas en una pregunta de arranque salen en «Te esperan».
+
+## 0.12.0 · 2026-12-25
+
+- El botón de sesión nueva dice en qué proyecto se abre.
+- Registro de actividad en este Mac: proyectos visitados y sesiones abiertas.
+
+## 0.11.0 · 2026-12-25
+
+- Enlazar una sesión con una tarea de Faena.
+- Ponerle a un proyecto otro nombre visible.
+
+## 0.10.0 · 2026-12-25
+
+- Posponer sesiones y ponerles un tiempo máximo para hoy.
+
+## 0.9.0 · 2026-12-25
+
+- Hilos del proyecto (⌥⌘T) y sesiones hijas desde cualquier mensaje.
+- Se ve cuánto lleva dormida cada sesión.
+
+## 0.8.0 · 2026-12-25
+
+- Un botón (⌃⌘H) esconde los proyectos personales.
+
+## 0.7.1 · 2026-12-25
+
+- Abrir la carpeta del proyecto en el Finder (⌥⌘O).
+- Los textos largos de las sesiones, en dos líneas.
+
+## 0.7.0 · 2026-12-25
+
+- Elegir agente y sitio para cada sesión nueva, con una tabla de lo instalado y sus versiones.
+
+## 0.6.0 · 2026-12-24
+
+- Workflows dibujados con cajas y flechas, y Agentic Swarms.
+
+## 0.5.5 · 2026-12-24
+
+- Escribir en una sesión archivada la saca del archivo.
+
+## 0.5.4 · 2026-12-24
+
+- Los proyectos se ordenan por último uso.
+
+## 0.5.3 · 2026-12-24
+
+- Las sesiones archivadas salen en el panel derecho mientras están abiertas.
+
+## 0.5.2 · 2026-12-24
+
+- Memoria total encima de la lista de proyectos.
+
+## 0.5.1 · 2026-12-24
+
+- Siempre a la vista qué agente usa cada sesión y dónde corre.
+
+## 0.5.0 · 2026-12-24
+
+- Los proyectos, encima de sus sesiones en el panel izquierdo.
+
+## 0.4.0 · 2026-12-23
+
+- Elegir dónde corren las sesiones: este Mac, otra máquina o la nube.
+
+## 0.3.0 · 2026-12-23
+
+- Sesiones en otra máquina por SSH, con Claude, Codex y Cursor CLI.
+
+## 0.2.0 · 2026-12-23
+
+- Proporción áurea en los paneles y versión en el panel derecho.
+- Avisos cuando Codex o Cursor piden permiso.
+
+## 0.1.0 · 2026-12-22
+
+- Primera versión: proyectos en pestañas, sus sesiones y la terminal de Claude Code.

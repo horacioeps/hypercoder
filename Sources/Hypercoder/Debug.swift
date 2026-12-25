@@ -149,8 +149,9 @@ enum DebugSnapshot {
                         case "to-host": if w.count > 1, let x = s.scannedSession(w[1]), let h = s.remoteHosts.first { s.continueOnHost(x, host: h, ask: false) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }
-                        case "type": if w.count > 2, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
+                        case "type": if w.count > 1, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
+                        case "cut": try? (s.shownCut.map { "\($0.info.sessionId) \($0.title) \($0.at)" } + ["ORDER"] + s.activityOrder().map(\.sessionId)).joined(separator: "\n").write(toFile: path + ".cut.txt", atomically: true, encoding: .utf8)
                         case "memory": s.showMemoryList.toggle()
                         case "settings":
                             if let m = NSApp.mainMenu?.items.first?.submenu, let i = m.items.firstIndex(where: { $0.keyEquivalent == "," }) { m.performActionForItem(at: i) }

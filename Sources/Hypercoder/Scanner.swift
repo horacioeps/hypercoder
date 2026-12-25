@@ -355,7 +355,10 @@ final class Scanner: @unchecked Sendable {
                   let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                   let pidN = o["pid"] as? NSNumber, let sid = o["sessionId"] as? String else { continue }
             let pid = pidN.int32Value
-            guard pid > 0, kill(pid, 0) == 0 || errno == EPERM else { continue }
+            // After a power cut these files stay, and their numbers go to other programs: one started later isn't the session.
+            guard pid > 0, let process = SessionInspection.processInfo(pid),
+                  let written = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+                  process.started <= written.addingTimeInterval(2) else { continue }
             out.append(LiveInfo(
                 pid: pid, sessionId: sid,
                 cwd: o["cwd"] as? String ?? "",

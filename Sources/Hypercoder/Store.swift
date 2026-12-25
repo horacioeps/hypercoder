@@ -184,6 +184,11 @@ final class AppStore {
     var recentlyEnded: [EndedSession] = [] {
         didSet { if recentlyEnded != oldValue { defaults.set(try? JSONEncoder().encode(recentlyEnded), forKey: "recentlyEnded") } }
     }
+    /// They were working when Hypercoder or the Mac stopped, and nobody has written in them since.
+    var cutSessions: [CutSession] = []
+    @ObservationIgnored private var workRecord: WorkRecord?
+    @ObservationIgnored private var workWritten = Date.distantPast
+    @ObservationIgnored private let workQueue = DispatchQueue(label: "hypercoder.work-record", qos: .utility)
     /// 0: the terminal reaches both panels (with a margin), so wide tables fit.
     var showMemoryList = false
     var terminalMaxWidth = 0.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalWidthLimit"); tick += 1 } }
@@ -295,6 +300,7 @@ final class AppStore {
         if let d = defaults.data(forKey: "recentlyEnded") { recentlyEnded = (try? JSONDecoder().decode([EndedSession].self, from: d)) ?? [] }
         ShellEnv.preload()
         refresh()
+        remindCut()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             MainActor.assumeIsolated { AppStore.shared.refresh() }
         }
@@ -455,13 +461,13 @@ final class AppStore {
         if ended != recentlyEnded { recentlyEnded = ended }
         if !taskDrafts.isEmpty { deliverTaskDrafts() }
         if showRightPanel { refreshIndicators() }
-        if ticks % 2 == 0 { updateAttention(); unarchiveUsed() }
+        if ticks % 2 == 0 { updateAttention(); unarchiveUsed(); recordWork() }
         ticks += 1
         if ticks % 4 == 0 { identifyNewSessions() }
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
         // The right panel lists the sessions of every project (live, asleep, just closed): read those too, so their titles are the real ones.
         if ticks % 20 == 3 {
-            let folders = live.filter { !$0.isAutomatic }.map(\.cwd) + sleeping.values.map(\.cwd) + recentlyEnded.map(\.info.cwd)
+            let folders = live.filter { !$0.isAutomatic }.map(\.cwd) + sleeping.values.map(\.cwd) + recentlyEnded.map(\.info.cwd) + cutSessions.map(\.info.cwd)
             let paths = Set(folders.map { f in projects.first { isInside(f, $0.path) }?.path ?? f })
             for p in paths where p != currentPath { rescan(p) }
         }
@@ -513,6 +519,35 @@ final class AppStore {
 
     /// The session on screen.
     var visibleSession: String? { currentPath.flatMap { selection[$0] } }
+
+    /// At launch, before anything is written: what was working last time and no longer is.
+    private func remindCut() {
+        let saved = WorkRecord.read(WorkRecord.file)
+        cutSessions = saved.cutNow(live: live)
+        workRecord = saved
+        guard cutSessions.contains(where: { !saved.cut.contains($0) }) else { return }
+        for c in cutSessions { ActivityLog.write("session-cut", project: c.info.cwd, "id=\(c.info.sessionId)") }
+        // A reminder nobody sees is no use.
+        showRightPanel = true
+        foldedGroups.remove("cut")
+    }
+
+    /// Keeps on disk what is working now: when that changes and, meanwhile, every 30 s. `last`: quitting, so write it before going.
+    func recordWork(last: Bool = false) {
+        guard let before = workRecord else { return }
+        let left = WorkRecord.pending(cutSessions, live: live)
+        if left != cutSessions { cutSessions = left }
+        let now = Date()
+        let working = live.filter { WorkRecord.isWorking($0) && hasConversation($0) }.map { CutSession(info: $0, title: title(of: $0), at: now) }
+        let same = before.cut == left && before.working.map(\.info.sessionId) == working.map(\.info.sessionId)
+        guard last || !same || (!working.isEmpty && now.timeIntervalSince(workWritten) >= 30) else { return }
+        let record = WorkRecord(working: working, cut: left)
+        workRecord = last ? nil : record // closing the sessions must not erase it
+        workWritten = now
+        if !same, ticks > 9 { saveOpenSessions() } // so one started a moment ago comes back too
+        let file = WorkRecord.file
+        if last { workQueue.sync { record.write(to: file) } } else { workQueue.async { record.write(to: file) } }
+    }
 
     func rescan(_ project: String) {
         guard !scanning.contains(project) else { return }
@@ -682,6 +717,7 @@ final class AppStore {
         localArchived.insert(id)
         archivedAt[id] = Date().timeIntervalSince1970 * 1000
         recentlyEnded.removeAll { $0.info.sessionId == id }
+        forgetCut(id)
         attention.remove(id)
         tick += 1
     }
@@ -763,6 +799,7 @@ final class AppStore {
                 s.sleeping[id] = nil
                 s.localArchived.remove(id)
                 s.recentlyEnded.removeAll { $0.info.sessionId == id }
+                s.forgetCut(id)
                 s.attention.remove(id)
                 for (p, sel) in s.selection where sel == id { s.selection[p] = nil }
                 for p in s.scanned.keys { s.scanned[p]?.removeAll { $0.id == id } }
@@ -1677,7 +1714,7 @@ final class AppStore {
         }
     }
 
-    /// Right panel list, in the same order: working, waiting for you, idle.
+    /// Right panel list, in the same order: cut, working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
@@ -1685,7 +1722,9 @@ final class AppStore {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
-        return all.filter { $0.status == "busy" } + all.filter(waiting) + all.filter { $0.status != "busy" && !waiting($0) }
+        let cut = shownCut.map(\.info.sessionId), rest = all.filter { !cut.contains($0.sessionId) }
+        return cut.compactMap { id in all.first { $0.sessionId == id } }
+            + rest.filter { $0.status == "busy" } + rest.filter(waiting) + rest.filter { $0.status != "busy" && !waiting($0) }
     }
 
     /// ⌥⌘↓ / ⌥⌘↑: next / previous open session in any project (the right panel list).
