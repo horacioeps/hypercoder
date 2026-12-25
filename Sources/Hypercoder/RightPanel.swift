@@ -234,63 +234,79 @@ struct RightPanel: View {
             if all.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
-            group("Trabajando", working, color: .green) { _ in "" }
-            group("Te esperan", waiting, color: .orange) { l in
+            group("Trabajando", key: "working", working, color: .green) { _ in "" }
+            group("Te esperan", key: "waiting", waiting, color: .orange) { l in
                 l.status == "idle" ? compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000)) : tr("pide algo")
             }
-            group("En reposo", idle, color: .gray) { l in
+            group("En reposo", key: "idle", idle, color: .gray) { l in
                 compactAge(Date(timeIntervalSince1970: l.statusUpdatedAt / 1000))
             }
             let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
-                heading(tr("Dormidas") + " · \(asleep.count)")
-                ForEach(asleep, id: \.id) { z in
+                heading(tr("Dormidas"), asleep.count, key: "asleep")
+                if !store.foldedGroups.contains("asleep") { ForEach(asleep, id: \.id) { z in
                     activityRow(id: z.id, title: store.title(forSession: z.id, liveName: nil), cwd: z.cwd,
                                 state: z.label(lastMessage: store.scannedDate(z.id)), color: .secondary, symbol: "moon.fill",
                                 place: nil, selected: store.selection[project.path] == z.id) {
                         store.jump(to: z.id, cwd: z.cwd)
                     }
-                }
+                } }
             }
             if !snoozed.isEmpty {
-                heading(tr("Pospuestas") + " · \(snoozed.count)")
-                ForEach(snoozed, id: \.key) { id, z in
+                heading(tr("Pospuestas"), snoozed.count, key: "snoozed")
+                if !store.foldedGroups.contains("snoozed") { ForEach(snoozed, id: \.key) { id, z in
                     activityRow(id: id, title: store.scannedTitle(id) ?? z.title, cwd: z.cwd,
                                 state: tr("vuelve: \(snoozeText(z.until))"), color: .secondary, symbol: "clock.fill",
                                 place: nil, selected: store.selection[project.path] == id) {
                         store.jump(to: id, cwd: z.cwd)
                     }
-                }
+                } }
             }
             if !ended.isEmpty {
-                heading(tr("Cerradas hace poco"))
-                ForEach(ended, id: \.info.sessionId) { e in
+                heading(tr("Cerradas hace poco"), ended.count, key: "closed")
+                if !store.foldedGroups.contains("closed") { ForEach(ended, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
                                 state: compactAge(e.at), color: .secondary.opacity(0.5), agent: e.info.agent,
                                 place: nil, selected: store.selection[project.path] == e.info.sessionId) {
                         store.jump(to: e.info.sessionId, cwd: e.info.cwd)
                     }
-                }
+                } }
             }
         }
     }
 
     @ViewBuilder
-    private func group(_ title: String.LocalizationValue, _ items: [LiveInfo], color: Color, state: @escaping (LiveInfo) -> String) -> some View {
+    private func group(_ title: String.LocalizationValue, key: String, _ items: [LiveInfo], color: Color, state: @escaping (LiveInfo) -> String) -> some View {
         if !items.isEmpty {
-            heading("\(tr(title)) · \(items.count)")
-            ForEach(items, id: \.pid) { l in
+            heading(tr(title), items.count, key: key)
+            if !store.foldedGroups.contains(key) { ForEach(items, id: \.pid) { l in
                 activityRow(id: l.sessionId, title: store.title(of: l), cwd: l.cwd, state: state(l), color: color, agent: l.agent,
                             place: store.runsHere(l) ? nil : l.placeLabel, selected: store.selection[project.path] == l.sessionId) {
                     store.jump(to: l.sessionId, cwd: l.cwd)
                 }
-            }
+            } }
         }
     }
 
-    private func heading(_ t: String) -> some View {
-        Text(t).font(.system(size: fs(10.5), weight: .semibold)).foregroundStyle(.tertiary)
+    /// Title of a group of sessions; a click folds it, and the title and the count stay.
+    private func heading(_ t: String, _ count: Int, key: String) -> some View {
+        let open = !store.foldedGroups.contains(key)
+        return Button {
+            withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) {
+                if open { store.foldedGroups.insert(key) } else { store.foldedGroups.remove(key) }
+            }
+        } label: {
+            HStack {
+                Text(verbatim: "\(t) · \(count)").font(.system(size: fs(10.5), weight: .semibold))
+                Spacer()
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fs(8), weight: .semibold))
+            }
+            .foregroundStyle(.tertiary)
             .frame(height: PanelRows.group)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(open ? tr("Plegar") : tr("Desplegar"))
     }
 
     /// `state`: only what the heading above doesn't say already.

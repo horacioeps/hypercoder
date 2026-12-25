@@ -140,6 +140,8 @@ final class AppStore {
     /// Collapsed right-panel sections. On every launch all start folded except the sessions one.
     static let rightCards = ["sesiones", "tema", "fork", "contexto", "tokens", "limites", "git"]
     var collapsedCards: Set<String> = Set(rightCards.filter { $0 != "sesiones" })
+    /// Groups folded inside «Sesiones abiertas» (working, waiting, idle, asleep, snoozed, closed); kept between launches.
+    var foldedGroups: Set<String> = [] { didSet { defaults.set(foldedGroups.sorted(), forKey: "foldedGroups") } }
     var allCardsCollapsed: Bool { Set(Self.rightCards).isSubset(of: collapsedCards) }
     /// ⌥⌘P and the button at the top of the right panel: fold everything, or unfold everything.
     func toggleAllCards() {
@@ -274,6 +276,7 @@ final class AppStore {
         leaveHiddenProject()
         let savedScale = defaults.double(forKey: "fontScale")
         fontScale = savedScale > 0 ? savedScale : 1
+        foldedGroups = Set(defaults.stringArray(forKey: "foldedGroups") ?? [])
         if let d = defaults.data(forKey: "recentlyEnded") { recentlyEnded = (try? JSONDecoder().decode([EndedSession].self, from: d)) ?? [] }
         ShellEnv.preload()
         refresh()

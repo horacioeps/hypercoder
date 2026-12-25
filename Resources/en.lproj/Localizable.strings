@@ -76,6 +76,8 @@
 "dormida" = "asleep";
 "Cerradas hace poco" = "Recently closed";
 "Ir a esta sesión · clic derecho: archivar o eliminar" = "Go to this session · right-click: archive or delete";
+"Plegar" = "Fold";
+"Desplegar" = "Unfold";
 "Desplegar todo" = "Unfold all";
 "Plegar todo" = "Fold all";
 "Desplegar todas las secciones del panel" = "Unfold every section of the panel";
