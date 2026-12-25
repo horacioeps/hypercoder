@@ -418,6 +418,23 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct EndedSessionTests {
+    private func closed(_ id: String, hoursAgo: Double, now: Date) -> EndedSession {
+        EndedSession(info: LiveInfo(pid: 1, sessionId: id, cwd: "/p", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                                    promptedAt: 0, statusUpdatedAt: 0, agent: .codex), at: now.addingTimeInterval(-hoursAgo * 3600))
+    }
+    @Test func staysADayUnlessOpenedAgain() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let list = [closed("a", hoursAgo: 1, now: now), closed("b", hoursAgo: 5, now: now), closed("c", hoursAgo: 23, now: now), closed("d", hoursAgo: 25, now: now)]
+        #expect(EndedSession.recent(list, open: ["b"], now: now).map(\.info.sessionId) == ["a", "c"])
+        #expect(EndedSession.recent((0..<40).map { closed("s\($0)", hoursAgo: 1, now: now) }, open: [], now: now).count == 30)
+    }
+    @Test func survivesARestart() throws {
+        let list = [closed("a", hoursAgo: 1, now: Date(timeIntervalSince1970: 1_000_000))]
+        #expect(try JSONDecoder().decode([EndedSession].self, from: JSONEncoder().encode(list)) == list)
+    }
+}
+
 @Suite struct OpeningQuestionTests {
     @Test func onlyASessionNeverPublishedIsStuck() {
         #expect(!TerminalSession.isStuckOpening(published: false, seconds: 3))

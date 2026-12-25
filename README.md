@@ -91,6 +91,7 @@
 
 - **See it:** the total, each project's, and each running session's next to its name.
 - **Free it:** after 30 minutes unused (adjustable, or never) a Claude session goes to sleep. It stays in the lists with a moon and how long it has been asleep, and resumes when you go back to it. Sessions that are working, waiting for you, hold unsent text, or left a command or a timer running stay awake.
+- **Closed ones:** they stay under “Recently closed” in the right panel for 24 hours, also after a restart.
 
 ### Right panel and looks
 

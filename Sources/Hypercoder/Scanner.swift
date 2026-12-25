@@ -18,7 +18,7 @@ struct ScannedSession: Equatable, Codable {
 }
 
 /// A live session according to ~/.claude/sessions/<pid>.json (written by the CLI, Cursor, the desktop app and `claude agents`).
-struct LiveInfo: Equatable {
+struct LiveInfo: Equatable, Codable {
     let pid: Int32
     let sessionId: String
     let cwd: String
@@ -49,6 +49,17 @@ struct LiveInfo: Equatable {
         case "cli": return tr("otra terminal")
         default: return entrypoint.isEmpty ? tr("otro sitio") : entrypoint
         }
+    }
+}
+
+/// A session that was open and closed not long ago, for «Cerradas hace poco».
+struct EndedSession: Equatable, Codable {
+    let info: LiveInfo
+    let at: Date
+
+    /// The ones closed in the last 24 hours and not open again, 30 at most.
+    static func recent(_ list: [EndedSession], open: Set<String>, now: Date = Date()) -> [EndedSession] {
+        Array(list.filter { !open.contains($0.info.sessionId) && now.timeIntervalSince($0.at) < 86_400 }.prefix(30))
     }
 }
 

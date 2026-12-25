@@ -164,8 +164,10 @@ final class AppStore {
     var sessionTokens: [String: TokenUsage] = [:]
     var todayTokens = TokenUsage()
     var git: [String: GitStatus] = [:]
-    /// Sessions that were open and closed recently (id → data and when).
-    var recentlyEnded: [(info: LiveInfo, at: Date)] = []
+    /// Sessions closed in the last 24 hours, newest first; kept between launches.
+    var recentlyEnded: [EndedSession] = [] {
+        didSet { if recentlyEnded != oldValue { defaults.set(try? JSONEncoder().encode(recentlyEnded), forKey: "recentlyEnded") } }
+    }
     /// 0: the terminal reaches both panels (with a margin), so wide tables fit.
     var showMemoryList = false
     var terminalMaxWidth = 0.0 { didSet { defaults.set(terminalMaxWidth, forKey: "terminalWidthLimit"); tick += 1 } }
@@ -272,6 +274,7 @@ final class AppStore {
         leaveHiddenProject()
         let savedScale = defaults.double(forKey: "fontScale")
         fontScale = savedScale > 0 ? savedScale : 1
+        if let d = defaults.data(forKey: "recentlyEnded") { recentlyEnded = (try? JSONDecoder().decode([EndedSession].self, from: d)) ?? [] }
         ShellEnv.preload()
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -422,15 +425,15 @@ final class AppStore {
         if lv != live {
             // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
-            for old in live where !old.isAutomatic && old.host == nil && (old.agent == .claude || scannedTitle(old.sessionId) != nil) && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
-                recentlyEnded.insert((old, Date()), at: 0)
+            for old in live where !old.isAutomatic && old.host == nil && hasConversation(old) && sleeping[old.sessionId] == nil && !now.contains(old.sessionId) && !recentlyEnded.contains(where: { $0.info.sessionId == old.sessionId }) {
+                recentlyEnded.insert(EndedSession(info: old, at: Date()), at: 0)
             }
-            recentlyEnded.removeAll { now.contains($0.info.sessionId) || Date().timeIntervalSince($0.at) > 3600 }
-            if recentlyEnded.count > 12 { recentlyEnded.removeLast(recentlyEnded.count - 12) }
             live = lv
             // Someone opened a sleeping session elsewhere: it's awake there.
             for (id, z) in sleeping where lv.contains(where: { $0.sessionId == id && $0.pid != z.pid }) && terminals[id] == nil { sleeping[id] = nil }
         }
+        let ended = EndedSession.recent(recentlyEnded, open: Set(live.map(\.sessionId)))
+        if ended != recentlyEnded { recentlyEnded = ended }
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention(); unarchiveUsed() }
         ticks += 1
@@ -575,6 +578,11 @@ final class AppStore {
         // Opened here and without messages yet: the left list calls it this way too.
         if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("Nueva sesión") }
         return title(forSession: l.sessionId, liveName: l.name)
+    }
+
+    /// Without messages there is nothing to go back to.
+    private func hasConversation(_ l: LiveInfo) -> Bool {
+        scannedTitle(l.sessionId) != nil || l.agent == .claude && file(of: l.sessionId, in: l.cwd) != nil
     }
 
     /// Date of its last message, once its project has been read.
