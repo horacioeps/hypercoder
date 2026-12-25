@@ -558,6 +558,7 @@
 "Abrir la sesión" = "Open the session";
 "Empieza otra sesión que recuerda todo hasta la respuesta a este mensaje. La original no cambia" = "Starts another session that remembers everything up to the answer to this message. The original does not change";
 "dormida · %@" = "asleep · %@";
+"dormida · último mensaje: %@" = "asleep · last message: %@";
 "1 mensaje" = "1 message";
 "1 mensaje propio" = "1 message of its own";
 

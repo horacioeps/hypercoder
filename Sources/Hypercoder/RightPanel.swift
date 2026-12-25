@@ -246,7 +246,7 @@ struct RightPanel: View {
                 heading(tr("Dormidas") + " · \(asleep.count)")
                 ForEach(asleep, id: \.id) { z in
                     activityRow(id: z.id, title: store.title(forSession: z.id, liveName: nil), cwd: z.cwd,
-                                state: z.since.map { tr("dormida · \(compactAge($0))") } ?? tr("dormida"), color: .secondary, symbol: "moon.fill",
+                                state: z.label(lastMessage: store.scannedDate(z.id)), color: .secondary, symbol: "moon.fill",
                                 place: nil, selected: store.selection[project.path] == z.id) {
                         store.jump(to: z.id, cwd: z.cwd)
                     }

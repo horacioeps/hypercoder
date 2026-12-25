@@ -415,7 +415,10 @@ final class AppStore {
     // MARK: Periodic refresh
 
     func refresh() {
-        let lv = scanner.liveSessions() + terminals.values.filter { $0.running && ($0.kind != .claude || $0.remote != nil) }.map(\.liveInfo).sorted { $0.pid < $1.pid }
+        let published = scanner.liveSessions(), pids = Set(published.map(\.pid))
+        // Claude publishes nothing until its opening questions (trust this folder, new MCP server) are answered.
+        let stuck = terminals.values.compactMap { $0.openingQuestion(published: pids) }.sorted { $0.pid < $1.pid }
+        let lv = published + stuck + terminals.values.filter { $0.running && ($0.kind != .claude || $0.remote != nil) }.map(\.liveInfo).sorted { $0.pid < $1.pid }
         if lv != live {
             // Sessions that disappear are kept for a while as "recently closed".
             let now = Set(lv.map(\.sessionId))
@@ -572,6 +575,14 @@ final class AppStore {
         // Opened here and without messages yet: the left list calls it this way too.
         if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("Nueva sesión") }
         return title(forSession: l.sessionId, liveName: l.name)
+    }
+
+    /// Date of its last message, once its project has been read.
+    func scannedDate(_ id: String) -> Date? {
+        for list in scanned.values {
+            if let s = list.first(where: { $0.id == id }) { return s.modified }
+        }
+        return nil
     }
 
     func scannedTitle(_ id: String) -> String? {

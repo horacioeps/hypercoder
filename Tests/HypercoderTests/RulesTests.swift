@@ -406,6 +406,24 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(SleepingSession.since(saved: z.saved) == z.since)
         #expect(SleepingSession.since(saved: ["id": "a", "asleep": "1"]) == nil)
     }
+    @Test func withoutASavedDateItSaysTheAgeOfTheLastMessage() {
+        let hours = Date().addingTimeInterval(-3 * 3600 - 60), days = Date().addingTimeInterval(-2 * 86_400 - 60)
+        var z = SleepingSession(id: "a", project: "/p", cwd: "/p", pid: 1)
+        let bare = z.label(lastMessage: nil), old = z.label(lastMessage: days)
+        z.since = hours
+        let known = z.label(lastMessage: days)
+        #expect(!bare.contains("·"))
+        #expect(old.hasSuffix("2d"))
+        #expect(known.hasSuffix("3h"))
+    }
+}
+
+@Suite struct OpeningQuestionTests {
+    @Test func onlyASessionNeverPublishedIsStuck() {
+        #expect(!TerminalSession.isStuckOpening(published: false, seconds: 3))
+        #expect(TerminalSession.isStuckOpening(published: false, seconds: 30))
+        #expect(!TerminalSession.isStuckOpening(published: true, seconds: 30))
+    }
 }
 
 @Suite struct DayPlanTests {

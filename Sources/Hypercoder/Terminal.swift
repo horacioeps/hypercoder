@@ -290,6 +290,19 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         if remote != nil { AppStore.shared.remoteActivity(sessionId) }
     }
 
+    /// Whether Claude has ever published this session: from then on, what it publishes is what counts.
+    private var published = false
+
+    /// Local Claude session that is running but still unpublished after a while: it is waiting for an answer to open.
+    func openingQuestion(published pids: Set<Int32>) -> LiveInfo? {
+        guard running, kind == .claude, remote == nil else { return nil }
+        if pids.contains(pid) { published = true }
+        guard Self.isStuckOpening(published: published, seconds: Date().timeIntervalSince1970 - statusAt / 1000) else { return nil }
+        return LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: AgentStatus.waiting.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                        promptedAt: 0, statusUpdatedAt: statusAt)
+    }
+    nonisolated static func isStuckOpening(published: Bool, seconds: Double) -> Bool { !published && seconds >= 10 }
+
     /// The same data Claude publishes about its own sessions.
     var liveInfo: LiveInfo {
         var status = status
