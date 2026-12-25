@@ -609,3 +609,6 @@
 "Nota de Obsidian: %@" = "Obsidian note: %@";
 "Tareas abiertas de la nota de Obsidian %@:" = "Open tasks in the Obsidian note %@:";
 "Tarea: %@" = "Task: %@";
+"Claude: ver solo el resultado, sin los pasos intermedios" = "Claude: show only the result, without the steps in between";
+"Es la vista «focus» de Claude, dentro de la misma ventana. Las sesiones paradas se reabren solas; las que trabajan o tienen algo a medias cambian la próxima vez que se abran. En una sesión, /focus vuelve a enseñar los pasos." = "This is Claude's focus view, inside the same window. Idle sessions reopen on their own; those working or halfway through something change the next time they open. In a session, /focus shows the steps again.";
+"Ver solo el resultado / todos los pasos de Claude" = "Show Only Claude's Result / Every Step";

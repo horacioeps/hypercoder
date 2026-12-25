@@ -381,8 +381,16 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     /// Everything printed so far.
     var output: String { String(decoding: view.getTerminal().getBufferAsData(), as: UTF8.self) }
 
+    /// It was opened showing only your last message and the result.
+    private(set) var onlyResults = false
+
+    /// Claude's focus view needs its full-screen drawing, which stays inside this terminal.
+    nonisolated static func claudeSettings(theme: String, onlyResults: Bool) -> String {
+        "{\"theme\":\"\(theme)\"" + (onlyResults ? ",\"tui\":\"fullscreen\",\"viewMode\":\"focus\"" : "") + "}"
+    }
+
     func start(resume: Bool) {
-        let env = ShellEnv.get().env
+        var env = ShellEnv.get().env
         var exe: String
         var args: [String]
         if let c = command {
@@ -395,13 +403,16 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             exe = AppStore.shared.claudeProgram
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
             let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
-            args += ["--settings", "{\"theme\":\"\(theme)\"}"]
+            onlyResults = MainActor.assumeIsolated { AppStore.shared.onlyResults }
+            args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)]
         } else {
             unidentified = !resume
             let cmd = AgentProgram.command(kind, id: resume ? sessionId : nil, env: env)
             exe = cmd?.path ?? kind.resumeCommand(id: "").program
             args = cmd?.args ?? []
         }
+        // Claude stops using the saved setting after a few sessions cut short; this one it always follows.
+        if onlyResults { env["CLAUDE_CODE_NO_FLICKER"] = "1"; env["CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN"] = nil }
         let dir = FileManager.default.fileExists(atPath: cwd) ? cwd : project
         view.startProcess(executable: exe, args: args,
                           environment: env.map { "\($0.key)=\($0.value)" },

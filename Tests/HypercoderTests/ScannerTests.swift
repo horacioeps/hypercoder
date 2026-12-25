@@ -164,6 +164,10 @@ func append(_ records: [[String: Any]], to f: URL) throws {
         #expect(!SessionInspection.hasScheduledWork(in: old, since: start))
         #expect(SessionInspection.hasScheduledWork(in: new, since: start))
         #expect(!SessionInspection.hasScheduledWork(in: talk, since: start))
+        // The list of tools Claude writes down isn't using them, and doesn't hide a real use before it.
+        let list: [String: Any] = ["type": "attachment", "timestamp": "2026-01-04T00:00:00.000Z", "attachment": ["tools": [["name": "ScheduleWakeup"]]]]
+        #expect(!SessionInspection.hasScheduledWork(in: try home.session("d", folder: "p", [list]), since: start))
+        #expect(SessionInspection.hasScheduledWork(in: try home.session("e", folder: "p", [call("2026-01-03T00:00:00.000Z"), list]), since: start))
     }
 
     @Test func aSubagentWritingCountsAsActivity() throws {

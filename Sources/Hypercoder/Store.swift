@@ -116,6 +116,8 @@ final class AppStore {
     // MARK: Settings (⌘,). Saved in ~/Library/Preferences/com.horacio.hypercoder.plist
     var showMemory = true { didSet { defaults.set(showMemory, forKey: "showMemory") } }
     /// Long names and details of the open sessions (right panel) take two lines instead of being cut.
+    /// Claude sessions show only your last message and the result, without the steps in between.
+    var onlyResults = false { didSet { if onlyResults != oldValue { defaults.set(onlyResults, forKey: "onlyResults"); reopenForView() } } }
     var wrapLines = true { didSet { defaults.set(wrapLines, forKey: "wrapLines") } }
     var tintTabs = true { didSet { defaults.set(tintTabs, forKey: "tintTabs") } }
     /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
@@ -231,6 +233,7 @@ final class AppStore {
         chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
         sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
+        onlyResults = defaults.bool(forKey: "onlyResults")
         wrapLines = defaults.object(forKey: "wrapLines") as? Bool ?? true
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
@@ -1684,15 +1687,31 @@ final class AppStore {
     /// Reopens the sessions open here (unless working) so they pick up the current theme.
     func reopenForTheme() {
         for t in terminals.values where t.running && t.remote == nil && !t.unidentified && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
-            let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
-            t.onExit = { _ in
-                MainActor.assumeIsolated {
-                    let s = AppStore.shared
-                    s.terminals[id] = nil
-                    s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind)
-                }
+            reopen(t)
+        }
+    }
+
+    private func reopen(_ t: TerminalSession) {
+        let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
+        t.onExit = { _ in
+            MainActor.assumeIsolated {
+                let s = AppStore.shared
+                let shown = s.selection[project]
+                s.terminals[id] = nil
+                s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind)
+                if let shown, shown != id { s.selection[project] = shown; s.save() }
             }
-            t.stop()
+        }
+        t.stop()
+    }
+
+    /// Reopens the Claude sessions with nothing to lose, so they change view; the rest change when they are next opened.
+    private func reopenForView() {
+        let list = terminals.values.filter { $0.running && $0.kind == .claude && $0.remote == nil && !$0.unidentified && $0.onlyResults != onlyResults }
+        guard !list.isEmpty else { return }
+        inspect(Array(list)) { found in
+            let s = AppStore.shared
+            for (t, info) in found where t.running && t.onlyResults != s.onlyResults && s.blockers(t, info).isEmpty { s.reopen(t) }
         }
     }
 

@@ -116,12 +116,19 @@ struct SessionInspection {
     static func hasScheduledWork(in file: URL, since: Date) -> Bool {
         guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return false }
         for tool in ["ScheduleWakeup", "CronCreate", "Monitor"] {
-            guard let r = fastLast(Data("\"name\":\"\(tool)\"".utf8), in: data, before: data.endIndex) else { continue }
-            let start = data[data.startIndex..<r.lowerBound].lastIndex(of: 10).map { $0 + 1 } ?? data.startIndex
-            let end = data[r.upperBound..<data.endIndex].firstIndex(of: 10) ?? data.endIndex
-            guard let o = try? JSONSerialization.jsonObject(with: data.subdata(in: start..<end)) as? [String: Any],
-                  let t = o["timestamp"] as? String, let d = parseISODate(t) else { return true }
-            if d >= since { return true }
+            var before = data.endIndex
+            while let r = fastLast(Data("\"name\":\"\(tool)\"".utf8), in: data, before: before) {
+                let start = data[data.startIndex..<r.lowerBound].lastIndex(of: 10).map { $0 + 1 } ?? data.startIndex
+                let end = data[r.upperBound..<data.endIndex].firstIndex(of: 10) ?? data.endIndex
+                before = start
+                guard let o = try? JSONSerialization.jsonObject(with: data.subdata(in: start..<end)) as? [String: Any] else { return true }
+                // Claude also writes down the list of tools it has, with their names; only using one counts.
+                let content = (o["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
+                guard content.contains(where: { $0["type"] as? String == "tool_use" && $0["name"] as? String == tool }) else { continue }
+                guard let t = o["timestamp"] as? String, let d = parseISODate(t) else { return true }
+                if d >= since { return true }
+                break
+            }
         }
         return false
     }

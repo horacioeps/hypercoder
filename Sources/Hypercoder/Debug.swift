@@ -124,6 +124,9 @@ enum DebugSnapshot {
                         case "tasks-time": let a = Date(), c = s.projects.map { TaskMatch.Candidate(path: $0.path, names: [$0.name]) }, k = TaskMatch.know(FaenaStore.shared.tasks, among: c), b = Date(); _ = TaskMatch.list("a", tasks: FaenaStore.shared.tasks, known: k, current: nil); try? "\(FaenaStore.shared.tasks.count) \(b.timeIntervalSince(a)) \(Date().timeIntervalSince(b))".write(toFile: path + ".time.txt", atomically: true, encoding: .utf8)
                         case "task-start": if let p = s.currentPath, let x = TaskMatch.list(w.dropFirst().joined(separator: " "), tasks: FaenaStore.shared.tasks, known: TaskMatch.know(FaenaStore.shared.tasks, among: []), current: nil).last { s.start(from: x, in: p) }
                         case "threads": s.toggleThreads()
+                        case "only-results": s.onlyResults.toggle()
+                        case "screen": if w.count > 1, let t = s.terminals[w[1]]?.view.getTerminal() {
+                            try? ("mouse \(t.mouseMode)\n" + (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }.joined(separator: "\n")).write(toFile: path + ".screen.txt", atomically: true, encoding: .utf8) }
                         case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }

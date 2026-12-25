@@ -460,6 +460,14 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct ClaudeSettingsTests {
+    @Test func areValidJSON() throws {
+        func read(_ only: Bool) throws -> [String: String]? { try JSONSerialization.jsonObject(with: Data(TerminalSession.claudeSettings(theme: "dark", onlyResults: only).utf8)) as? [String: String] }
+        #expect(try read(false) == ["theme": "dark"])
+        #expect(try read(true) == ["theme": "dark", "tui": "fullscreen", "viewMode": "focus"])
+    }
+}
+
 @Suite struct EndedSessionTests {
     private func closed(_ id: String, hoursAgo: Double, now: Date) -> EndedSession {
         EndedSession(info: LiveInfo(pid: 1, sessionId: id, cwd: "/p", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,

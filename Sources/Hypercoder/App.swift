@@ -63,6 +63,7 @@ struct HypercoderApp: App {
                 Divider()
                 Button("Hilos del proyecto") { MainActor.assumeIsolated { AppStore.shared.toggleThreads() } }
                     .keyboardShortcut("t", modifiers: [.option, .command])
+                Button("Ver solo el resultado / todos los pasos de Claude") { MainActor.assumeIsolated { AppStore.shared.onlyResults.toggle() } }
                 Button("Alternar chat / terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
                     .keyboardShortcut("t")
             }
