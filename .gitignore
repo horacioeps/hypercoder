@@ -6,3 +6,9 @@ build/
 .claude/
 sesiones/
 HISTORICO.md
+MAPA-SESIONES.md
+.env*
+*.pem
+*.key
+*.p12
+*.log

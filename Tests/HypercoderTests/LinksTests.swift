@@ -5,8 +5,8 @@ import Testing
 @Suite struct LinksTests {
     private let disk: Set<String> = [
         "/var", "/var/T", "/var/T/claude-chrome-screenshots-izSbGw", "/var/T/claude-chrome-screenshots-izSbGw/shot-0.jpg",
-        "/w", "/w/Sources", "/w/Sources/A.swift", "/w/README.md", "/w/scripts", "/d", "/d/Investigación ampliada",
-        "/d/Investigación ampliada/nota final.md", "/d/Investigación ampliada/nota",
+        "/w", "/w/Sources", "/w/Sources/A.swift", "/w/README.md", "/w/scripts", "/d", "/d/Documentación personal",
+        "/d/Documentación personal/nota final.md", "/d/Documentación personal/nota",
     ]
     private func exists(_ p: String) -> Bool { disk.contains(p) }
     private func found(_ s: String) -> [(String, LinkTarget)] {
@@ -28,8 +28,8 @@ import Testing
     }
 
     @Test func namesWithSpaces() {
-        let l = found("Está en /d/Investigación ampliada/nota final.md y ya")
-        #expect(l.map(\.0) == ["/d/Investigación ampliada/nota final.md"])
+        let l = found("Está en /d/Documentación personal/nota final.md y ya")
+        #expect(l.map(\.0) == ["/d/Documentación personal/nota final.md"])
     }
 
     private func screen(_ lines: [String], width: Int) -> [[Character]] {
@@ -48,8 +48,8 @@ import Testing
     }
 
     @Test func aPathCutAtASpaceIsOneLink() {
-        let rows = screen(["Está en /d/Investigación", "ampliada/nota final.md"], width: 60)
-        #expect(LinkFinder.onScreen(rows: rows, row: 1, col: 2, folder: "/w", exists: exists)?.target == .file("/d/Investigación ampliada/nota final.md"))
+        let rows = screen(["Está en /d/Documentación", "personal/nota final.md"], width: 60)
+        #expect(LinkFinder.onScreen(rows: rows, row: 1, col: 2, folder: "/w", exists: exists)?.target == .file("/d/Documentación personal/nota final.md"))
     }
 
     @Test func addressesGoOnOnlyAfterAFullRow() {
@@ -61,7 +61,7 @@ import Testing
 
     @Test func writtenLinks() {
         #expect(LinkTarget.resolve("Sources/A.swift:12", folder: "/w", exists: exists) == .file("/w/Sources/A.swift"))
-        #expect(LinkTarget.resolve("/d/Investigaci%C3%B3n%20ampliada/nota", folder: "/w", exists: exists) == .file("/d/Investigación ampliada/nota"))
+        #expect(LinkTarget.resolve("/d/Documentaci%C3%B3n%20personal/nota", folder: "/w", exists: exists) == .file("/d/Documentación personal/nota"))
         #expect(LinkTarget.resolve("https://a.com", folder: "/w", exists: exists) == .url(URL(string: "https://a.com")!))
         #expect(LinkTarget.resolve("ssh://a.com", folder: "/w", exists: exists) == nil)
     }

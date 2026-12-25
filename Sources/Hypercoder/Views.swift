@@ -861,7 +861,7 @@ func compactAge(_ date: Date) -> String {
 
 /// Large bar on top of the open session: which project and which session you are looking at.
 /// It has the color of the project's tab and the height of the side panels' two top rows.
-/// «Claude · Este Mac», «Codex · cajal», «Cursor CLI · Nube de Cursor». `host`: nil = this Mac, empty = the cloud.
+/// «Claude · Este Mac», «Codex · labserver», «Cursor CLI · Nube de Cursor». `host`: nil = this Mac, empty = the cloud.
 func whereText(_ kind: AgentKind, host: String?) -> String {
     guard let host else { return kind.label + " · " + tr("Este Mac") }
     return kind.label + " · " + (host.isEmpty ? tr("Nube de \(kind == .cursor ? "Cursor" : kind.label)") : host)

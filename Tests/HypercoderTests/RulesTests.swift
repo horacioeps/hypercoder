@@ -188,7 +188,7 @@ private func live(name: String?, source: String?) -> LiveInfo {
     @Test func theTitleTellsWhatTheAgentIsDoing() {
         func status(_ t: String) -> TerminalSession.AgentStatus { TerminalSession.agentStatus(title: t) }
         #expect(status("⠴ - Responding - Números - grok") == .busy)
-        #expect(status("⠋ Grants MASTER") == .busy)
+        #expect(status("⠋ Garden notes") == .busy)
         #expect(status("[ ! ] Action Required | Ejecuta comando") == .waiting)
         #expect(status("[ . ] Action Required | Ejecuta comando") == .waiting)
         #expect(status("? Action required - ⠙ - Delete the named file") == .waiting)
@@ -230,15 +230,15 @@ private func live(name: String?, source: String?) -> LiveInfo {
         for bad in ["", "-oProxyCommand=x", "a b", "a;b", "$(x)"] { #expect(!Remote.isValidHost(bad)) }
     }
     @Test func projectFoldersAreSafeThere() {
-        #expect(Remote.folder(for: "/x/Investigación ampliada") == "Investigacion-ampliada")
+        #expect(Remote.folder(for: "/x/Documentación personal") == "Documentacion-personal")
         #expect(Remote.folder(for: "/x/a'; rm -rf b") == "a-rm--rf-b")
         #expect(Remote.folder(for: "/x/..") == "project")
     }
     @Test func titlesComeFromTheTerminal() {
-        func t(_ s: String) -> String? { Remote.sessionTitle(s, folder: "Grants", host: "labserver") }
+        func t(_ s: String) -> String? { Remote.sessionTitle(s, folder: "Garden", host: "labserver") }
         #expect(t("✳ Buscar convocatorias") == "Buscar convocatorias")
         #expect(t("Números del 1 al 5 - grok") == "Números del 1 al 5")
-        for none in ["✳ Claude Code", "Grants", "labserver", "horacio@labserver: ~", "~/hypercoder", ""] { #expect(t(none) == nil) }
+        for none in ["✳ Claude Code", "Garden", "labserver", "me@labserver: ~", "~/hypercoder", ""] { #expect(t(none) == nil) }
     }
     @Test func automaticAnswersAreToldFromTyping() {
         func k(_ s: String) -> String? { Remote.reply(Array(s.utf8)[...]) }

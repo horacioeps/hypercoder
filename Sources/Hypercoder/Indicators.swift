@@ -1,7 +1,7 @@
 import Foundation
 
-/// Plan limits (5 h and 7 days) that Claude Code passes to the status line; the Tablero IA
-/// script (~/.claude/tablero-ia/statusline.sh) keeps a copy in limits.json.
+/// Plan limits (5 h and 7 days) that Claude Code passes to the status line; a status line
+/// script (~/.claude/tablero-ia/statusline.sh) can keep a copy in limits.json.
 struct PlanLimits: Equatable {
     var fivePct: Double?, fiveReset: Date?
     var sevenPct: Double?, sevenReset: Date?
