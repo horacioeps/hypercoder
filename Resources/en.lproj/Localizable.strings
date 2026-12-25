@@ -559,3 +559,20 @@
 "dormida · %@" = "asleep · %@";
 "1 mensaje" = "1 message";
 "1 mensaje propio" = "1 message of its own";
+
+/* The day */
+"1 hora" = "1 hour";
+"3 horas" = "3 hours";
+"Hasta mañana a las 9:00" = "Until tomorrow at 9:00";
+"Hasta el lunes a las 9:00" = "Until Monday at 9:00";
+"mañana, %@" = "tomorrow, %@";
+"Quitar «pospuesta» (vuelve: %@)" = "Stop snoozing (back: %@)";
+"Posponer" = "Snooze";
+"Tiempo máximo hoy" = "Maximum time today";
+"%lld minutos" = "%lld minutes";
+"Sin máximo" = "No maximum";
+"Tiempo de hoy con esta sesión delante. Aquí la pospones o le pones un máximo" = "Today's time with this session in front of you. Snooze it or set a maximum here";
+"La habías pospuesto hasta ahora." = "You had snoozed it until now.";
+"Llevas %lld minutos hoy: es el máximo que le pusiste." = "%lld minutes today: that's the maximum you set.";
+"Pospuestas" = "Snoozed";
+"vuelve: %@" = "back: %@";

@@ -341,7 +341,7 @@ final class AppStore {
     }
 
     private func updateBadge() {
-        let n = attention.filter { id in !hidingPersonal || !isHidden(terminals[id]?.project ?? "") }.count
+        let n = attention.filter { id in !DayStore.shared.isSnoozed(id) }.filter { id in !hidingPersonal || !isHidden(terminals[id]?.project ?? "") }.count
         NSApp?.dockTile.badgeLabel = n == 0 ? nil : "\(n)"
     }
 
@@ -463,6 +463,7 @@ final class AppStore {
             t.lastUsed = Date()
             updateTurns(t)
         }
+        if ticks % 10 == 3 { DayStore.shared.sample(visible: showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
         if ticks % 20 == 15 { sleepIdleSessions() }
         if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
@@ -524,7 +525,7 @@ final class AppStore {
             let viewing = NSApp.isActive && currentPath == t.project && selection[t.project] == id
             if !viewing {
                 attention.insert(id)
-                notify(sessionId: id, project: t.project)
+                if !DayStore.shared.isSnoozed(id) { notify(sessionId: id, project: t.project) }
             }
         }
         updateBadge()
@@ -1114,6 +1115,7 @@ final class AppStore {
             commands[t.sessionId] = nil
             let old = t.sessionId
             t.identify(id)
+            DayStore.shared.move(old, to: id)
             live.removeAll { $0.pid == t.pid } // comes back with its real id
             terminals[old] = nil
             terminals[id] = t
@@ -1467,13 +1469,28 @@ final class AppStore {
 
     // MARK: Notifications
 
-    private func notify(sessionId: String, project: String) {
+    func snoozedChanged(_ id: String) { updateBadge() }
+
+    func snoozeEnded(_ id: String, _ z: DayPlan.Snooze) {
+        if terminals[id]?.running == true, visibleSession != id { attention.insert(id) }
+        updateBadge()
+        notify(sessionId: id, project: tab(of: z.cwd), title: z.title, body: tr("La habías pospuesto hasta ahora."))
+    }
+
+    func limitReached(_ id: String, minutes: Int) {
+        guard let project = currentPath else { return }
+        notify(sessionId: id, project: project, body: tr("Llevas \(minutes) minutos hoy: es el máximo que le pusiste."))
+    }
+
+    private func tab(of cwd: String) -> String { projects.first { isInside(cwd, $0.path) }?.path ?? cwd }
+
+    private func notify(sessionId: String, project: String, title given: String? = nil, body: String? = nil) {
         guard Bundle.main.bundleIdentifier != nil, !isHidden(project) else { return }
-        let title = row(sessionId, in: project)?.title ?? tr("Sesión")
+        let title = row(sessionId, in: project)?.title ?? given ?? tr("Sesión")
         let c = UNMutableNotificationContent()
         c.title = title
         c.subtitle = (project as NSString).lastPathComponent
-        c.body = tr("\((terminals[sessionId]?.kind ?? .claude).label) ha terminado o te necesita.")
+        c.body = body ?? tr("\((terminals[sessionId]?.kind ?? .claude).label) ha terminado o te necesita.")
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: sessionId + "-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
@@ -1586,7 +1603,7 @@ final class AppStore {
 
     /// Right panel list, in the same order: working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
-        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
+        let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { $0.statusUpdatedAt > $1.statusUpdatedAt }
         let now = Date().timeIntervalSince1970 * 1000
         func waiting(_ l: LiveInfo) -> Bool {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"

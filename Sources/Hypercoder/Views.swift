@@ -803,6 +803,7 @@ struct SessionRowView: View {
             }
             if let host = row.host { HostTag(host: host, compact: compact) }
             Spacer(minLength: 6)
+            if DayStore.shared.isSnoozed(row.id) { Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary) }
             Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
                 .monospacedDigit().lineLimit(1).fixedSize()
         }
@@ -899,6 +900,7 @@ struct SessionDetail: View {
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                        if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), cwd: t.cwd) }
                         if !t.unidentified, t.remote?.isCloud != true {
                             FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), kind: t.kind, project: project.path)
                         }
@@ -943,6 +945,7 @@ struct SessionPreview: View {
         let msgs: [PreviewMessage] = store.conversations[row.id] ?? []
         VStack(alignment: .leading, spacing: sp(0)) {
             SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
+                DayMenu(id: row.id, title: row.title, cwd: row.cwd)
                 if row.host == nil, row.file != nil { FlowSessionMenu(id: row.id, title: row.title, kind: row.kind, project: project.path) }
                 Button("Renombrar…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {

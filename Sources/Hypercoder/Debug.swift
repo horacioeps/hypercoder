@@ -113,6 +113,9 @@ enum DebugSnapshot {
                             if n.count == 4 { drag(n) }
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
                         case "work-mode": s.toggleHidingPersonal()
+                        case "snooze": if w.count > 2, let sec = Double(w[2]), let p = s.currentPath { DayStore.shared.snooze(w[1], until: Date().addingTimeInterval(sec), title: s.title(forSession: w[1], liveName: nil), cwd: p) }
+                        case "limit": if w.count > 2 { DayStore.shared.setLimit(Int(w[2]), for: w[1]) }
+                        case "count-time": DayStore.shared.assumeFront = true
                         case "threads": s.toggleThreads()
                         case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }

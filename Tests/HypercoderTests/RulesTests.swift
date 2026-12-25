@@ -407,3 +407,34 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(SleepingSession.since(saved: ["id": "a", "asleep": "1"]) == nil)
     }
 }
+
+@Suite struct DayPlanTests {
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Madrid")!; return c }
+    private func at(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
+
+    @Test func snoozeOptions() {
+        let friday = at("2026-12-25T11:00:00+01:00"), monday = at("2026-12-28T08:00:00+01:00")
+        #expect(SnoozeOption.hour.date(from: friday, calendar: cal) == at("2026-12-25T12:00:00+01:00"))
+        #expect(SnoozeOption.tomorrow.date(from: friday, calendar: cal) == at("2026-12-26T09:00:00+01:00"))
+        #expect(SnoozeOption.monday.date(from: friday, calendar: cal) == at("2026-12-28T09:00:00+01:00"))
+        #expect(SnoozeOption.monday.date(from: monday.addingTimeInterval(7200), calendar: cal) == at("2027-01-04T09:00:00+01:00"))
+        // Just after midnight, tomorrow is the next day.
+        #expect(SnoozeOption.tomorrow.date(from: at("2026-12-25T00:30:00+01:00"), calendar: cal) == at("2026-12-26T09:00:00+01:00"))
+    }
+    @Test func limitWarnsOnceAndIsForToday() {
+        var p = DayPlan()
+        p.startDay(at("2026-12-25T11:00:00+01:00"), calendar: cal)
+        p.setLimit(1, for: "a")
+        let warnings = [p.add(50, to: "a"), p.add(10, to: "a"), p.add(10, to: "a")]
+        #expect(warnings == [false, true, false])
+        p.setLimit(2, for: "a")
+        #expect(!p.isOver("a"))
+        let again = p.add(60, to: "a")
+        #expect(again)
+        p.snoozed["a"] = .init(until: at("2026-12-26T09:00:00+01:00"), title: "", cwd: "")
+        p.startDay(at("2026-12-26T00:01:00+01:00"), calendar: cal)
+        #expect(p.limits.isEmpty && p.spent.isEmpty)
+        let early = p.due(at("2026-12-26T08:59:00+01:00")).map(\.id), onTime = p.due(at("2026-12-26T09:00:00+01:00")).map(\.id)
+        #expect(early.isEmpty && onTime == ["a"] && p.snoozed.isEmpty)
+    }
+}
