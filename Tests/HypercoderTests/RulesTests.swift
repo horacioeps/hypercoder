@@ -245,6 +245,17 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(k("\u{1b}[?65;20;1c") == "da1" && k("\u{1b}[>65;20;1c") == "da2" && k("\u{1b}P>|SwiftTerm 1.21.0\u{1b}\\") == "dcs")
         for typed in ["c", "hola", "\u{1b}", "\u{1b}[A", "\u{1b}[13;2u", "\u{1b}[200~abc\u{1b}[201~"] { #expect(k(typed) == nil) }
     }
+    @Test func controlVInEveryEncoding() {
+        func v(_ s: String) -> Bool { Remote.isControlV(Array(s.utf8)[...]) }
+        #expect(v("\u{16}") && v("\u{1b}[118;5u") && v("\u{1b}[27;5;118~"))
+        for other in ["v", "\u{3}", "\u{1b}[118;5:3u", "a\u{16}", ""] { #expect(!v(other)) }
+    }
+    @Test func claudesMarksInTheTitleAreUnderstood() {
+        #expect(TerminalSession.agentStatus(title: "⠋ ✳ Garden notes") == .busy)
+        #expect(TerminalSession.agentStatus(title: "? Action required - ✳ Garden notes") == .waiting)
+        #expect(TerminalSession.agentStatus(title: "✳ Garden notes") == .idle)
+        #expect(Remote.sessionTitle("⠋ ✳ Garden notes", folder: "Garden", host: "labserver") == "Garden notes")
+    }
     @Test func theScriptIsValidBash() throws {
         let p = Process(), i = Pipe()
         p.executableURL = URL(fileURLWithPath: "/bin/bash"); p.arguments = ["-n"]; p.standardInput = i

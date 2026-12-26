@@ -77,6 +77,16 @@ enum Remote {
     static func upload(_ files: [URL], to host: String, then done: @escaping @MainActor ([String]?) -> Void) {
         let batch = String(UUID().uuidString.prefix(8)).lowercased()
         let dir = "hypercoder/.hc/files/\(batch)"
+        // A single file of normal size goes in the same connection, which takes half the time.
+        if files.count == 1, let f = files.first, let v = try? f.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+           v.isRegularFile == true, (v.fileSize ?? .max) < 30_000_000, let data = try? Data(contentsOf: f) {
+            let name = f.lastPathComponent
+            run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", host, "mkdir -p ~/\(dir) && cd ~/\(dir) && cat > \(quote("./" + name)) && pwd"], input: data) { out in
+                let base = out?.split(separator: "\n").last.map(String.init).flatMap { $0.hasPrefix("/") ? $0 : nil }
+                DispatchQueue.main.async { MainActor.assumeIsolated { done(base.map { [$0 + "/" + name] }) } }
+            }
+            return
+        }
         run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", host, "mkdir -p ~/\(dir) && cd ~/\(dir) && pwd"]) { out in
             guard let base = out?.split(separator: "\n").last.map(String.init), base.hasPrefix("/") else {
                 DispatchQueue.main.async { MainActor.assumeIsolated { done(nil) } }
@@ -133,6 +143,11 @@ enum Remote {
         return nil
     }
 
+    /// Ctrl+V, plain or in the extended keyboard encodings.
+    static func isControlV(_ d: ArraySlice<UInt8>) -> Bool {
+        ["\u{16}", "\u{1b}[118;5u", "\u{1b}[118;5:1u", "\u{1b}[27;5;118~"].contains(String(decoding: d, as: UTF8.self))
+    }
+
     /// Session name in a terminal title («✳ Topic», «Topic - grok»); nil if it says nothing about the conversation.
     static func sessionTitle(_ title: String, folder: String, host: String) -> String? {
         guard !title.hasPrefix("~"), !title.hasPrefix("/") else { return nil } // a folder
@@ -159,7 +174,7 @@ enum Remote {
       done | sort -V | tail -1 | cut -d' ' -f2-
     }
     last() { ls -d "$@" 2>/dev/null | sort -V | tail -1; }
-    family() { echo "$1"; for c in $(pgrep -P "$1"); do family "$c"; done; }
+    family() { [ -n "$1" ] || return; echo "$1"; for c in $(pgrep -P "$1"); do family "$c"; done; }
 
     program() {
       case "$1" in
@@ -203,6 +218,23 @@ enum Remote {
         fi
         [ -n "$f" ] && { f=${f%.jsonl}; echo "${f: -36}" > "$H/ids/$2"; rm -f "$H/ids/$2.start"; return; }
       done
+    }
+
+    # Claude keeps its title still inside tmux, so whether it works or waits for you comes from the file it
+    # publishes, and goes before the title with the marks the other agents use.
+    mark_claude() {
+      if [ -z "$live" ] || [ ! -f "$live" ]; then
+        live=
+        for p in $(family "$("${tm[@]}" list-panes -t "=hc-$1:" -F '#{pane_pid}' 2>/dev/null | head -1)"); do
+          [ -f "$HOME/.claude/sessions/$p.json" ] && { live="$HOME/.claude/sessions/$p.json"; break; }
+        done
+      fi
+      now=
+      [ -n "$live" ] && case "$(grep -oE '"status": ?"[a-z]+"' "$live" 2>/dev/null | head -1)" in
+        *busy*) now="⠋ ";;
+        *waiting*) now="? Action required - ";;
+      esac
+      [ "$now" = "$marked" ] || { "${tm[@]}" set -t "=hc-$1:" @hc "$now" 2>/dev/null && marked=$now; }
     }
 
     inner() {
@@ -250,7 +282,7 @@ enum Remote {
     set -g prefix None
     set -g mouse on
     set -g set-titles on
-    set -g set-titles-string "#T"
+    set -g set-titles-string "#{@hc}#T"
     set -s escape-time 10
     set -s extended-keys on
     set -s set-clipboard on
@@ -259,6 +291,13 @@ enum Remote {
     CONF
       set -- "$1" "$2" "$3" "$4" tmux -u -S "$H/tmux.sock" -f "$H/tmux.conf"
       k=$1 i=$2 d=$3 t=$4; shift 4
+      tm=("$@") live= marked=unknown
+      "$@" set -g set-titles-string "#{@hc}#T" 2>/dev/null # sessions started by an earlier version
+      if [ "$k" = claude ]; then
+        mark_claude "$i" # before connecting: what it said last time may be old
+        # $$ is the connection; this ends with it.
+        while sleep 1 && kill -0 $$ 2>/dev/null; do mark_claude "$i"; done </dev/null >/dev/null 2>&1 &
+      fi
       if "$@" has-session -t "=hc-$i" 2>/dev/null; then exec "$@" attach-session -d -t "=hc-$i"; fi
       exec "$@" new-session -s "hc-$i" -c "$HOME/hypercoder/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
     }

@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.16.1 · 2026-12-26
+
+- Fixed: a Claude session on your server showed as idle while it was working. Now you see whether it works or waits for you.
+- Pasting an image or a file into a session on your server works with ⌘V and Ctrl+V: it is copied there and Claude gets the image attached.
+- Pasting a file copied in Finder writes its path, not just its name.
+
 ## 0.16.0 · 2026-12-25
 
 - After a power cut, a crash or a quit, the right panel reminds you on top which sessions were left halfway, until you write in them or remove them.

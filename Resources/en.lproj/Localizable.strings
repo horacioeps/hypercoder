@@ -345,6 +345,7 @@
 "Sin conexión con %@. Lo intento otra vez en 5 segundos… (¿necesita VPN?)" = "No connection to %@. Trying again in 5 seconds… (does it need a VPN?)";
 "Corre en %@: sigue aunque cierres Hypercoder o el Mac" = "Runs on %@: it goes on even if you quit Hypercoder or close the Mac";
 "No se ha podido copiar a %@" = "Couldn't copy to %@";
+"Copiando a %@…" = "Copying to %@…";
 "Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo." = "Check the connection (does it need a VPN?) and try again.";
 "¿Terminar «%@» en %@?" = "End “%@” on %@?";
 "Se corta lo que esté haciendo y desaparece de esta lista. La conversación y sus ficheros se quedan en %@." = "Whatever it is doing stops and it disappears from this list. The conversation and its files stay on %@.";

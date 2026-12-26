@@ -150,6 +150,14 @@ enum DebugSnapshot {
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }
                         case "type": if w.count > 1, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
+                        case "board": // image|file and its path: what «paste» and «control-v» will find
+                            guard w.count > 2 else { break }
+                            let b = NSPasteboard(name: .init("hypercoder-test")), f = URL(fileURLWithPath: w.dropFirst(2).joined(separator: " "))
+                            b.clearContents(); HCTerminalView.board = b
+                            if w[1] == "image" { b.setData(try? Data(contentsOf: f), forType: .png) } else { b.writeObjects([f as NSURL]); b.setString(f.lastPathComponent, forType: .string) }
+                        case "paste": if w.count > 1 { s.terminals[w[1]]?.view.paste(w) } // the clipboard, like ⌘V
+                        case "control-v": if w.count > 1 { s.terminals[w[1]]?.view.send([0x16]) }
+                        case "states": try? s.terminals.keys.map { "\($0) \(s.state(of: $0)) \(s.title(forSession: $0, liveName: nil))" }.joined(separator: "\n").write(toFile: path + ".states.txt", atomically: true, encoding: .utf8)
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
                         case "cut": try? (s.shownCut.map { "\($0.info.sessionId) \($0.title) \($0.at)" } + ["ORDER"] + s.activityOrder().map(\.sessionId)).joined(separator: "\n").write(toFile: path + ".cut.txt", atomically: true, encoding: .utf8)
                         case "memory": s.showMemoryList.toggle()

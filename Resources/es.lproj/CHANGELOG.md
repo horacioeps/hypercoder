@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.16.1 · 2026-12-26
+
+- Arreglado: una sesión de Claude en tu servidor salía como inactiva mientras trabajaba. Ahora se ve si trabaja o si te espera.
+- Pegar una imagen o un archivo en una sesión de tu servidor funciona con ⌘V y con Ctrl+V: se copia allí y Claude recibe la imagen adjunta.
+- Al pegar un archivo copiado en el Finder se escribe su ruta, no solo su nombre.
+
 ## 0.16.0 · 2026-12-25
 
 - Tras un corte de luz, un cuelgue o un cierre, el panel derecho recuerda arriba qué sesiones se quedaron a medias, hasta que escribas en ellas o las quites.

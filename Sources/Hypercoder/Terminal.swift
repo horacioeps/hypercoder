@@ -78,6 +78,9 @@ enum ShellEnv {
 
 /// Terminal with file drag-and-drop and image pasting for Claude Code.
 final class HCTerminalView: LocalProcessTerminalView {
+    /// The clipboard; tests use one of their own.
+    static var board = NSPasteboard.general
+
     /// Sees what goes to the program, to know whether there is unsent text.
     var onInput: ((ArraySlice<UInt8>) -> Void)?
 
@@ -89,6 +92,11 @@ final class HCTerminalView: LocalProcessTerminalView {
         if remoteHost != nil, let r = Remote.reply(data) {
             if answered.insert(r).inserted { super.send(source: source, data: data) }
             return
+        }
+        // Ctrl+V makes the program look for an image in the clipboard of its machine, which isn't this one.
+        if remoteHost != nil, Remote.isControlV(data) {
+            let files = clipboardFiles()
+            if !files.isEmpty { give(files); return }
         }
         onInput?(data)
         super.send(source: source, data: data)
@@ -190,7 +198,9 @@ final class HCTerminalView: LocalProcessTerminalView {
 
     private func give(_ files: [URL]) {
         guard let host = remoteHost else { send(txt: files.map { shellQuote($0.path) }.joined(separator: " ") + " "); return }
+        copying += 1
         Remote.upload(files, to: host) { [weak self] paths in
+            self?.copying -= 1
             guard let self, let paths else {
                 let a = NSAlert()
                 a.messageText = tr("No se ha podido copiar a \(host)")
@@ -198,13 +208,39 @@ final class HCTerminalView: LocalProcessTerminalView {
                 a.runModal()
                 return
             }
-            self.send(txt: paths.map { self.shellQuote($0) }.joined(separator: " ") + " ")
+            // As a paste, Claude attaches an image instead of writing its path.
+            let pastes = self.getTerminal().bracketedPasteMode
+            for p in paths { self.send(txt: pastes ? "\u{1b}[200~" + self.shellQuote(p) + "\u{1b}[201~ " : self.shellQuote(p) + " ") }
         }
+    }
+
+    /// Copies to the other machine under way: it takes a moment, so it is said on screen.
+    private var copying = 0 {
+        didSet {
+            copyLabel.stringValue = " " + tr("Copiando a \(remoteHost ?? "")…") + " "
+            copyLabel.sizeToFit()
+            copyLabel.setFrameOrigin(NSPoint(x: bounds.maxX - copyLabel.frame.width - 24, y: isFlipped ? 4 : bounds.maxY - copyLabel.frame.height - 4))
+            if copying > 0 { addSubview(copyLabel) } else { copyLabel.removeFromSuperview() }
+        }
+    }
+    private lazy var copyLabel: TurnTimeLabel = {
+        let l = TurnTimeLabel(labelWithString: "")
+        l.font = .systemFont(ofSize: 12, weight: .semibold)
+        l.textColor = .white
+        l.drawsBackground = true
+        l.backgroundColor = .controlAccentColor
+        return l
+    }()
+
+    /// The copied files or, if there are none, the copied image.
+    private func clipboardFiles() -> [URL] {
+        if let urls = Self.board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty { return urls }
+        return Self.board.string(forType: .string) == nil ? clipboardImage().map { [$0] } ?? [] : []
     }
 
     /// The clipboard's image as a file, to copy it to the other machine.
     private func clipboardImage() -> URL? {
-        let pb = NSPasteboard.general
+        let pb = Self.board
         guard let png = pb.data(forType: .png) ?? pb.data(forType: .tiff).flatMap({ NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }) else { return nil }
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("hypercoder-\(UUID().uuidString.prefix(8)).png")
         return (try? png.write(to: f)) == nil ? nil : f
@@ -219,12 +255,13 @@ final class HCTerminalView: LocalProcessTerminalView {
     }
 
     override func paste(_ sender: Any) {
-        let pb = NSPasteboard.general
+        let pb = Self.board
+        // Files first: Finder also puts their names as text.
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+            give(urls)
+            return
+        }
         if pb.string(forType: .string) == nil {
-            if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-                give(urls)
-                return
-            }
             if pb.canReadItem(withDataConformingToTypes: [NSPasteboard.PasteboardType.png.rawValue, NSPasteboard.PasteboardType.tiff.rawValue]) {
                 if remoteHost != nil { if let f = clipboardImage() { give([f]) }; return }
                 send([0x16]) // Ctrl+V: Claude Code reads the image from the clipboard
@@ -278,11 +315,12 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private func titleChanged(_ title: String) {
         // They also spin it while starting; that isn't work you asked for.
         guard kind != .claude || remote != nil else { return }
-        if let r = remote, !r.isCloud, Self.agentStatus(title: title) == .idle, let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
+        let new = Self.agentStatus(title: title)
+        // Claude's mark is ours, so its name can also be read while it works.
+        if let r = remote, !r.isCloud, new == .idle || (new == .busy && kind == .claude), let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
             AppStore.shared.remoteTitle(name, for: sessionId)
         }
         guard asked else { return }
-        let new = Self.agentStatus(title: title)
         guard new != status else { return }
         statusAt = Date().timeIntervalSince1970 * 1000
         if status == .idle { promptedAt = statusAt }
@@ -306,7 +344,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     /// The same data Claude publishes about its own sessions.
     var liveInfo: LiveInfo {
         var status = status
-        // Claude doesn't say in the title that it is asking for something: look for the menu on screen.
+        // An older Claude may not publish that it is asking for something: look for the menu on screen.
         if kind == .claude, status == .idle, asked, TerminalPrompt.detect(in: view.getTerminal()) != nil { status = .waiting }
         return LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: status.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
                         promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind, host: remote?.host)
