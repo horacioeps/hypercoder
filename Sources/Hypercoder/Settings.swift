@@ -58,7 +58,7 @@ struct SettingsView: View {
                 Toggle("Claude: ver solo el resultado, sin los pasos intermedios", isOn: $s.onlyResults)
                 Text("Es la vista «focus» de Claude, dentro de la misma ventana. Las sesiones paradas se reabren solas; las que trabajan o tienen algo a medias cambian la próxima vez que se abran. En una sesión, /focus vuelve a enseñar los pasos.")
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Partir en dos líneas los nombres largos de los paneles", isOn: $s.wrapLines)
+                Toggle("Partir en varias líneas los nombres largos de los paneles", isOn: $s.wrapLines)
                 Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
             }
             Section("Estilo") {

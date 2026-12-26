@@ -118,6 +118,8 @@ final class AppStore {
     /// Long names and details of the open sessions (right panel) take two lines instead of being cut.
     /// Claude sessions show only your last message and the result, without the steps in between.
     var onlyResults = false { didSet { if onlyResults != oldValue { defaults.set(onlyResults, forKey: "onlyResults"); reopenForView() } } }
+    /// Lines a session's name can take in the panels: enough for the longest one taken from a message.
+    var titleLines: Int { wrapLines ? 6 : 1 }
     var wrapLines = true { didSet { defaults.set(wrapLines, forKey: "wrapLines") } }
     var tintTabs = true { didSet { defaults.set(tintTabs, forKey: "tintTabs") } }
     /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
@@ -618,7 +620,7 @@ final class AppStore {
     nonisolated static func title(of s: ScannedSession, live: LiveInfo?) -> String {
         let userName: String? = live?.nameSource == "user" ? live?.name : nil
         let autoName: String? = live?.nameSource == "auto" ? live?.name : nil
-        let lastPrompt = s.lastPrompt.map { String($0.replacingOccurrences(of: "\n", with: " ").prefix(90)) }
+        let lastPrompt = s.lastPrompt.map { shortTitle($0) }
         let candidates: [String?] = [s.customTitle, userName, s.aiTitle, autoName, lastPrompt, s.firstPrompt]
         return candidates.compactMap { $0 }.first ?? tr("Sesión \(String(s.id.prefix(8)))")
     }

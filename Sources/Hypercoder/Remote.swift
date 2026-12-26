@@ -158,7 +158,7 @@ enum Remote {
         t = t.trimmingCharacters(in: .whitespaces)
         let generic = ["", "claude", "claude code", "codex", "grok", "cursor", "cursor agent", "cursor-agent", "bash", "tmux", "node", folder.lowercased(), host.lowercased()]
         guard !generic.contains(t.lowercased()), !t.contains("@") else { return nil }
-        return String(t.prefix(90))
+        return shortTitle(t)
     }
 
     /// Runs on the other machine (Linux). `open` attaches to the session or starts it; `inner` is what runs inside tmux.

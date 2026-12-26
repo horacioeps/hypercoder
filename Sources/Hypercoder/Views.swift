@@ -801,8 +801,13 @@ struct SessionRowView: View {
     }
 
     var body: some View {
-        // In a narrow panel the name matters more than the memory.
         ViewThatFits(in: .horizontal) {
+            if store.wrapLines {
+                oneLine
+                stacked(compact: false)
+                stacked(compact: true)
+            }
+            // On a single line, the name matters more than the memory.
             if let memory { content(memory: memory) }
             content(memory: nil)
             if row.host != nil {
@@ -814,34 +819,83 @@ struct SessionRowView: View {
         .help("\(row.title) — \(whereText(row.kind, host: row.host))" + (row.state.label.isEmpty ? "" : " · \(row.state.label)"))
     }
 
-    private func content(memory: UInt64?, compact: Bool = false, agent: Bool = true) -> some View {
+    /// The whole name with everything else beside it.
+    private var oneLine: some View {
         HStack(spacing: sp(7)) {
-            if row.state == .asleep {
-                Image(systemName: "moon.fill").font(.system(size: 9)).foregroundStyle(.secondary).frame(width: 9, height: 9)
-            } else {
-                Circle()
-                    .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
-                    .frame(width: 9, height: 9)
-            }
+            mark
             HStack(alignment: .firstTextBaseline, spacing: sp(4)) {
-                Text(row.title).font(.system(size: fs(13))).lineLimit(store.wrapLines ? 2 : 1).truncationMode(.tail)
+                Text(row.title).font(.system(size: fs(13))).lineLimit(1).fixedSize()
+                if let memory { memoryText(memory) }
+            }
+            tags(compact: false)
+            Spacer(minLength: 6)
+            age
+        }
+    }
+
+    /// A long name takes all the width and as many lines as it needs; its agent, place and memory go under it.
+    private func stacked(compact: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: sp(7)) {
+            mark.alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+            VStack(alignment: .leading, spacing: sp(2)) {
+                Text(row.title).font(.system(size: fs(13))).lineLimit(store.titleLines).truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(minWidth: 0, idealWidth: sp(75), alignment: .leading)
-                if let memory {
-                    // Three points smaller than the title; a long title is cut before this is.
-                    Text(verbatim: "- \(formatMemory(memory))").font(.system(size: fs(10)).monospacedDigit())
-                        .foregroundStyle(.secondary).fixedSize()
+                    .frame(minWidth: 0, idealWidth: sp(75), maxWidth: .infinity, alignment: .leading)
+                if hasTags || memory != nil {
+                    HStack(spacing: sp(5)) {
+                        tags(compact: compact)
+                        if let memory { memoryText(memory) }
+                    }
                 }
             }
-            if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
-            if agent, row.kind != .claude {
-                AgentTag(kind: row.kind)
+            age
+        }
+    }
+
+    @ViewBuilder private var mark: some View {
+        if row.state == .asleep {
+            Image(systemName: "moon.fill").font(.system(size: 9)).foregroundStyle(.secondary).frame(width: 9, height: 9)
+        } else {
+            Circle()
+                .fill(row.state == .archived ? Color.secondary.opacity(0.45) : row.state.color)
+                .frame(width: 9, height: 9)
+        }
+    }
+
+    /// Three points smaller than the name.
+    private func memoryText(_ bytes: UInt64) -> some View {
+        Text(verbatim: "- \(formatMemory(bytes))").font(.system(size: fs(10)).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
+    }
+
+    private var hasTags: Bool {
+        if case .elsewhere = row.state { return true }
+        return row.kind != .claude || row.host != nil
+    }
+
+    @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
+        if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
+        if agent, row.kind != .claude { AgentTag(kind: row.kind) }
+        if let host = row.host { HostTag(host: host, compact: compact) }
+    }
+
+    @ViewBuilder private var age: some View {
+        if DayStore.shared.isSnoozed(row.id) { Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary) }
+        Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
+            .monospacedDigit().lineLimit(1).fixedSize()
+    }
+
+    private func content(memory: UInt64?, compact: Bool = false, agent: Bool = true) -> some View {
+        HStack(spacing: sp(7)) {
+            mark
+            HStack(alignment: .firstTextBaseline, spacing: sp(4)) {
+                Text(row.title).font(.system(size: fs(13))).lineLimit(store.titleLines).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minWidth: 0, idealWidth: sp(75), alignment: .leading)
+                if let memory { memoryText(memory) } // a long title is cut before this is
             }
-            if let host = row.host { HostTag(host: host, compact: compact) }
+            tags(compact: compact, agent: agent)
             Spacer(minLength: 6)
-            if DayStore.shared.isSnoozed(row.id) { Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary) }
-            Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
-                .monospacedDigit().lineLimit(1).fixedSize()
+            age
         }
     }
 }

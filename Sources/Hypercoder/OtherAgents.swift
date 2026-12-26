@@ -77,7 +77,7 @@ enum CodexSessions {
 
     private static func firstUserText(file: URL) -> String? {
         for m in preview(file: file, limit: 400) where m.kind == .user {
-            return String(m.text.replacingOccurrences(of: "\n", with: " ").prefix(90))
+            return shortTitle(m.text)
         }
         return nil
     }
@@ -274,7 +274,7 @@ enum CursorCLISessions {
     }
 
     private static func firstQuery(_ db: URL) -> String? {
-        messages(db).first { $0.role == "user" }.map { String($0.text.replacingOccurrences(of: "\n", with: " ").prefix(90)) }
+        messages(db).first { $0.role == "user" }.map { shortTitle($0.text) }
     }
 
     static func preview(db: URL, limit: Int = 200) -> [PreviewMessage] {

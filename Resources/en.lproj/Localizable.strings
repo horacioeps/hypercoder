@@ -547,7 +547,7 @@
 "Abrir su carpeta en el Finder" = "Open its folder in the Finder";
 "Abrir la carpeta de %@ en el Finder (⌥⌘O)" = "Open the folder of %@ in the Finder (⌥⌘O)";
 "Abrir la carpeta del proyecto en el Finder" = "Open the project's folder in the Finder";
-"Partir en dos líneas los nombres largos de los paneles" = "Wrap long names in the panels onto two lines";
+"Partir en varias líneas los nombres largos de los paneles" = "Wrap long names in the panels onto several lines";
 
 /* Work view */
 "Di antes qué proyectos son de trabajo" = "First say which projects are for work";

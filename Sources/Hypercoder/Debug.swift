@@ -97,6 +97,7 @@ enum DebugSnapshot {
                         case "new": s.newSession(w.count > 1 ? AgentKind(rawValue: w[1]) : nil)
                         case "new-remote": if w.count > 1, let k = AgentKind(rawValue: w[1]), let h = s.remoteHosts.first { s.newSession(k, on: h) }
                         case "left": s.showLeftPanel.toggle()
+                        case "drag-left": if w.count > 1, let x = Double(w[1]) { s.freePanels(left: x, right: s.rightWidth) }
                         case "in-bar": s.projectsInBar.toggle()
                         case "projects-height": if w.count > 1 { s.projectsHeight = Double(w[1]) ?? 0 }
                         case "open": if w.count > 1, let p = s.currentPath, let r = s.row(w[1], in: p) { s.open(r, project: p) }
@@ -142,6 +143,8 @@ enum DebugSnapshot {
                         case "only-results": s.onlyResults.toggle()
                         case "screen": if w.count > 1, let t = s.terminals[w[1]]?.view.getTerminal() {
                             try? ("mouse \(t.mouseMode)\n" + (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }.joined(separator: "\n")).write(toFile: path + ".screen.txt", atomically: true, encoding: .utf8) }
+                        case "memory-dump": // what the list shows for each session, and the process it measures
+                            try? s.live.map { "\($0.sessionId) \($0.agent) \($0.pid) \(s.memory.perSession[$0.sessionId] ?? 0)" }.joined(separator: "\n").write(toFile: path + ".memory.txt", atomically: true, encoding: .utf8)
                         case "wrap": s.wrapLines.toggle()
                         case "agent": if w.count > 1, let p = s.currentPath { s.agents[p] = w[1] }
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }

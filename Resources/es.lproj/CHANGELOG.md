@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.17.2 · 2026-12-26
+
+- Los nombres largos de las sesiones, sean del agente que sean, ya no se cortan en la segunda línea: usan todo el ancho y siguen debajo. El agente, el servidor y la memoria van bajo el nombre.
+- Si el nombre sale de tu primer mensaje y es demasiado largo, termina en una palabra entera.
+
 ## 0.17.1 · 2026-12-26
 
 - Las sesiones de Cursor siguen el tema claro u oscuro, también en un servidor. Antes salían siempre en negro. Si elegiste un tema en los ajustes de Cursor, se respeta.

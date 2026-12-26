@@ -370,7 +370,7 @@ struct RightPanel: View {
                 .frame(width: 10, height: 10).padding(.top, sp(3.5))
                 VStack(alignment: .leading, spacing: sp(1)) {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
-                        Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.wrapLines ? 2 : 1)
+                        Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }

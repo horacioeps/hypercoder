@@ -224,6 +224,15 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct ShortTitleTests {
+    @Test func longMessagesAreCutAfterAWord() {
+        #expect(shortTitle(" Water the\ngarden ") == "Water the garden")
+        #expect(shortTitle("Water the garden now", max: 16) == "Water the…")
+        #expect(shortTitle("Water the garden now", max: 17) == "Water the garden…")
+        #expect(shortTitle(String(repeating: "a", count: 200)).count == 90)
+    }
+}
+
 @Suite struct RemoteTests {
     @Test func onlyPlainMachineNamesReachSSH() {
         for ok in ["labserver", "me@server.example.org", "10.0.0.3"] { #expect(Remote.isValidHost(ok)) }

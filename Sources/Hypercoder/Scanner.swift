@@ -472,6 +472,16 @@ func firstStringValue(key: String, in data: Data) -> String? {
     return nil
 }
 
+/// A message as a name: on one line and, if long, cut after a whole word.
+func shortTitle(_ text: String, max: Int = 90) -> String {
+    let one = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+    guard one.count > max else { return one }
+    let cut = one.prefix(max - 1)
+    let words = one[cut.endIndex] == " " ? cut : cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut
+    // A web address or a path can be a single very long word.
+    return (words.count > max / 2 ? words : cut).trimmingCharacters(in: .whitespaces) + "…"
+}
+
 private func firstPrompt(in data: Data) -> String? {
     let marker = Data("\"type\":\"user\"".utf8)
     var from = data.startIndex
@@ -487,8 +497,7 @@ private func firstPrompt(in data: Data) -> String? {
               o["type"] as? String == "user", (o["isMeta"] as? Bool) != true,
               let msg = o["message"] as? [String: Any],
               let t = readableText(msg["content"]), !t.isEmpty else { continue }
-        let one = t.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
-        return String(one.prefix(90))
+        return shortTitle(t)
     }
     return nil
 }
