@@ -936,6 +936,7 @@ struct SessionDetail: View {
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                        if let r = t.remote, !r.isCloud { RemoteFolderButton(host: r.host, project: project.path) }
                         if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), cwd: t.cwd) }
                         if !t.unidentified, t.remote?.isCloud != true {
                             FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), kind: t.kind, project: project.path)

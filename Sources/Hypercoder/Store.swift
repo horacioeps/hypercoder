@@ -284,6 +284,7 @@ final class AppStore {
         places = defaults.dictionary(forKey: "runPlaces") as? [String: String] ?? [:]
         agents = defaults.dictionary(forKey: "runAgents") as? [String: String] ?? [:]
         remoteHost = defaults.string(forKey: "remoteHost") ?? ""
+        remoteDisks = (defaults.dictionary(forKey: "remoteDisks") as? [String: [String: String]] ?? [:]).mapValues { RemoteDisk(folder: $0["folder"] ?? "", command: $0["command"] ?? "") }
         if let d = defaults.data(forKey: "remoteSessions"), let list = try? JSONDecoder().decode([RemoteSession].self, from: d) {
             // A cloud one without address was never created.
             remotes = Dictionary(list.filter { !$0.isCloud || $0.url != nil }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -1016,6 +1017,10 @@ final class AppStore {
     /// Machines for those sessions, as you would write them after `ssh`, separated by commas; empty: none.
     var remoteHost = "" { didSet { defaults.set(remoteHost, forKey: "remoteHost") } }
     var remoteHosts: [String] { Remote.hosts(remoteHost) }
+    /// Where each of them is seen on this Mac.
+    var remoteDisks: [String: RemoteDisk] = [:] {
+        didSet { defaults.set(remoteDisks.mapValues { ["folder": $0.folder, "command": $0.command] }, forKey: "remoteDisks") }
+    }
     func addRemoteHost(_ h: String) {
         guard Remote.isValidHost(h), !remoteHosts.contains(h) else { return }
         remoteHost = (remoteHosts + [h]).joined(separator: ", ")

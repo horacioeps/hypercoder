@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.17.0 · 2026-12-26
+
+- En una sesión de tu servidor, un clic en la ruta de un archivo que escriba el agente lo baja a Descargas y lo enseña en el Finder.
+- Botón de carpeta en esas sesiones: abre en el Finder la carpeta del proyecto en el servidor y monta el disco si hace falta. Se configura en Ajustes → Terminal.
+
 ## 0.16.1 · 2026-12-26
 
 - Arreglado: una sesión de Claude en tu servidor salía como inactiva mientras trabajaba. Ahora se ve si trabaja o si te espera.

@@ -154,6 +154,41 @@ final class HCTerminalView: LocalProcessTerminalView {
     private(set) var linkHover: LinkHover?
     /// Press on a link, kept from the program until it's clear whether it is a click or a drag.
     private var pressed: (event: NSEvent, target: LinkTarget)?
+    /// Text whose paths were last looked for in the other machine, not to work them out on every move of the mouse.
+    var lookedText: [Character] = []
+    var lookedPaths: Set<String> = []
+    /// Click on something not yet known to be a link, because the other machine hadn't answered.
+    private var early: (row: Int, col: Int, at: Date)?
+
+    /// The other machine has answered which files exist.
+    func foundThere() {
+        linkHover?.recheck()
+        guard let e = early else { return }
+        early = nil
+        if Date().timeIntervalSince(e.at) < 4, let l = link(row: e.row, col: e.col) { open(l.target) }
+    }
+
+    private func open(_ target: LinkTarget) {
+        guard case .remote(let e) = target, let host = remoteHost else { target.open(); return }
+        func say(_ title: String, _ text: String) -> NSAlert { let a = NSAlert(); a.messageText = title; a.informativeText = text; return a }
+        let name = (e.path as NSString).lastPathComponent
+        if e.isFolder {
+            doing.append(tr("Abriendo \(name)…"))
+            RemoteDisk.open(e.path, on: host) { [weak self] in self?.doing.removeFirst() }
+            return
+        }
+        if e.size > 500_000_000 {
+            let a = say(tr("¿Bajar \(name)?"), tr("Ocupa \(ByteCountFormatter.string(fromByteCount: Int64(e.size), countStyle: .file))."))
+            a.addButton(withTitle: tr("Bajar")); a.addButton(withTitle: tr("Cancelar"))
+            guard a.runModal() == .alertFirstButtonReturn else { return }
+        }
+        doing.append(tr("Bajando \(name)…"))
+        RemoteFiles.of(host).download(e) { [weak self] file in
+            self?.doing.removeFirst()
+            guard let file else { say(tr("No se ha podido bajar \(name)"), tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")).runModal(); return }
+            if let i = LinkTarget.intercept { i(.file(file.path)) } else { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -170,6 +205,7 @@ final class HCTerminalView: LocalProcessTerminalView {
             window?.makeFirstResponder(self)
             return
         }
+        early = remoteHost != nil && event.clickCount == 1 ? cell(at: event).map { ($0.row, $0.col, Date()) } : nil
         super.mouseDown(with: event)
     }
 
@@ -180,16 +216,17 @@ final class HCTerminalView: LocalProcessTerminalView {
             pressed = nil
             super.mouseDown(with: p.event) // selecting text that starts on a link
         }
+        early = nil
         super.mouseDragged(with: event)
     }
 
     override func mouseUp(with event: NSEvent) {
-        if let p = pressed { pressed = nil; p.target.open(); return }
+        if let p = pressed { pressed = nil; open(p.target); return }
         super.mouseUp(with: event)
     }
 
     override func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
-        LinkTarget.resolve(link, folder: linkFolder)?.open()
+        if let t = target(written: link) { open(t) }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -198,9 +235,9 @@ final class HCTerminalView: LocalProcessTerminalView {
 
     private func give(_ files: [URL]) {
         guard let host = remoteHost else { send(txt: files.map { shellQuote($0.path) }.joined(separator: " ") + " "); return }
-        copying += 1
+        doing.append(tr("Copiando a \(host)…"))
         Remote.upload(files, to: host) { [weak self] paths in
-            self?.copying -= 1
+            self?.doing.removeFirst()
             guard let self, let paths else {
                 let a = NSAlert()
                 a.messageText = tr("No se ha podido copiar a \(host)")
@@ -214,13 +251,14 @@ final class HCTerminalView: LocalProcessTerminalView {
         }
     }
 
-    /// Copies to the other machine under way: it takes a moment, so it is said on screen.
-    private var copying = 0 {
+    /// What is under way with the other machine: it takes a moment, so it is said on screen.
+    private var doing: [String] = [] {
         didSet {
-            copyLabel.stringValue = " " + tr("Copiando a \(remoteHost ?? "")…") + " "
+            guard let last = doing.last else { copyLabel.removeFromSuperview(); return }
+            copyLabel.stringValue = " " + last + " "
             copyLabel.sizeToFit()
             copyLabel.setFrameOrigin(NSPoint(x: bounds.maxX - copyLabel.frame.width - 24, y: isFlipped ? 4 : bounds.maxY - copyLabel.frame.height - 4))
-            if copying > 0 { addSubview(copyLabel) } else { copyLabel.removeFromSuperview() }
+            addSubview(copyLabel)
         }
     }
     private lazy var copyLabel: TurnTimeLabel = {
@@ -384,7 +422,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
-        view.linkFolder = remote == nil ? cwd : ""
+        view.linkFolder = remote == nil ? cwd : remote!.isCloud ? "" : "~/hypercoder/" + Remote.folder(for: project)
         view.remoteHost = remote.flatMap { $0.isCloud ? nil : $0.host }
         view.onInput = { [weak self] bytes in
             MainActor.assumeIsolated {

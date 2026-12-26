@@ -6,12 +6,14 @@ import SwiftTerm
 enum LinkTarget: Equatable {
     case url(URL)
     case file(String)
+    /// A file or folder of another machine: a click brings it here.
+    case remote(RemoteFiles.Entry)
 
     /// Schemes a click may open; the text comes from a model, so anything else is ignored.
     private static let schemes: Set<String> = ["http", "https", "mailto", "obsidian", "vscode", "cursor"]
 
     /// Target written explicitly in a link: address, file:// or a path, absolute or relative to `folder`.
-    static func resolve(_ text: String, folder: String, exists: (String) -> Bool = LinkFinder.fileExists) -> LinkTarget? {
+    static func resolve(_ text: String, folder: String, home: String = Paths.home.path, exists: (String) -> Bool = LinkFinder.fileExists) -> LinkTarget? {
         if text.hasPrefix("file://") {
             guard let path = URL(string: text)?.path, exists(path) else { return nil }
             return .file(path)
@@ -19,7 +21,7 @@ enum LinkTarget: Equatable {
         if let u = URL(string: text), let s = u.scheme?.lowercased(), schemes.contains(s) { return .url(u) }
         let raw = text.removingPercentEncoding ?? text
         for p in [raw, raw.replacingOccurrences(of: "(:\\d+){1,2}$|#L\\d+.*$", with: "", options: .regularExpression)] {
-            let path = LinkFinder.absolute(p, folder: folder)
+            let path = LinkFinder.absolute(p, folder: folder, home: home)
             if !p.isEmpty, exists(path) { return .file(path) }
         }
         return nil
@@ -32,6 +34,7 @@ enum LinkTarget: Equatable {
         if let i = Self.intercept { i(self); return }
         switch self {
         case .url(let u): NSWorkspace.shared.open(u)
+        case .remote: break // the terminal it is in knows the machine
         case .file(let path):
             let u = URL(fileURLWithPath: path)
             // Opening a program or a script would run it: those are only shown in the Finder.
@@ -67,9 +70,9 @@ enum LinkFinder {
         return FileManager.default.fileExists(atPath: path)
     }
 
-    static func absolute(_ path: String, folder: String) -> String {
+    static func absolute(_ path: String, folder: String, home: String = Paths.home.path) -> String {
         if path.hasPrefix("/") { return path }
-        if path.hasPrefix("~/") { return Paths.home.path + path.dropFirst(1) }
+        if path.hasPrefix("~/") { return home + path.dropFirst(1) }
         return folder + "/" + path
     }
 
@@ -79,12 +82,22 @@ enum LinkFinder {
     static func isBreak(_ c: Character) -> Bool { c == softBreak || c == fullBreak }
     private static func isSpace(_ c: Character) -> Bool { c.isWhitespace || isBreak(c) }
 
-    static func links(in text: [Character], folder: String, exists: (String) -> Bool = fileExists) -> [Found] {
+    /// Every path that could be written there, for when asking about them one by one would take too long.
+    static func candidates(in text: [Character], folder: String, home: String) -> Set<String> {
+        var out: Set<String> = []
+        for i in text.indices where !isSpace(text[i]) && (i == 0 || isSpace(text[i - 1]) || openers.contains(text[i - 1])) {
+            guard out.count < 4000, url(in: text, at: i) == nil else { continue }
+            _ = file(in: text, at: i, folder: folder, home: home, budget: 3000, all: true) { out.insert($0); return true }
+        }
+        return out
+    }
+
+    static func links(in text: [Character], folder: String, home: String = Paths.home.path, exists: (String) -> Bool = fileExists) -> [Found] {
         var out: [Found] = []
         var i = 0
         while i < text.count {
             guard !isSpace(text[i]), i == 0 || isSpace(text[i - 1]) || openers.contains(text[i - 1]) else { i += 1; continue }
-            if let f = url(in: text, at: i) ?? file(in: text, at: i, folder: folder, exists: exists) {
+            if let f = url(in: text, at: i) ?? file(in: text, at: i, folder: folder, home: home, exists: exists) {
                 out.append(f)
                 i = f.range.upperBound
             } else {
@@ -124,8 +137,8 @@ enum LinkFinder {
     }
 
     /// The longest existing path that starts there. Checking the disk settles what the text can't:
-    /// names with spaces and paths cut by the terminal's line breaks.
-    private static func file(in text: [Character], at start: Int, folder: String, exists: (String) -> Bool) -> Found? {
+    /// names with spaces and paths cut by the terminal's line breaks. `all`: keeps none, so every one is asked about.
+    private static func file(in text: [Character], at start: Int, folder: String, home: String, budget limit: Int = 400, all: Bool = false, exists: (String) -> Bool) -> Found? {
         let rooted = text[start] == "/" || starts(text, start, "~/")
         if !rooted {
             // Relative: only words that look like a path, so prose isn't checked against the disk.
@@ -135,7 +148,7 @@ enum LinkFinder {
             else { return nil }
         }
         var best: (end: Int, path: String)?
-        var budget = 400
+        var budget = limit
 
         func walk(_ from: Int, _ path: String, _ sinceSlash: Int) {
             var i = from, path = path, segment = sinceSlash
@@ -154,14 +167,14 @@ enum LinkFinder {
                 if c == "/" {
                     if path.count > 1, path != "~/" {
                         budget -= 1
-                        guard exists(absolute(String(path.dropLast()), folder: folder)) else { return }
+                        guard exists(absolute(String(path.dropLast()), folder: folder, home: home)) else { return }
                     }
                     segment = 0
                 }
                 let next = i < text.count ? text[i] : " "
                 guard c != " ", path.count > 1, isSpace(next) || closers.contains(next), i > (best?.end ?? 0) else { continue }
                 budget -= 1
-                if exists(absolute(path, folder: folder)) { best = (i, path) }
+                if exists(absolute(path, folder: folder, home: home)), !all { best = (i, path) }
             }
         }
         walk(start, "", 0)
@@ -174,13 +187,12 @@ enum LinkFinder {
             end += 1
             while end < text.count, text[end].isNumber { end += 1 }
         }
-        return Found(range: start..<end, target: .file(absolute(path, folder: folder)))
+        return Found(range: start..<end, target: .file(absolute(path, folder: folder, home: home)))
     }
 
-    /// Link under a cell of the terminal, with the cells it takes. Each row has one character per
+    /// Text around a cell of the terminal and the cell of each character. Each row has one character per
     /// column; "\0" marks the second half of a wide one.
-    static func onScreen(rows: [[Character]], row: Int, col: Int, folder: String,
-                         exists: (String) -> Bool = fileExists) -> (target: LinkTarget, cells: [Int: ClosedRange<Int>])? {
+    static func paragraph(rows: [[Character]], row: Int, col: Int) -> (text: [Character], place: [(row: Int, col: Int)])? {
         func blank(_ r: Int) -> Bool { rows[r].allSatisfy { $0 == " " || $0 == "\0" } }
         guard rows.indices.contains(row), rows[row].indices.contains(col), !blank(row), rows[row][col] != " " else { return nil }
         var first = row, last = row
@@ -193,8 +205,15 @@ enum LinkFinder {
             for c in a...b where rows[r][c] != "\0" { text.append(rows[r][c]); place.append((r, c)) }
             if r < last { text.append(b >= rows[r].count - 3 ? fullBreak : softBreak); place.append((r, -1)) }
         }
+        return (text, place)
+    }
+
+    /// Link under a cell of the terminal, with the cells it takes.
+    static func onScreen(rows: [[Character]], row: Int, col: Int, folder: String, home: String = Paths.home.path,
+                         exists: (String) -> Bool = fileExists) -> (target: LinkTarget, cells: [Int: ClosedRange<Int>])? {
+        guard let (text, place) = paragraph(rows: rows, row: row, col: col) else { return nil }
         guard let at = place.firstIndex(where: { $0.row == row && $0.col == col }),
-              let f = links(in: text, folder: folder, exists: exists).first(where: { $0.range.contains(at) }) else { return nil }
+              let f = links(in: text, folder: folder, home: home, exists: exists).first(where: { $0.range.contains(at) }) else { return nil }
         var cells: [Int: ClosedRange<Int>] = [:]
         for p in place[f.range] where p.col >= 0 { cells[p.row] = (cells[p.row]?.lowerBound ?? p.col)...p.col }
         return (f.target, cells)
@@ -248,6 +267,7 @@ extension View {
         switch f.target {
         case .url(let u): s[r].link = u
         case .file(let p): s[r].link = URL(fileURLWithPath: p)
+        case .remote: break
         }
     }
     return s
@@ -282,6 +302,13 @@ extension View {
     override func mouseExited(with event: NSEvent) { clear() }
 
     func clear() { cell = nil; if onLink { show([:]) } }
+
+    /// More is known about what is on screen: the link under the still mouse may have appeared.
+    func recheck() {
+        guard let cell, let view else { return }
+        let now = view.link(row: cell.row, col: cell.col)?.cells ?? [:]
+        if now != shown { show(now) }
+    }
 
     /// The screen moved or was rewritten under the mouse: the underline follows.
     func contentChanged() {
@@ -340,7 +367,7 @@ extension HCTerminalView {
     func link(row: Int, col: Int) -> (target: LinkTarget, cells: [Int: ClosedRange<Int>])? {
         let term = getTerminal()
         func marked(_ r: Int, _ c: Int) -> String? { term.link(at: .screen(Position(col: c, row: r)), mode: .explicitOnly) }
-        if let text = marked(row, col), let target = LinkTarget.resolve(text, folder: linkFolder) {
+        if let text = marked(row, col), let target = target(written: text) {
             var cells: [Int: ClosedRange<Int>] = [:]
             for r in max(0, row - 4)...min(term.rows - 1, row + 4) {
                 let cols = (0..<term.cols).filter { marked(r, $0) == text }
@@ -357,7 +384,34 @@ extension HCTerminalView {
                 return c > 0 && line[c - 1].width == 2 ? ch : " "
             }
         }
-        guard let f = LinkFinder.onScreen(rows: rows, row: row - near.lowerBound, col: col, folder: linkFolder) else { return nil }
+        let at = row - near.lowerBound
+        if let host = remoteHost {
+            let files = RemoteFiles.of(host)
+            if let text = LinkFinder.paragraph(rows: rows, row: at, col: col)?.text { lookThere(text, files) }
+            guard let f = LinkFinder.onScreen(rows: rows, row: at, col: col, folder: linkFolder, home: "~", exists: { files.entry($0) != nil }),
+                  let target = there(f.target) else { return nil }
+            return (target, Dictionary(uniqueKeysWithValues: f.cells.map { ($0.key + near.lowerBound, $0.value) }))
+        }
+        guard let f = LinkFinder.onScreen(rows: rows, row: at, col: col, folder: linkFolder) else { return nil }
         return (f.target, Dictionary(uniqueKeysWithValues: f.cells.map { ($0.key + near.lowerBound, $0.value) }))
+    }
+    /// Target of a link marked by the program.
+    func target(written text: String) -> LinkTarget? {
+        guard let host = remoteHost else { return LinkTarget.resolve(text, folder: linkFolder) }
+        let files = RemoteFiles.of(host)
+        var asked: Set<String> = []
+        let t = LinkTarget.resolve(text, folder: linkFolder, home: "~") { asked.insert($0); return files.entry($0) != nil }
+        if t == nil { files.look(for: asked) { [weak self] in self?.foundThere() } }
+        return t.flatMap(there)
+    }
+
+    private func there(_ t: LinkTarget) -> LinkTarget? {
+        guard case .file(let p) = t, let host = remoteHost else { return t }
+        return RemoteFiles.of(host).entry(p).map { .remote($0) }
+    }
+
+    private func lookThere(_ text: [Character], _ files: RemoteFiles) {
+        if text != lookedText { lookedText = text; lookedPaths = LinkFinder.candidates(in: text, folder: linkFolder, home: "~") }
+        files.look(for: lookedPaths) { [weak self] in self?.foundThere() }
     }
 }

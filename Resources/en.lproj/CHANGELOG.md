@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.17.0 · 2026-12-26
+
+- In a session on your server, a click on the path of a file the agent writes downloads it to Downloads and shows it in the Finder.
+- Folder button in those sessions: it opens the project's folder on the server in the Finder, mounting the disk if needed. Set it up in Settings → Terminal.
+
 ## 0.16.1 · 2026-12-26
 
 - Fixed: a Claude session on your server showed as idle while it was working. Now you see whether it works or waits for you.

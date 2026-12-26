@@ -109,6 +109,14 @@ struct SettingsView: View {
                 }
                 TextField("Ruta de claude (vacío = la de tu terminal)", text: $s.claudePathOverride)
                 TextField("Otras máquinas por SSH para sesiones nuevas, separadas por comas", text: $s.remoteHost)
+                ForEach(store.remoteHosts, id: \.self) { h in
+                    TextField(tr("Carpeta de este Mac donde montas \(h)"), text: Binding(get: { store.remoteDisks[h]?.folder ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].folder = $0 }))
+                    TextField(tr("Comando que monta \(h) (opcional)"), text: Binding(get: { store.remoteDisks[h]?.command ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].command = $0 }))
+                }
+                if !store.remoteHosts.isEmpty {
+                    Text("Con la carpeta (rclone, sshfs…), el botón de carpeta de una sesión abre su proyecto de la otra máquina en el Finder. Debe mostrar tu carpeta personal de allí.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Cursor") {
                 Toggle("Usar los proyectos recientes de Cursor en ⌘O", isOn: $s.useCursorRecents)

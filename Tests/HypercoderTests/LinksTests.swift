@@ -66,6 +66,38 @@ import Testing
         #expect(LinkTarget.resolve("ssh://a.com", folder: "/w", exists: exists) == nil)
     }
 
+    @Test func pathsToAskAnotherMachineAbout() {
+        let c = LinkFinder.candidates(in: Array("Está en ~/Garden/plan final.pdf y en `notes/a.md:3`, no en https://a.com/b.pdf"), folder: "~/w", home: "~")
+        #expect(c.isSuperset(of: ["~/Garden", "~/Garden/plan final.pdf", "~/w/notes", "~/w/notes/a.md"]))
+        #expect(!c.contains { $0.contains("a.com/b.pdf") && $0.hasPrefix("~/w/https") })
+        let cut = LinkFinder.paragraph(rows: screen(["Está en /d/Documentación", "personal/nota final.md, que", "tiene más líneas y otras", "cosas que contar hasta", "el final."], width: 60), row: 0, col: 2)!
+        #expect(LinkFinder.candidates(in: cut.text, folder: "", home: "~").contains("/d/Documentación personal/nota final.md"))
+        #expect(LinkTarget.resolve("file:///d/a%20b", folder: "", home: "~", exists: { $0 == "/d/a b" }) == .file("/d/a b"))
+    }
+
+    @Test func theOtherMachinesAnswer() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hc \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("in"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("12345".utf8).write(to: dir.appendingPathComponent("a b.txt"))
+        let p = Process(), i = Pipe(), o = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash"); p.arguments = ["-c", RemoteFiles.finder]
+        p.environment = ["HOME": dir.path, "PATH": "/usr/bin:/bin"]; p.standardInput = i; p.standardOutput = o
+        try p.run()
+        i.fileHandleForWriting.write(Data("~/a b.txt\n~/in\n~/no\n\(dir.path)/a b.txt\n".utf8)); try i.fileHandleForWriting.close()
+        let f = RemoteFiles.parse(String(decoding: o.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        #expect(f["~/a b.txt"] == .init(path: dir.path + "/a b.txt", isFolder: false, size: 5))
+        #expect(f["~/in"]?.isFolder == true && f["~/no"] == nil && f.count == 3)
+    }
+
+    @Test func theOtherMachinesDisk() {
+        #expect(RemoteDisk.local("/home/me/Garden", home: "/home/me", disk: "/Users/x/lab") == "/Users/x/lab/Garden")
+        #expect(RemoteDisk.local("/home/me", home: "/home/me", disk: "/Users/x/lab") == "/Users/x/lab")
+        #expect(RemoteDisk.local("/home/mein", home: "/home/me", disk: "/Users/x/lab") == nil)
+        #expect(RemoteDisk.isMounted("/") && !RemoteDisk.isMounted("/usr"))
+        #expect(RemoteFiles.freeName("book.pdf", 1) == "book.pdf" && RemoteFiles.freeName("book.pdf", 2) == "book 2.pdf" && RemoteFiles.freeName("Makefile", 3) == "Makefile 3")
+    }
+
     @Test func programsAreShownNotOpened() {
         #expect(LinkTarget.wouldRun("/bin/ls"))
         #expect(LinkTarget.wouldRun("/System/Applications/Calculator.app"))

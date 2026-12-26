@@ -158,6 +158,17 @@ enum DebugSnapshot {
                         case "paste": if w.count > 1 { s.terminals[w[1]]?.view.paste(w) } // the clipboard, like ⌘V
                         case "control-v": if w.count > 1 { s.terminals[w[1]]?.view.send([0x16]) }
                         case "states": try? s.terminals.keys.map { "\($0) \(s.state(of: $0)) \(s.title(forSession: $0, liveName: nil))" }.joined(separator: "\n").write(toFile: path + ".states.txt", atomically: true, encoding: .utf8)
+                        case "find": // hovers and clicks, with a real press, on the first cell of a text on screen
+                            if w.count > 2, let v = s.terminals[w[1]]?.view, let win = v.window {
+                                let t = v.getTerminal(), what = w.dropFirst(2).joined(separator: " ")
+                                for r in 0..<t.rows {
+                                    guard let l = t.getLine(row: r)?.translateToString(trimRight: true), let x = l.range(of: what) else { continue }
+                                    let p = v.convert(NSPoint(x: v.rect(row: r, col: l.distance(from: l.startIndex, to: x.lowerBound) + 1).midX, y: v.rect(row: r, col: 0).midY), to: nil)
+                                    click(p.x, win.frame.height - p.y)
+                                    break
+                                }
+                            }
+                        case "disk": if w.count > 1, let p = s.currentPath { RemoteDisk.open("~/hypercoder/" + Remote.folder(for: p), on: w[1]) {} }
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
                         case "cut": try? (s.shownCut.map { "\($0.info.sessionId) \($0.title) \($0.at)" } + ["ORDER"] + s.activityOrder().map(\.sessionId)).joined(separator: "\n").write(toFile: path + ".cut.txt", atomically: true, encoding: .utf8)
                         case "memory": s.showMemoryList.toggle()

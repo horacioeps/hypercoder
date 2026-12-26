@@ -79,7 +79,7 @@
 - **Shown name:** right-click a project to give it another name in Hypercoder; the folder does not change.
 - **Work view (⌃⌘H):** one button hides your personal projects, with their sessions and notifications, and only the work ones stay in sight. Right-click a project to say what it is. Hidden sessions go on working.
 - **New session screen:** pick the agent (Claude, Codex or Cursor CLI) and the place (this Mac, your servers or the cloud). A table shows what is installed in each one, its version and whether you are signed in. ⌘N starts what you last picked in that project.
-- **Your own server over SSH:** add one or several from the new session screen or in Settings. Sessions run there inside `tmux`, in `~/hypercoder/<project>`, go on when you quit the app and reconnect by themselves. Images and files you paste or drop are copied there. The server (Linux) needs `tmux` and the agents installed and signed in.
+- **Your own server over SSH:** add one or several from the new session screen or in Settings. Sessions run there inside `tmux`, in `~/hypercoder/<project>`, go on when you quit the app and reconnect by themselves. Images and files you paste or drop are copied there; a click on the path of a file there downloads it to Downloads, and the folder button opens the project in the Finder if you mount that disk (rclone, sshfs…; set in Settings). The server (Linux) needs `tmux` and the agents installed and signed in.
 - **Claude's or Cursor's cloud:** those sessions are read on their web page; Claude's can also be messaged from here and brought to the Mac.
 - **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to its cloud.
 
