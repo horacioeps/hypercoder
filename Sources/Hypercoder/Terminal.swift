@@ -390,6 +390,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     /// Color theme of this terminal (fixed when it opens).
     private(set) var isLight = false
+    /// It has to be reopened to take the current theme. A cloud session only shows how it was created.
+    func needsTheme(light: Bool) -> Bool { running && remote?.isCloud != true && isLight != light }
 
     func applyColors() {
         func c(_ hex: UInt32) -> SwiftTerm.Color {
@@ -486,6 +488,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             let cmd = AgentProgram.command(kind, id: resume ? sessionId : nil, env: env)
             exe = cmd?.path ?? kind.resumeCommand(id: "").program
             args = cmd?.args ?? []
+            if kind == .cursor, env["GROK_THEME"] == nil {
+                let settings = try? String(contentsOf: Paths.home.appendingPathComponent(".grok/config.toml"), encoding: .utf8)
+                env["GROK_THEME"] = AgentProgram.cursorTheme(light: isLight, settings: settings ?? "")
+            }
         }
         // Claude stops using the saved setting after a few sessions cut short; this one it always follows.
         if onlyResults { env["CLAUDE_CODE_NO_FLICKER"] = "1"; env["CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN"] = nil }

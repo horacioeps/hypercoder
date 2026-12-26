@@ -243,7 +243,13 @@ private func live(name: String?, source: String?) -> LiveInfo {
     @Test func automaticAnswersAreToldFromTyping() {
         func k(_ s: String) -> String? { Remote.reply(Array(s.utf8)[...]) }
         #expect(k("\u{1b}[?65;20;1c") == "da1" && k("\u{1b}[>65;20;1c") == "da2" && k("\u{1b}P>|SwiftTerm 1.21.0\u{1b}\\") == "dcs")
+        #expect(k("\u{1b}]10;rgb:1/1/1\u{1b}\\") == "osc10" && k("\u{1b}]11;rgb:f/f/f\u{1b}\\") == "osc11")
         for typed in ["c", "hola", "\u{1b}", "\u{1b}[A", "\u{1b}[13;2u", "\u{1b}[200~abc\u{1b}[201~"] { #expect(k(typed) == nil) }
+    }
+    @Test func cursorFollowsTheThemeUnlessYouChoseOne() {
+        #expect(AgentProgram.cursorTheme(light: true, settings: "[ui]\npermission_mode = \"x\"\nauto_light_theme = \"y\"") == "grokday")
+        #expect(AgentProgram.cursorTheme(light: false, settings: "") == "groknight")
+        #expect(AgentProgram.cursorTheme(light: true, settings: "[ui]\n theme = \"tokyonight\"") == nil)
     }
     @Test func controlVInEveryEncoding() {
         func v(_ s: String) -> Bool { Remote.isControlV(Array(s.utf8)[...]) }

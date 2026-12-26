@@ -60,7 +60,7 @@ struct RightPanel: View {
     // MARK: Terminal theme
 
     private var themeCard: some View {
-        let mismatched = store.terminals.values.filter { $0.running && $0.remote == nil && $0.isLight != store.terminalIsLight }.count
+        let mismatched = store.terminals.values.filter { $0.needsTheme(light: store.terminalIsLight) }.count
         return card("Tema de la terminal", key: "tema", icon: "circle.lefthalf.filled") {
             Picker("", selection: Binding(get: { store.claudeTheme }, set: { store.claudeTheme = $0 })) {
                 Text("Automático (como el sistema)").tag("auto")

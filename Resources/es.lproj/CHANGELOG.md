@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.17.1 · 2026-12-26
+
+- Las sesiones de Cursor siguen el tema claro u oscuro, también en un servidor. Antes salían siempre en negro. Si elegiste un tema en los ajustes de Cursor, se respeta.
+- «Aplicar a las abiertas», en el tema de la terminal, incluye ahora las que están en un servidor.
+
 ## 0.17.0 · 2026-12-26
 
 - En una sesión de tu servidor, un clic en la ruta de un archivo que escriba el agente lo baja a Descargas y lo enseña en el Finder.

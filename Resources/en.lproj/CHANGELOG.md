@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.17.1 · 2026-12-26
+
+- Cursor sessions follow the light or dark theme, also on a server. They were always dark. If you chose a theme in Cursor's own settings, that one is kept.
+- «Apply to open sessions», in the terminal theme, now includes the ones on a server.
+
 ## 0.17.0 · 2026-12-26
 
 - In a session on your server, a click on the path of a file the agent writes downloads it to Downloads and shows it in the Finder.

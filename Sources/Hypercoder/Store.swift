@@ -1759,23 +1759,39 @@ final class AppStore {
 
     /// Reopens the sessions open here (unless working) so they pick up the current theme.
     func reopenForTheme() {
-        for t in terminals.values where t.running && t.remote == nil && !t.unidentified && state(of: t.sessionId) != .working && t.isLight != terminalIsLight {
-            reopen(t)
+        for t in terminals.values where t.needsTheme(light: terminalIsLight) && !t.unidentified && state(of: t.sessionId) != .working {
+            if let r = remotes[t.sessionId] { reopenThere(t, r) } else { reopen(t) }
+        }
+    }
+
+    /// The program on the other machine keeps its theme while it lives: it is ended there and resumed.
+    private func reopenThere(_ t: TerminalSession, _ r: RemoteSession) {
+        let before = t.onExit, light = terminalIsLight
+        setReopening(t) { AppStore.shared.remotes[r.id]?.light = light }
+        Remote.end(r) { ok in
+            guard !ok else { return } // the connection closes by itself, and that reopens it
+            DispatchQueue.main.async { MainActor.assumeIsolated { if t.running { t.onExit = before } } }
         }
     }
 
     private func reopen(_ t: TerminalSession) {
+        setReopening(t)
+        t.stop()
+    }
+
+    /// When its program ends, it opens again without changing what you are looking at.
+    private func setReopening(_ t: TerminalSession, first: @escaping @MainActor () -> Void = {}) {
         let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
         t.onExit = { _ in
             MainActor.assumeIsolated {
                 let s = AppStore.shared
                 let shown = s.selection[project]
+                first()
                 s.terminals[id] = nil
                 s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind)
                 if let shown, shown != id { s.selection[project] = shown; s.save() }
             }
         }
-        t.stop()
     }
 
     /// Reopens the Claude sessions with nothing to lose, so they change view; the rest change when they are next opened.

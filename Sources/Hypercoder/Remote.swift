@@ -9,7 +9,7 @@ struct RemoteSession: Codable, Equatable {
     let host: String
     let kind: AgentKind
     /// Theme it was started with: the program keeps it when you reconnect.
-    let light: Bool
+    var light: Bool
     var title: String?
     /// The title is yours: the program's no longer replaces it.
     var named = false
@@ -69,8 +69,8 @@ enum Remote {
     }
 
     /// Ends the session there. The conversation stays in that machine.
-    static func end(_ r: RemoteSession) {
-        run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", r.host, "tmux -S ~/hypercoder/.hc/tmux.sock kill-session -t \(quote("=hc-" + r.id))"]) { _ in }
+    static func end(_ r: RemoteSession, then done: @escaping @Sendable (Bool) -> Void = { _ in }) {
+        run("/usr/bin/ssh", sshOptions + ["-o", "BatchMode=yes", r.host, "tmux -S ~/hypercoder/.hc/tmux.sock kill-session -t \(quote("=hc-" + r.id))"]) { done($0 != nil) }
     }
 
     /// Copies files there and gives their paths on that machine (nil if it fails).
@@ -137,7 +137,8 @@ enum Remote {
     static func reply(_ d: ArraySlice<UInt8>) -> String? {
         let s = String(decoding: d, as: UTF8.self)
         if s.hasPrefix("\u{1b}P") { return "dcs" }
-        if s.hasPrefix("\u{1b}]") { return "osc" }
+        // Text and background colour are two questions, asked together.
+        if s.hasPrefix("\u{1b}]") { return "osc" + s.dropFirst(2).prefix { $0.isNumber } }
         if s.hasSuffix("c"), s.hasPrefix("\u{1b}[?") { return "da1" }
         if s.hasSuffix("c"), s.hasPrefix("\u{1b}[>") { return "da2" }
         return nil
@@ -258,6 +259,9 @@ enum Remote {
         cursor)
           name="Cursor CLI"
           exe=$(program cursor)
+          # It is dark unless told otherwise; a theme chosen in its settings is kept.
+          grep -qsE '^[[:space:]]*theme[[:space:]]*=' "$HOME/.grok/config.toml" ||
+            export GROK_THEME=$([ "$theme" = light ] && echo grokday || echo groknight)
           set --
           # Resuming a session without messages would open its session picker instead.
           if ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$id" >/dev/null 2>&1; then set -- --resume "$id"
