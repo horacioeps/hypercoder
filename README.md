@@ -149,3 +149,4 @@ If you have an "Apple Development" certificate the app is signed with it, so mac
 **Commercial use** requires a separate license. Contact horacio@validabits.com.
 
 Required Notice: Copyright (c) 2026 Horacio Pérez Sánchez (horacio@validabits.com)
+

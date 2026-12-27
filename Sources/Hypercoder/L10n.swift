@@ -5,7 +5,7 @@ import Foundation
 /// this is for text that travels as a plain String (alerts, labels built from parts…).
 func tr(_ key: String.LocalizationValue) -> String { String(localized: key) }
 
-/// Interface language: the system's, or one chosen in Settings. macOS reads it at launch from the
+/// Interface language: English unless another is chosen in Settings (Spanish, or the system's). macOS reads it at launch from the
 /// app's own AppleLanguages preference, so a change needs a restart.
 enum AppLanguage: String, CaseIterable {
     case auto, es, en
@@ -14,7 +14,7 @@ enum AppLanguage: String, CaseIterable {
 
     /// Language chosen in Settings.
     static var saved: AppLanguage {
-        get { AppLanguage(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .auto }
+        get { AppLanguage(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .en }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: key)
             if newValue == .auto { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
@@ -22,14 +22,11 @@ enum AppLanguage: String, CaseIterable {
         }
     }
 
-    /// Hypercoder was Spanish-only before: whoever already used it keeps Spanish until they choose otherwise;
-    /// new installs follow the system. Runs before anything reads a text.
+    /// English until another language is chosen, whatever the system's is. Runs before anything reads a text.
     static func prepare() {
-        let d = UserDefaults.standard
-        guard d.string(forKey: key) == nil else { return }
-        saved = d.object(forKey: "projects") != nil ? .es : .auto
+        if UserDefaults.standard.string(forKey: key) == nil { saved = .en }
     }
 
     /// The language the interface is actually showing.
-    static var isSpanish: Bool { !(Bundle.main.preferredLocalizations.first ?? "es").hasPrefix("en") }
+    static var isSpanish: Bool { (Bundle.main.preferredLocalizations.first ?? "en").hasPrefix("es") }
 }

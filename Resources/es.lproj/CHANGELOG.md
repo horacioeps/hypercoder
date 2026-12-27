@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.19.2 · 2026-12-27
+
+- Hypercoder sale ahora en inglés desde el primer arranque, esté el Mac en el idioma que esté. El español sigue en Ajustes → Idioma.
+
 ## 0.19.1 · 2026-12-27
 
 - Al añadir un proyecto (⌘O o «Añadir»), el cursor ya está en el buscador: escribe directamente. Igual al elegir una tarea. Al cerrar, el teclado vuelve a la sesión.

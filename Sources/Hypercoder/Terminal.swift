@@ -67,7 +67,7 @@ enum ShellEnv {
         for k in ["TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TERM_SESSION_ID", "ITERM_SESSION_ID", "_", "SHLVL", "OLDPWD", "PWD"] { env.removeValue(forKey: k) }
         env["TERM"] = "xterm-256color"
         env["COLORTERM"] = "truecolor"
-        if env["LANG"] == nil { env["LANG"] = "es_ES.UTF-8" }
+        if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
         if claude.isEmpty || !claude.hasPrefix("/") {
             let fallback = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/claude").path
             claude = FileManager.default.isExecutableFile(atPath: fallback) ? fallback : "/opt/homebrew/bin/claude"

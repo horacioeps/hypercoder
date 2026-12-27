@@ -48,10 +48,10 @@ SIGN_ID="${HYPERCODER_SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev
 if [[ -z "$SIGN_ID" || "$SIGN_ID" == "-" ]]; then
   codesign --force --sign - "$APP"
 elif ! codesign --force --sign "$SIGN_ID" "$APP"; then
-  echo "AVISO: no se ha podido firmar con el certificado; firma ad hoc (macOS volverá a pedir permisos)"
+  echo "WARNING: could not sign with the certificate; signed ad hoc (macOS will ask for permissions again)"
   codesign --force --sign - "$APP"
 fi
-echo "Listo: $APP"
+echo "Done: $APP"
 if [[ "${1:-}" == "--install" ]]; then
   mkdir -p ~/Applications
   # Copied aside first and swapped at the end, so a running Hypercoder never sees a half-copied app.
@@ -59,5 +59,5 @@ if [[ "${1:-}" == "--install" ]]; then
   cp -R "$APP" ~/Applications/.Hypercoder-new.app
   rm -rf ~/Applications/Hypercoder.app
   mv ~/Applications/.Hypercoder-new.app ~/Applications/Hypercoder.app
-  echo "Instalada en ~/Applications/Hypercoder.app"
+  echo "Installed in ~/Applications/Hypercoder.app"
 fi
