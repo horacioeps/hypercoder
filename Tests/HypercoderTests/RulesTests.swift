@@ -475,6 +475,25 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct HandoffTests {
+    @Test func readsTheRequestOnceAndDropsOldOnes() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let task = #"{"id":"a","path":"N.md","line":3,"raw":"- [ ] Water","text":"Water"}"#
+        try #"{"project":"/p","prompt":"-x\nWater","mode":"auto","effort":"low","name":"Water","task":\#(task)}"#
+            .write(to: dir.appendingPathComponent("1.json"), atomically: true, encoding: .utf8)
+        try "no".write(to: dir.appendingPathComponent("2.json"), atomically: true, encoding: .utf8)
+        let r = Handoff.take(from: dir)
+        #expect(r.count == 1 && r[0].task?.line == 3)
+        #expect(r[0].arguments == ["--permission-mode", "auto", "--effort", "low", "--name", "Water", "--", "-x\nWater"])
+        #expect(Handoff.take(from: dir).isEmpty)
+        try #"{"project":"/p","prompt":"x","mode":"--evil"}"#.write(to: dir.appendingPathComponent("3.json"), atomically: true, encoding: .utf8)
+        #expect(Handoff.take(from: dir, now: Date().addingTimeInterval(200)).isEmpty)
+        #expect(SessionRequest(project: "/p", prompt: "x", mode: "--evil").arguments == ["--", "x"])
+    }
+}
+
 @Suite struct IdleSinceTests {
     private func live(prompted: Double) -> LiveInfo {
         LiveInfo(pid: 1, sessionId: "a", cwd: "/p", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: prompted, statusUpdatedAt: 9_000)

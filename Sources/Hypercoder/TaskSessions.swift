@@ -248,7 +248,8 @@ struct TaskPicker: View {
         .background(RoundedRectangle(cornerRadius: rad(12)).fill(Color(nsColor: .windowBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: rad(12)).stroke(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
-        .onAppear { focused = true; FaenaStore.shared.refresh(); guess() }
+        .takesKeyboard($focused)
+        .onAppear { FaenaStore.shared.refresh(); guess() }
         .onChange(of: faena.tasks) { guess() }
         .onChange(of: faena.loaded) { guess() }
     }

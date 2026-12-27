@@ -1,5 +1,13 @@
 # Novedades de Hypercoder
 
+## 0.19.1 · 2026-12-27
+
+- Al añadir un proyecto (⌘O o «Añadir»), el cursor ya está en el buscador: escribe directamente. Igual al elegir una tarea. Al cerrar, el teclado vuelve a la sesión.
+
+## 0.19.0 · 2026-12-27
+
+- Desde Faena, el botón «Abrir en Hypercoder» abre aquí una sesión nueva de Claude en el proyecto elegido, con la tarea y su nota ya enviadas. La sesión queda enlazada con la tarea.
+
 ## 0.18.0 · 2026-12-27
 
 - Clic derecho en una sesión → «Posponer…»: un panel con lo que más usas, los momentos habituales y un calendario de tres meses. Con un clic queda hecho; también valen las flechas, Intro y Esc.

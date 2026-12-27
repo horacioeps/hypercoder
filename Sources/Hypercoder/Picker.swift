@@ -69,6 +69,48 @@ enum CursorArchive {
     }
 }
 
+/// Puts the cursor in the text box of a panel that opens over the session, and gives it back to the session on closing.
+/// `FocusState` alone isn't enough: asked for while the panel appears, it is ignored and the terminal keeps the keyboard.
+private struct TakesKeyboard: ViewModifier {
+    var focused: FocusState<Bool>.Binding
+    func body(content: Content) -> some View {
+        content
+            .task {
+                // The state can say it is focused while the terminal still has the keyboard, so the window is asked.
+                for wait in [0, 50, 150, 300, 600] {
+                    try? await Task.sleep(for: .milliseconds(wait))
+                    if Task.isCancelled { return }
+                    let w = AppStore.shared.sessionWindow, terminal = w?.firstResponder is HCTerminalView
+                    if focused.wrappedValue, !terminal { return }
+                    if terminal { w?.makeFirstResponder(nil) }
+                    if focused.wrappedValue { focused.wrappedValue = false; await Task.yield() }
+                    focused.wrappedValue = true
+                }
+            }
+            .onDisappear { AppStore.shared.keyboardToSession() }
+    }
+}
+
+extension View {
+    func takesKeyboard(_ focused: FocusState<Bool>.Binding) -> some View { modifier(TakesKeyboard(focused: focused)) }
+}
+
+extension AppStore {
+    fileprivate var sessionWindow: NSWindow? { visibleSession.flatMap { terminals[$0]?.view.window } }
+
+    /// Unless something else has taken it meanwhile (another panel, the chat's box).
+    func keyboardToSession() {
+        Task {
+            // The closed panel's text box may keep the keyboard for a moment.
+            for wait in [0, 100, 300] {
+                try? await Task.sleep(for: .milliseconds(wait))
+                guard !showPicker, !showTasks, snoozeTarget == nil, let id = visibleSession, let v = terminals[id]?.view, let w = v.window else { return }
+                if !(w.firstResponder is NSText) { w.makeFirstResponder(v); return }
+            }
+        }
+    }
+}
+
 /// Cursor-style project picker: type to filter, ↑↓ to move, Return to open. Beside it, the projects
 /// opened lately and the ones nobody opens any more.
 struct ProjectPicker: View {
@@ -143,8 +185,8 @@ struct ProjectPicker: View {
                     DispatchQueue.main.async { if !list.isEmpty { recents = list } }
                 }
             }
-            focused = true
         }
+        .takesKeyboard($focused)
     }
 
     private func row(_ path: String, selected: Bool) -> some View {

@@ -1,5 +1,13 @@
 # What’s new in Hypercoder
 
+## 0.19.1 · 2026-12-27
+
+- When you add a project (⌘O or «Add»), the cursor is already in the search box: just type. The same goes for choosing a task. On closing, the keyboard goes back to the session.
+
+## 0.19.0 · 2026-12-27
+
+- From Faena, the «Abrir en Hypercoder» button opens a new Claude session here, in the chosen project, with the task and its note already sent. The session is linked to the task.
+
 ## 0.18.0 · 2026-12-27
 
 - Right-click a session → «Snooze…»: a panel with what you use most, the usual moments and a three-month calendar. One click and it's done; the arrows, Return and Esc work too.

@@ -125,7 +125,7 @@ struct SnoozePanel: View {
         .onKeyPress(.upArrow) { move(-1); return .handled }
         .onKeyPress(.return) { snooze(date); return .handled }
         .onKeyPress(.escape) { close(); return .handled }
-        .onAppear { focused = true }
+        .takesKeyboard($focused)
     }
 
     private var scale: CGFloat { fs(12) / 12 }
@@ -333,11 +333,7 @@ struct ReturnedBanner: View {
 }
 
 extension AppStore {
-    func closeSnoozePanel() {
-        snoozeTarget = nil
-        // The keyboard goes back to the session.
-        if let id = visibleSession, let v = terminals[id]?.view, let w = v.window { DispatchQueue.main.async { w.makeFirstResponder(v) } }
-    }
+    func closeSnoozePanel() { snoozeTarget = nil }
 
     /// The ones that came back and you haven't taken up yet; those working are already on their way.
     var shownReturned: [(id: String, info: DayPlan.Returned)] {

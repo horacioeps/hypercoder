@@ -467,7 +467,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         "{\"theme\":\"\(theme)\"" + (onlyResults ? ",\"tui\":\"fullscreen\",\"viewMode\":\"focus\"" : "") + "}"
     }
 
-    func start(resume: Bool) {
+    func start(resume: Bool, opening: [String] = []) {
         var env = ShellEnv.get().env
         var exe: String
         var args: [String]
@@ -482,7 +482,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
             let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
             onlyResults = MainActor.assumeIsolated { AppStore.shared.onlyResults }
-            args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)]
+            args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)] + opening
         } else {
             unidentified = !resume
             let cmd = AgentProgram.command(kind, id: resume ? sessionId : nil, env: env)

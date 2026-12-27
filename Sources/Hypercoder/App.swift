@@ -123,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         MainActor.assumeIsolated { _ = AppStore.shared }
         installShortcuts()
         BarHook.start()
+        Handoff.start()
         DebugSnapshot.startIfRequested()
     }
 

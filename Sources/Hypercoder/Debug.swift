@@ -148,7 +148,7 @@ enum DebugSnapshot {
                         case "archived-too": s.showSnoozed.toggle()
                         case "key": // a key press, by its code, to the window
                             if w.count > 1, let c = UInt16(w[1]), let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {
-                                let ch = [36: "\r", 53: "\u{1b}", 125: "\u{F701}", 126: "\u{F700}"][c] ?? ""
+                                let ch = [36: "\r", 53: "\u{1b}", 125: "\u{F701}", 126: "\u{F700}", 0: "a"][c] ?? ""
                                 for type in [NSEvent.EventType.keyDown, .keyUp] {
                                     if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
                                                                 context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: c) { win.sendEvent(e) }
@@ -165,6 +165,10 @@ enum DebugSnapshot {
                         case "tasks-time": let a = Date(), c = s.projects.map { TaskMatch.Candidate(path: $0.path, names: [$0.name]) }, k = TaskMatch.know(FaenaStore.shared.tasks, among: c), b = Date(); _ = TaskMatch.list("a", tasks: FaenaStore.shared.tasks, known: k, current: nil); try? "\(FaenaStore.shared.tasks.count) \(b.timeIntervalSince(a)) \(Date().timeIntervalSince(b))".write(toFile: path + ".time.txt", atomically: true, encoding: .utf8)
                         case "task-start": if let p = s.currentPath, let x = TaskMatch.list(w.dropFirst().joined(separator: " "), tasks: FaenaStore.shared.tasks, known: TaskMatch.know(FaenaStore.shared.tasks, among: []), current: nil).last { s.start(from: x, in: p) }
                         case "picker": s.showPicker.toggle()
+                        case "tasks-close": s.showTasks = false
+                        case "focus": // who gets what you type
+                            let r = NSApp.windows.first { $0.isVisible && $0.contentView != nil }?.firstResponder
+                            try? "\(r.map { String(describing: type(of: $0)) } ?? "nobody") «\((r as? NSTextView)?.string ?? "")»".write(toFile: path + ".focus.txt", atomically: true, encoding: .utf8)
                         case "history": // what the ⌘O lists would show, and how long reading it takes
                             let a = Date(), h = ProjectHistory.load(open: s.projects.map(\.path), lastUse: s.lastUse, cursorRecents: true)
                             func text(_ k: KnownProject) -> String { "\(k.created?.description.prefix(10) ?? "-") \(k.opened?.description.prefix(16) ?? "-") \(k.inside) \(k.path)" }

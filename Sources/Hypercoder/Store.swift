@@ -1252,7 +1252,8 @@ final class AppStore {
         }
     }
 
-    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude) {
+    /// `opening`: more arguments for a new Claude session (its first message, among them). They are not used again when it resumes.
+    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = []) {
         showThreads = false
         ActivityLog.write(resume ? "session-open" : "session-new", project: project, "id=\(id)", "agent=\(kind.rawValue)", "cwd=\(cwd)", "current=\(currentPath ?? "-")")
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
@@ -1279,7 +1280,7 @@ final class AppStore {
         }
         sleeping[id] = nil
         terminals[id] = t
-        t.start(resume: resume)
+        t.start(resume: resume, opening: opening)
         selection[project] = id
         attention.remove(id)
         save()
