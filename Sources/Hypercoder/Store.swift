@@ -109,6 +109,12 @@ final class AppStore {
     var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
     /// "Archived" group expanded.
     var showArchived = false
+    /// Snoozed sessions of the project, folded at the end of its list.
+    var showSnoozed = false
+    /// The panel to snooze a session, when open.
+    var snoozeTarget: SnoozeTarget?
+    /// Sessions that will be asked where you were as soon as they are ready, and since when.
+    var recapAsked: [String: Date] = [:]
     @ObservationIgnored private var turnsCache: (id: String, stamp: Int, count: Int, turns: [FinishedTurn])?
     /// Memory of Hypercoder and of each project's sessions (measured every 5 s).
     var memory = MemorySnapshot()
@@ -354,6 +360,7 @@ final class AppStore {
         if hidingPersonal {
             showPicker = false
             showTasks = false
+            snoozeTarget = nil
             showMemoryList = false
             // Those already on screen or in the Notification Center may name a personal session.
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -463,6 +470,7 @@ final class AppStore {
         let ended = EndedSession.recent(recentlyEnded, open: Set(live.map(\.sessionId)))
         if ended != recentlyEnded { recentlyEnded = ended }
         if !taskDrafts.isEmpty { deliverTaskDrafts() }
+        if !recapAsked.isEmpty { deliverRecaps() }
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention(); unarchiveUsed(); recordWork() }
         ticks += 1
@@ -689,7 +697,10 @@ final class AppStore {
             seen.insert(l.sessionId)
             rows.append(SessionRow(id: l.sessionId, title: l.name ?? tr("Sesión \(String(l.sessionId.prefix(8)))"), cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
         }
-        rows.sort { $0.modified > $1.modified }
+        // First the ones that came back today; the snoozed ones, last.
+        let day = DayStore.shared, back = day.returned
+        func place(_ r: SessionRow) -> Int { back[r.id] != nil ? 0 : day.isSnoozed(r.id) ? 2 : 1 }
+        rows.sort { (place($0), $1.modified) < (place($1), $0.modified) }
         // Same as Cursor: main list by last activity; the ones you archived in Cursor go apart
         // (unless they're open right now). Those archived here go apart unless open here.
         return (rows.filter { !isArchivedRow($0) }, rows.filter(isArchivedRow))
@@ -721,6 +732,7 @@ final class AppStore {
         archivedAt[id] = Date().timeIntervalSince1970 * 1000
         recentlyEnded.removeAll { $0.info.sessionId == id }
         forgetCut(id)
+        DayStore.shared.forgetReturned(id)
         attention.remove(id)
         tick += 1
     }
@@ -1588,7 +1600,9 @@ final class AppStore {
     func snoozeEnded(_ id: String, _ z: DayPlan.Snooze) {
         if terminals[id]?.running == true, visibleSession != id { attention.insert(id) }
         updateBadge()
-        notify(sessionId: id, project: tab(of: z.cwd), title: z.title, body: tr("La habías pospuesto hasta ahora."))
+        notify(sessionId: id, project: tab(of: z.cwd), title: z.title, body: tr("La habías pospuesto hasta ahora. ¿Qué hacemos?"))
+        // A reminder nobody sees is no use.
+        if !isHidden(z.cwd) { showRightPanel = true; foldedGroups.remove("returned") }
     }
 
     func limitReached(_ id: String, minutes: Int) {
@@ -1599,7 +1613,7 @@ final class AppStore {
     private func tab(of cwd: String) -> String { projects.first { isInside(cwd, $0.path) }?.path ?? cwd }
 
     private func notify(sessionId: String, project: String, title given: String? = nil, body: String? = nil) {
-        guard Bundle.main.bundleIdentifier != nil, !isHidden(project) else { return }
+        guard Bundle.main.bundleIdentifier != nil, !DebugSnapshot.isOn, !isHidden(project) else { return }
         let title = row(sessionId, in: project)?.title ?? given ?? tr("Sesión")
         let c = UNMutableNotificationContent()
         c.title = title
@@ -1614,7 +1628,7 @@ final class AppStore {
         guard !isHidden(project) else { return }
         if projects.contains(where: { $0.path == project }) { select(project: project, via: "show-session") }
         select(session: sessionId, in: project)
-        NSApp.activate(ignoringOtherApps: true)
+        if !DebugSnapshot.isOn { NSApp.activate(ignoringOtherApps: true) }
     }
 
     // MARK: Quit
@@ -1721,7 +1735,7 @@ final class AppStore {
         }
     }
 
-    /// Right panel list, in the same order: cut, working, waiting for you, idle.
+    /// Right panel list, in the same order: back today, cut, working, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
@@ -1729,7 +1743,7 @@ final class AppStore {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
-        let cut = shownCut.map(\.info.sessionId), rest = all.filter { !cut.contains($0.sessionId) }
+        let back = shownReturned.map(\.id), cut = back + shownCut.map(\.info.sessionId).filter { !back.contains($0) }, rest = all.filter { !cut.contains($0.sessionId) }
         return cut.compactMap { id in all.first { $0.sessionId == id } }
             + rest.filter { $0.status == "busy" } + rest.filter(waiting) + rest.filter { $0.status != "busy" && !waiting($0) }
     }

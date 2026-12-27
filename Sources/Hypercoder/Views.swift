@@ -26,6 +26,13 @@ struct RootView: View {
                     }
                 }
             }
+            if let t = store.snoozeTarget {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                        .onTapGesture { store.closeSnoozePanel() }
+                    SnoozePanel(target: t).padding(.top, 70)
+                }
+            }
             if store.showTasks {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.15).ignoresSafeArea()
@@ -686,7 +693,15 @@ struct SessionList: View {
             .padding(.horizontal, sp(12)).padding(.bottom, 4)
             List(selection: sel) {
                 // Like Cursor: a single list by last activity, with the archived ones collapsed at the end.
-                ForEach(rows.active) { r in clickable(r) }
+                let later = rows.active.filter { DayStore.shared.isSnoozed($0.id) }
+                ForEach(rows.active.filter { !DayStore.shared.isSnoozed($0.id) }) { r in clickable(r) }
+                if !later.isEmpty {
+                    Section(isExpanded: Binding(get: { store.showSnoozed }, set: { store.showSnoozed = $0 })) {
+                        ForEach(later) { r in clickable(r) }
+                    } header: {
+                        Text("Pospuestas · \(later.count)").font(.system(size: fs(12)))
+                    }
+                }
                 if !rows.archived.isEmpty {
                     Section(isExpanded: Binding(get: { store.showArchived }, set: { store.showArchived = $0 })) {
                         ForEach(rows.archived) { r in clickable(r) }
@@ -697,7 +712,8 @@ struct SessionList: View {
             }
             // Starts again at the top once the sessions are read: those on other machines are known before, and
             // the rest, coming in above them, left the first row half hidden.
-            .id(store.scanned[project.path] != nil)
+            // The same happens when a snoozed one comes back to the top.
+            .id("\(store.scanned[project.path] != nil) \(DayStore.shared.returned.keys.sorted())")
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .contextMenu(forSelectionType: String.self) { ids in
@@ -879,7 +895,10 @@ struct SessionRowView: View {
     }
 
     @ViewBuilder private var age: some View {
-        if DayStore.shared.isSnoozed(row.id) { Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary) }
+        if DayStore.shared.returned[row.id] != nil { Image(systemName: "bell.fill").font(.system(size: fs(10))).foregroundStyle(.orange).help("Vuelve hoy: la habías pospuesto") }
+        if let z = DayStore.shared.plan.snoozed[row.id] {
+            Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary).help(tr("vuelve: \(snoozeText(z.until))"))
+        }
         Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
             .monospacedDigit().lineLimit(1).fixedSize()
     }
@@ -997,6 +1016,7 @@ struct SessionDetail: View {
                         }
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
+                    ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), cwd: t.cwd)
                     if !t.running {
                         HStack {
                             Text(t.remote?.isCloud == true ? "No se ha creado en la nube. El motivo está abajo." : t.remote == nil ? "La sesión se ha cerrado." : "Desconectada o terminada. Al reabrirla sigue donde estaba.").font(.system(size: fs(12)))
@@ -1044,6 +1064,7 @@ struct SessionPreview: View {
                 }
                 .keyboardShortcut(.defaultAction)
             }
+            ReturnedBanner(id: row.id, title: row.title, cwd: row.cwd)
             Text(details).font(.system(size: fs(11.5))).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.tail)
                 .padding(.horizontal, sp(16)).padding(.vertical, sp(8))

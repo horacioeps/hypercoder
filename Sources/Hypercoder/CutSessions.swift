@@ -65,7 +65,7 @@ extension AppStore {
     var shownCut: [CutSession] {
         cutSessions.filter { c in
             let id = c.info.sessionId
-            return !isHidden(c.info.cwd) && !hiddenAsArchived(id) && !DayStore.shared.isSnoozed(id)
+            return !isHidden(c.info.cwd) && !hiddenAsArchived(id) && !DayStore.shared.isSnoozed(id) && DayStore.shared.returned[id] == nil
                 && !live.contains { $0.sessionId == id && $0.status != "idle" }
         }
     }

@@ -245,7 +245,8 @@ struct RightPanel: View {
         let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { store.idleSince($0) > store.idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
         // The ones cut go apart, on top, until you write in them.
-        let cut = store.shownCut, cutIds = Set(cut.map(\.info.sessionId))
+        let back = store.shownReturned
+        let cut = store.shownCut, cutIds = Set(cut.map(\.info.sessionId) + back.map(\.id))
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let working = all.filter { $0.status == "busy" }
         let waiting = all.filter { l in
@@ -256,8 +257,16 @@ struct RightPanel: View {
         let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
         let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
         return card("Sesiones abiertas · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
-            if all.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
+            if all.isEmpty && back.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+            }
+            if !back.isEmpty {
+                heading(tr("Vuelven hoy"), back.count, key: "returned")
+                if !store.foldedGroups.contains("returned") { ForEach(back, id: \.id) { id, r in
+                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("¿qué hacemos?"), color: .orange, symbol: "bell.fill",
+                                agent: store.scannedSession(id)?.kind ?? store.remotes[id]?.kind ?? .claude, place: nil,
+                                selected: store.selection[project.path] == id) { store.jump(to: id, cwd: r.cwd) }
+                } }
             }
             if !cut.isEmpty { cutGroup(cut) }
             group("Trabajando", key: "working", working, color: .green) { _ in "" }

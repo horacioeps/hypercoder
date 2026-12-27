@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.18.0 · 2026-12-27
+
+- Right-click a session → «Snooze…»: a panel with what you use most, the usual moments and a three-month calendar. One click and it's done; the arrows, Return and Esc work too.
+- Snoozed sessions leave the project's list and wait folded at the end of it, under «Snoozed».
+- On the day, the session comes back first in its list and in «Back today», with a notification. When you open it you see the last thing you asked and the last thing it did, and you choose: have it recap and ask you, snooze it again or archive it.
+
 ## 0.17.2 · 2026-12-26
 
 - Long session names, whichever the agent, are no longer cut at the second line: they use the whole width and continue below. The agent, the server and the memory go under them.

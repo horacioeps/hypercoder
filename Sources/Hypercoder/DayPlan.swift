@@ -11,6 +11,15 @@ struct DayPlan: Codable, Equatable {
         let cwd: String
     }
     var snoozed: [String: Snooze] = [:]
+    /// Back after being snoozed, until you write in it, snooze it again or dismiss it.
+    struct Returned: Codable, Equatable {
+        /// When it was due, even if Hypercoder was closed then.
+        let at: Date
+        let title: String
+        let cwd: String
+    }
+    /// Optional: plans saved by earlier versions don't have it.
+    var returned: [String: Returned]?
     var day = ""
     /// Minutes at most, today.
     var limits: [String: Int] = [:]
@@ -49,12 +58,19 @@ struct DayPlan: Codable, Equatable {
     /// Takes out the ones whose time has come.
     mutating func due(_ now: Date) -> [(id: String, snooze: Snooze)] {
         let d = snoozed.filter { $0.value.until <= now }
-        for id in d.keys { snoozed[id] = nil }
+        for (id, z) in d { snoozed[id] = nil; returned = (returned ?? [:]).merging([id: .init(at: z.until, title: z.title, cwd: z.cwd)]) { $1 } }
         return d.map { ($0.key, $0.value) }
+    }
+
+    /// Opening one isn't taking it up again: it stays until you write in it.
+    mutating func takeUp(live: [LiveInfo]) {
+        guard let r = returned, !r.isEmpty else { return }
+        returned = r.filter { id, x in !live.contains { $0.sessionId == id && $0.promptedAt / 1000 > x.at.timeIntervalSince1970 } }
     }
 
     /// A session got its final id.
     mutating func move(_ old: String, to new: String) {
+        if let v = returned?.removeValue(forKey: old) { returned?[new] = v }
         if let v = snoozed.removeValue(forKey: old) { snoozed[new] = v }
         if let v = limits.removeValue(forKey: old) { limits[new] = v }
         if let v = spent.removeValue(forKey: old) { spent[new, default: 0] += v }
@@ -63,26 +79,49 @@ struct DayPlan: Codable, Equatable {
 }
 
 enum SnoozeOption: CaseIterable {
-    case hour, threeHours, tomorrow, monday
+    case hour, laterToday, tomorrow, twoDays, monday, week
 
     var label: String {
         switch self {
-        case .hour: return tr("1 hora")
-        case .threeHours: return tr("3 horas")
-        case .tomorrow: return tr("Hasta mañana a las 9:00")
-        case .monday: return tr("Hasta el lunes a las 9:00")
+        case .hour: return tr("Dentro de 1 hora")
+        case .laterToday: return tr("Más tarde")
+        case .tomorrow: return tr("Mañana")
+        case .twoDays: return tr("Pasado mañana")
+        case .monday: return tr("El próximo lunes")
+        case .week: return tr("Dentro de una semana")
         }
     }
 
+    var icon: String {
+        switch self {
+        case .hour: return "clock"
+        case .laterToday: return "sunset"
+        case .tomorrow: return "sunrise"
+        case .twoDays: return "2.square"
+        case .monday: return "calendar"
+        case .week: return "7.square"
+        }
+    }
+
+    /// These two depend on the hour, not on the day.
+    var rule: SnoozeRule? { self == .hour ? SnoozeRule(hours: 1) : self == .laterToday ? SnoozeRule(hours: 3) : nil }
+
     func date(from now: Date, calendar: Calendar = .current) -> Date {
-        func next(_ c: DateComponents) -> Date { calendar.nextDate(after: now, matching: c, matchingPolicy: .nextTime) ?? now.addingTimeInterval(86_400) }
+        func morning(in days: Int) -> Date {
+            let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now
+            return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
+        }
         switch self {
         case .hour: return now.addingTimeInterval(3600)
-        case .threeHours: return now.addingTimeInterval(3 * 3600)
-        case .tomorrow:
-            let day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-            return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
-        case .monday: return next(DateComponents(hour: 9, minute: 0, weekday: 2))
+        case .laterToday: // three hours, on the hour
+            let d = now.addingTimeInterval(3 * 3600)
+            return calendar.dateInterval(of: .hour, for: d)?.start ?? d
+        case .tomorrow: return morning(in: 1)
+        case .twoDays: return morning(in: 2)
+        case .monday:
+            let days = (2 - calendar.component(.weekday, from: now) + 7) % 7
+            return morning(in: days == 0 ? 7 : days)
+        case .week: return morning(in: 7)
         }
     }
 }
@@ -98,15 +137,25 @@ final class DayStore {
         didSet { if plan != oldValue, let d = try? JSONEncoder().encode(plan) { defaults.set(d, forKey: "dayPlan") } }
     }
 
+    /// How you usually snooze, the most used first.
+    private(set) var uses: [SnoozeUse] = [] {
+        didSet { if let d = try? JSONEncoder().encode(uses) { defaults.set(d, forKey: "snoozeUses") } }
+    }
+
     private init() {
+        if let d = defaults.data(forKey: "snoozeUses"), let u = try? JSONDecoder().decode([SnoozeUse].self, from: d) { uses = u }
         if let d = defaults.data(forKey: "dayPlan"), let p = try? JSONDecoder().decode(DayPlan.self, from: d) { plan = p }
         plan.startDay(Date())
     }
 
     func isSnoozed(_ id: String) -> Bool { plan.snoozed[id] != nil }
+    var returned: [String: DayPlan.Returned] { plan.returned ?? [:] }
+    func forgetReturned(_ id: String) { if plan.returned?[id] != nil { plan.returned?[id] = nil } }
+    func count(_ rule: SnoozeRule) { uses = SnoozeUse.adding(rule, to: uses, now: Date()) }
 
     func snooze(_ id: String, until: Date, title: String, cwd: String, tellFaena: Bool = true) {
         plan.snoozed[id] = .init(until: until, title: title, cwd: cwd)
+        forgetReturned(id)
         AppStore.shared.snoozedChanged(id)
         if tellFaena { FaenaStore.shared.snoozed(id, until: until) }
     }
@@ -129,6 +178,7 @@ final class DayStore {
         if let id = visible, NSApp.isActive || assumeFront, let any = CGEventType(rawValue: ~0),
            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any) < 120,
            p.add(elapsed, to: id) { reached = id }
+        p.takeUp(live: AppStore.shared.live)
         let back = p.due(now)
         if p != plan { plan = p }
         for b in back { AppStore.shared.snoozeEnded(b.id, b.snooze) }
@@ -156,11 +206,7 @@ struct DayItems: View {
         if let z = day.plan.snoozed[id] {
             Button(tr("Quitar «pospuesta» (vuelve: \(snoozeText(z.until)))")) { day.wake(id) }
         }
-        Menu("Posponer") {
-            ForEach(SnoozeOption.allCases, id: \.self) { o in
-                Button(o.label) { day.snooze(id, until: o.date(from: Date()), title: title, cwd: cwd) }
-            }
-        }
+        Button("Posponer…") { AppStore.shared.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
         Menu("Tiempo máximo hoy") {
             ForEach([15, 30, 60, 90, 120, 180], id: \.self) { m in
                 Toggle(tr("\(m) minutos"), isOn: Binding(get: { day.plan.limits[id] == m }, set: { _ in day.setLimit(m, for: id) }))

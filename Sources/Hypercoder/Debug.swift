@@ -49,6 +49,25 @@ enum DebugSnapshot {
         (w.contentView?.superview?.hitTest(p) as? HCTerminalView)?.linkHover?.mouseMoved(with: e)
     }
 
+    nonisolated static let isOn = CommandLine.arguments.contains("--snapshot")
+
+    /// A copy under test works without being seen: no Dock icon, transparent windows that let clicks through, and never in front.
+    @MainActor static func stayOutOfSight() {
+        NSApp.setActivationPolicy(.accessory)
+        func hide() {
+            for w in NSApp.windows where w.alphaValue != 0 || !w.ignoresMouseEvents {
+                w.alphaValue = 0; w.ignoresMouseEvents = true; w.hasShadow = false; w.animationBehavior = .none
+            }
+        }
+        hide()
+        for n in [NSWindow.didUpdateNotification, NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification, NSApplication.didUpdateNotification] {
+            NotificationCenter.default.addObserver(forName: n, object: nil, queue: nil) { _ in MainActor.assumeIsolated { hide() } }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { NSApp.deactivate() }
+        }
+    }
+
     static func startIfRequested() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count else { return }
@@ -124,6 +143,18 @@ enum DebugSnapshot {
                         case "place": if w.count > 1, let p = s.currentPath { s.places[p] = w[1] }
                         case "work-mode": s.toggleHidingPersonal()
                         case "snooze": if w.count > 2, let sec = Double(w[2]), let p = s.currentPath { DayStore.shared.snooze(w[1], until: Date().addingTimeInterval(sec), title: s.title(forSession: w[1], liveName: nil), cwd: p) }
+                        case "snooze-panel": if w.count > 1, let p = s.currentPath { s.snoozeTarget = SnoozeTarget(id: w[1], title: s.title(forSession: w[1], liveName: nil), cwd: p) }
+                        case "recap": if w.count > 1 { s.askRecap(w[1]) }
+                        case "archived-too": s.showSnoozed.toggle()
+                        case "key": // a key press, by its code, to the window
+                            if w.count > 1, let c = UInt16(w[1]), let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {
+                                let ch = [36: "\r", 53: "\u{1b}", 125: "\u{F701}", 126: "\u{F700}"][c] ?? ""
+                                for type in [NSEvent.EventType.keyDown, .keyUp] {
+                                    if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+                                                                context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: c) { win.sendEvent(e) }
+                                }
+                            }
+                        case "plan": try? (String(decoding: (try? JSONEncoder().encode(DayStore.shared.plan)) ?? Data(), as: UTF8.self) + "\n" + String(describing: s.snoozeTarget)).write(toFile: path + ".plan.txt", atomically: true, encoding: .utf8)
                         case "limit": if w.count > 2 { DayStore.shared.setLimit(Int(w[2]), for: w[1]) }
                         case "count-time": DayStore.shared.assumeFront = true
                         case "faena": FaenaStore.shared.refresh()

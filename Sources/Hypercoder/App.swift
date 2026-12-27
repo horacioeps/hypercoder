@@ -105,8 +105,12 @@ struct HypercoderApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if DebugSnapshot.isOn { MainActor.assumeIsolated { DebugSnapshot.stayOutOfSight() } }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        if !DebugSnapshot.isOn { NSApp.setActivationPolicy(.regular) }
         // Set the Dock icon from the bundle at launch, so a new icon shows even if the Dock cached the old one.
         if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let icon = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = icon

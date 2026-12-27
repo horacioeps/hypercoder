@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.18.0 · 2026-12-27
+
+- Clic derecho en una sesión → «Posponer…»: un panel con lo que más usas, los momentos habituales y un calendario de tres meses. Con un clic queda hecho; también valen las flechas, Intro y Esc.
+- Las sesiones pospuestas salen de la lista del proyecto y esperan plegadas al final, en «Pospuestas».
+- Ese día, la sesión vuelve la primera de su lista y en «Vuelven hoy», con un aviso. Al abrirla ves lo último que pediste y lo último que hizo, y eliges: que te lo resuma y te pregunte, posponerla otra vez o archivarla.
+
 ## 0.17.2 · 2026-12-26
 
 - Los nombres largos de las sesiones, sean del agente que sean, ya no se cortan en la segunda línea: usan todo el ancho y siguen debajo. El agente, el servidor y la memoria van bajo el nombre.

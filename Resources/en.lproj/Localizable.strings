@@ -581,18 +581,12 @@
 "1 mensaje propio" = "1 message of its own";
 
 /* The day */
-"1 hora" = "1 hour";
-"3 horas" = "3 hours";
-"Hasta mañana a las 9:00" = "Until tomorrow at 9:00";
-"Hasta el lunes a las 9:00" = "Until Monday at 9:00";
 "mañana, %@" = "tomorrow, %@";
 "Quitar «pospuesta» (vuelve: %@)" = "Stop snoozing (back: %@)";
-"Posponer" = "Snooze";
 "Tiempo máximo hoy" = "Maximum time today";
 "%lld minutos" = "%lld minutes";
 "Sin máximo" = "No maximum";
 "Tiempo de hoy con esta sesión delante. Aquí la pospones o le pones un máximo" = "Today's time with this session in front of you. Snooze it or set a maximum here";
-"La habías pospuesto hasta ahora." = "You had snoozed it until now.";
 "Llevas %lld minutos hoy: es el máximo que le pusiste." = "%lld minutes today: that's the maximum you set.";
 "Pospuestas" = "Snoozed";
 "vuelve: %@" = "back: %@";
@@ -656,3 +650,39 @@
 "Carpeta de este Mac donde montas %@" = "Folder of this Mac where you mount %@";
 "Comando que monta %@ (opcional)" = "Command that mounts %@ (optional)";
 "Con la carpeta (rclone, sshfs…), el botón de carpeta de una sesión abre su proyecto de la otra máquina en el Finder. Debe mostrar tu carpeta personal de allí." = "With the folder (rclone, sshfs…), the folder button of a session opens its project on the other machine in the Finder. It must show your home folder there.";
+
+// Snoozing
+"Posponer…" = "Snooze…";
+"Posponer «%@»" = "Snooze “%@”";
+"Posponer hasta %@" = "Snooze until %@";
+"Cancelar (Esc)" = "Cancel (Esc)";
+"Más usadas" = "Most used";
+"Aquí saldrán las que más uses." = "The ones you use most will appear here.";
+"Cuándo vuelve" = "When it comes back";
+"Otro momento" = "Another time";
+"Dentro de 1 hora" = "In 1 hour";
+"Dentro de %lld horas" = "In %lld hours";
+"Más tarde" = "Later";
+"Mañana" = "Tomorrow";
+"Pasado mañana" = "In 2 days";
+"El próximo lunes" = "Next Monday";
+"Dentro de una semana" = "In a week";
+"Hoy a las %@" = "Today at %@";
+"Mañana a las %@" = "Tomorrow at %@";
+"En %lld días a las %@" = "In %lld days at %@";
+"El %@ de la semana que viene, %@" = "%@ next week, %@";
+"Ya hay sesiones que vuelven ese día" = "Some sessions already come back that day";
+"Pospuestas · %lld" = "Snoozed · %lld";
+"Vuelven hoy" = "Back today";
+"¿qué hacemos?" = "what’s next?";
+"Vuelve hoy: la habías pospuesto" = "Back today: you had snoozed it";
+"Vuelve hoy: la pospusiste hasta %@. ¿Qué hacemos?" = "Back today: you snoozed it until %@. What’s next?";
+"La habías pospuesto hasta ahora. ¿Qué hacemos?" = "You had snoozed it until now. What’s next?";
+"Quitar este aviso; la sesión no se toca" = "Dismiss this reminder; the session isn’t touched";
+"Lo último que pediste:" = "The last thing you asked:";
+"Lo último que hizo:" = "The last thing it did:";
+"Que me lo resuma y me pregunte" = "Recap and ask me";
+"Preguntando a la sesión…" = "Asking the session…";
+"Le escribe a la sesión que te recuerde lo último hecho y lo pendiente, y que te pregunte cómo seguir, sin hacer nada más" = "Tells the session to remind you what was done last and what is pending, and to ask you how to go on, without doing anything else";
+"Posponer otra vez…" = "Snooze again…";
+"Recuérdame en pocas líneas qué fue lo último que hicimos y qué queda pendiente, y pregúntame qué hacemos ahora. No hagas nada más todavía." = "Remind me in a few lines what we did last and what is still pending, and ask me what to do now. Don’t do anything else yet.";

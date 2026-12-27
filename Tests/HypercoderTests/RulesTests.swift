@@ -532,6 +532,54 @@ private func live(name: String?, source: String?) -> LiveInfo {
         // Just after midnight, tomorrow is the next day.
         #expect(SnoozeOption.tomorrow.date(from: at("2026-12-25T00:30:00+01:00"), calendar: cal) == at("2026-12-26T09:00:00+01:00"))
     }
+    @Test func moreSnoozeOptions() {
+        let sunday = at("2026-12-27T17:02:00+01:00")
+        #expect(SnoozeOption.laterToday.date(from: sunday, calendar: cal) == at("2026-12-27T20:00:00+01:00"))
+        #expect(SnoozeOption.twoDays.date(from: sunday, calendar: cal) == at("2026-12-29T09:00:00+01:00"))
+        #expect(SnoozeOption.monday.date(from: sunday, calendar: cal) == at("2026-12-28T09:00:00+01:00"))
+        #expect(SnoozeOption.monday.date(from: at("2026-12-28T08:00:00+01:00"), calendar: cal) == at("2027-01-04T09:00:00+01:00"))
+        #expect(SnoozeOption.week.date(from: sunday, calendar: cal) == at("2027-01-03T09:00:00+01:00"))
+    }
+    @Test func mostUsedSnoozes() {
+        var c = cal; c.firstWeekday = 2; c.minimumDaysInFirstWeek = 4
+        let friday = at("2026-12-25T11:00:00+01:00"), nextWed = at("2026-12-30T08:30:00+01:00")
+        let wed = SnoozeRule.from(friday, to: nextWed, calendar: c), tomorrow = SnoozeRule.from(friday, to: at("2026-12-26T09:00:00+01:00"), calendar: c)
+        #expect(wed == SnoozeRule(weekday: 4, time: 510) && tomorrow == SnoozeRule(days: 1, time: 540))
+        #expect(wed.date(from: friday, calendar: c) == nextWed)
+        #expect(wed.date(from: at("2026-12-30T11:00:00+01:00"), calendar: c) == at("2027-01-06T08:30:00+01:00"))
+        // Farther than next week, it counts in days.
+        #expect(SnoozeRule.from(friday, to: at("2027-01-08T09:00:00+01:00"), calendar: c).days == 14)
+        var l: [SnoozeUse] = []
+        for r in [wed, tomorrow, tomorrow, SnoozeRule(days: 0, time: 60)] { l = SnoozeUse.adding(r, to: l, now: friday) }
+        #expect(SnoozeUse.top(l, now: friday, calendar: c).map(\.rule) == [tomorrow, wed]) // «today at 1:00» has already gone
+    }
+    @Test func monthsStartOnTheirWeekday() {
+        var c = cal; c.firstWeekday = 2
+        let m = SnoozeMonth.from(at("2026-12-27T17:00:00+01:00"), calendar: c)
+        #expect(m.map(\.blanks) == [1, 4, 0] && m.map(\.days.count) == [31, 31, 28])
+    }
+    @Test func itStaysBackUntilYouWriteInIt() throws {
+        let nine = at("2026-12-28T09:00:00+01:00")
+        var p = DayPlan()
+        p.snoozed["a"] = .init(until: nine, title: "Garden", cwd: "/x")
+        _ = p.due(nine.addingTimeInterval(7200))
+        #expect(p.snoozed.isEmpty && p.returned?["a"]?.at == nine)
+        func live(_ prompted: Date) -> LiveInfo {
+            LiveInfo(pid: 1, sessionId: "a", cwd: "/x", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                     promptedAt: prompted.timeIntervalSince1970 * 1000, statusUpdatedAt: 0)
+        }
+        p.takeUp(live: [live(nine.addingTimeInterval(-60))])
+        #expect(p.returned?.count == 1)
+        p.takeUp(live: [live(nine.addingTimeInterval(7300))])
+        #expect(p.returned?.isEmpty == true)
+        // A plan saved by an earlier version still opens.
+        let old = #"{"snoozed":{},"day":"2026-12-28","limits":{"a":30},"spent":{},"warned":[]}"#
+        #expect(try JSONDecoder().decode(DayPlan.self, from: Data(old.utf8)).limits == ["a": 30])
+    }
+    @Test func lastThingSaidWithoutMarks() {
+        let m = [PreviewMessage(id: 1, kind: .user, text: "Water it"), PreviewMessage(id: 2, kind: .assistant, text: "**Done.** See `log` and [the map](https://x.org)\n\n- Roses: *dry*\n# Next"), PreviewMessage(id: 3, kind: .tools, text: "x")]
+        #expect(LastSaid.from(m) == LastSaid(you: "Water it", agent: "Done. See log and the map Roses: *dry* Next"))
+    }
     @Test func limitWarnsOnceAndIsForToday() {
         var p = DayPlan()
         p.startDay(at("2026-12-25T11:00:00+01:00"), calendar: cal)
