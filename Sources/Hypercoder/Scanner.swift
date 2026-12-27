@@ -45,14 +45,14 @@ struct LiveInfo: Equatable, Codable {
         if kind == "bg" { return "claude agents" }
         switch entrypoint {
         case "claude-vscode": return "Cursor"
-        case "claude-desktop": return tr("la app de Claude")
-        case "cli": return tr("otra terminal")
-        default: return entrypoint.isEmpty ? tr("otro sitio") : entrypoint
+        case "claude-desktop": return tr("the Claude app")
+        case "cli": return tr("another terminal")
+        default: return entrypoint.isEmpty ? tr("another place") : entrypoint
         }
     }
 }
 
-/// A session that was open and closed not long ago, for «Cerradas hace poco».
+/// A session that was open and closed not long ago, for «Recently closed».
 struct EndedSession: Equatable, Codable {
     let info: LiveInfo
     let at: Date
@@ -306,8 +306,8 @@ final class Scanner: @unchecked Sendable {
             guard !toolNames.isEmpty else { return }
             let count = toolNames.count
             let label = toolNames.allSatisfy({ $0 == "Bash" })
-                ? (count == 1 ? tr("Ejecutó 1 comando") : tr("Ejecutó \(count) comandos"))
-                : (count == 1 ? tr("Usó 1 herramienta") : tr("Usó \(count) herramientas"))
+                ? (count == 1 ? tr("Ran 1 command") : tr("Ran \(count) commands"))
+                : (count == 1 ? tr("Used 1 tool") : tr("Used \(count) tools"))
             n += 1
             msgs.append(PreviewMessage(id: n, kind: .tools, text: label))
             toolNames = []
@@ -390,7 +390,7 @@ final class Scanner: @unchecked Sendable {
         let oldId = file.deletingPathExtension().lastPathComponent
         if let target = atUserUuid {
             guard let i = lines.firstIndex(where: { $0.range(of: Data("\"uuid\":\"\(target)\"".utf8)) != nil }) else {
-                throw NSError(domain: "Hypercoder", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("No encuentro ese mensaje en la sesión.")])
+                throw NSError(domain: "Hypercoder", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("That message was not found in the session.")])
             }
             var cut = lines.count
             for j in (i + 1)..<lines.count {

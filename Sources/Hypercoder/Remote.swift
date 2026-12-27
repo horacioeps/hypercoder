@@ -49,7 +49,7 @@ enum Remote {
     static func command(_ r: RemoteSession) -> (path: String, args: [String]) {
         let b64 = Data(script.utf8).base64EncodedString()
         let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(folder(for: r.project))) \(r.light ? "light" : "dark")"
-        let lost = tr("Sin conexión con \(r.host). Lo intento otra vez en 5 segundos… (¿necesita VPN?)")
+        let lost = tr("No connection to \(r.host). Trying again in 5 seconds… (does it need a VPN?)")
         let loop = """
         while :; do
           /usr/bin/ssh -t "$@"
@@ -320,12 +320,12 @@ struct HostTag: View {
     var body: some View {
         HStack(spacing: sp(3)) {
             Image(systemName: host.isEmpty ? "cloud" : "server.rack").font(.system(size: fs(8)))
-            if !compact { Text(verbatim: host.isEmpty ? tr("Nube") : host).font(.system(size: fs(9.5), weight: .semibold)) }
+            if !compact { Text(verbatim: host.isEmpty ? tr("Cloud") : host).font(.system(size: fs(9.5), weight: .semibold)) }
         }
         .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
         .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.blue.opacity(0.18)))
         .foregroundStyle(.secondary)
         .lineLimit(1).fixedSize()
-        .help(host.isEmpty ? tr("Corre en la nube: sigue aunque apagues el Mac") : tr("Corre en \(host): sigue aunque cierres Hypercoder o el Mac"))
+        .help(host.isEmpty ? tr("Runs in the cloud: it goes on even if you turn off the Mac") : tr("Runs on \(host): it goes on even if you quit Hypercoder or close the Mac"))
     }
 }

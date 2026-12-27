@@ -125,7 +125,7 @@ struct NewSessionPane: View {
         GeometryReader { g in
             ScrollView {
                 VStack(spacing: sp(18)) {
-                    Text("Elige una sesión o empieza una nueva").font(.system(size: fs(15), weight: .medium)).foregroundStyle(.secondary)
+                    Text("Choose a session or start a new one").font(.system(size: fs(15), weight: .medium)).foregroundStyle(.secondary)
                     VStack(spacing: sp(10)) {
                         chips(AgentCheck.kinds) { k in
                             chip(k.label, icon: nil, on: k == agent) { choose(k, nil) }
@@ -133,15 +133,15 @@ struct NewSessionPane: View {
                         chips(places) { p in
                             chip(p.name, icon: icon(p), on: p == place) { choose(nil, p) }
                                 .disabled(p == .cloud && !Cloud.supports(agent))
-                                .help(p == .cloud && !Cloud.supports(agent) ? tr("Codex no se puede abrir en la nube desde aquí") : "")
-                                .contextMenu { if case .ssh(let h) = p { Button("Quitar \(h) de la lista") { store.removeRemoteHost(h) } } }
+                                .help(p == .cloud && !Cloud.supports(agent) ? tr("Codex can't be opened in the cloud from here") : "")
+                                .contextMenu { if case .ssh(let h) = p { Button("Remove \(h) from the list") { store.removeRemoteHost(h) } } }
                         }
                         addMachine
                     }
                     VStack(spacing: sp(8)) {
-                        Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("Nueva sesión en \($0.name)  ⌘N") } ?? tr("Nueva sesión  ⌘N")) }
+                        Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("New Session in \($0.name)  ⌘N") } ?? tr("New Session  ⌘N")) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
-                        if FaenaStore.shared.isOn { Button("Desde una tarea…  ⇧⌘N") { store.openTasks() }.controlSize(.large) }
+                        if FaenaStore.shared.isOn { Button("From a task…  ⇧⌘N") { store.openTasks() }.controlSize(.large) }
                         WhereTag(kind: agent, host: place.host)
                         if let warning { Text(verbatim: warning).font(.system(size: fs(12))).foregroundStyle(.orange).multilineTextAlignment(.center) }
                     }
@@ -195,10 +195,10 @@ struct NewSessionPane: View {
                 Button { add(h) } label: { Text(verbatim: h) }
             }
             Divider()
-            Button("Escribir otra…") { askMachine() }
-        } label: { Label("Otra máquina", systemImage: "plus").font(.system(size: fs(12))) }
+            Button("Type another…") { askMachine() }
+        } label: { Label("Another machine", systemImage: "plus").font(.system(size: fs(12))) }
             .menuStyle(.button).buttonStyle(.borderless).fixedSize()
-            .help("Añade una máquina a la que entras por SSH sin contraseña. Clic derecho en ella para quitarla")
+            .help("Adds a machine you reach over SSH without a password. Right-click it to remove it")
     }
 
     private func add(_ h: String) {
@@ -208,13 +208,13 @@ struct NewSessionPane: View {
 
     private func askMachine() {
         let a = NSAlert()
-        a.messageText = tr("Otra máquina por SSH")
-        a.informativeText = tr("Escríbela como detrás de «ssh»: usuario@máquina o su nombre en ~/.ssh/config. Tiene que ser Linux y dejarte entrar sin contraseña.")
+        a.messageText = tr("Another machine over SSH")
+        a.informativeText = tr("Write it as you would after “ssh”: user@machine or its name in ~/.ssh/config. It must run Linux and let you in without a password.")
         let field = NSTextField(string: "")
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         a.accessoryView = field
-        a.addButton(withTitle: tr("Añadir"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Add"))
+        a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = field
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let h = field.stringValue.trimmingCharacters(in: .whitespaces)
@@ -224,11 +224,11 @@ struct NewSessionPane: View {
     /// What to expect of the chosen agent there, if it isn't ready.
     private var warning: String? {
         guard place != .cloud, let r = check.results[place] else { return nil }
-        guard let info = r.info else { return tr("Sin conexión con \(place.name). ¿Necesita VPN?") }
-        if !info.tmux { return tr("Falta tmux en \(place.name): sin él no se pueden abrir sesiones allí.") }
+        guard let info = r.info else { return tr("No connection to \(place.name). Does it need a VPN?") }
+        if !info.tmux { return tr("tmux is missing on \(place.name): sessions can't be opened there without it.") }
         guard let a = info.agents[agent] else { return nil }
-        if a.version == nil { return tr("\(agent.label) no está instalado en \(place.name).") }
-        return a.account == .no ? tr("\(agent.label) te pedirá iniciar sesión en \(place.name).") : nil
+        if a.version == nil { return tr("\(agent.label) is not installed on \(place.name).") }
+        return a.account == .no ? tr("\(agent.label) will ask you to sign in on \(place.name).") : nil
     }
 
     // MARK: Installed versions
@@ -236,14 +236,14 @@ struct NewSessionPane: View {
     private var table: some View {
         VStack(alignment: .leading, spacing: sp(10)) {
             HStack {
-                Text("Instalación y versiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
+                Text("Installation and versions").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
                 Spacer()
                 if check.checking.isEmpty {
                     if let at = check.results.values.map(\.at).min() {
                         Text(verbatim: at.formatted(date: .omitted, time: .shortened)).font(.system(size: fs(11))).foregroundStyle(.tertiary)
                     }
                     Button { check.refresh(places, force: true) } label: { Image(systemName: "arrow.clockwise") }
-                        .buttonStyle(.borderless).help("Comprobar otra vez")
+                        .buttonStyle(.borderless).help("Check again")
                 } else {
                     ProgressView().controlSize(.small)
                 }
@@ -279,7 +279,7 @@ struct NewSessionPane: View {
                     Text(verbatim: s.version).font(.system(size: fs(12)).monospacedDigit()).lineLimit(1)
                     if let n = s.newer {
                         Image(systemName: "arrow.up.circle").font(.system(size: fs(10))).foregroundStyle(.orange)
-                            .help("Tienes una más nueva en otro sitio: \(n)")
+                            .help("You have a newer one elsewhere: \(n)")
                     }
                 }
                 HStack(spacing: sp(4)) {
@@ -298,20 +298,20 @@ struct NewSessionPane: View {
 
     private func status(_ k: AgentKind, _ p: RunPlace) -> (version: String, text: String, color: Color, newer: String?) {
         if p == .cloud {
-            guard Cloud.supports(k) else { return ("—", tr("No desde aquí"), .secondary.opacity(0.4), nil) }
+            guard Cloud.supports(k) else { return ("—", tr("Not from here"), .secondary.opacity(0.4), nil) }
             // Its cloud is reached with this Mac's program and account.
-            guard let a = check.info(k, at: .mac) else { return ("—", tr("Comprobando…"), .secondary.opacity(0.4), nil) }
-            if a.version == nil { return ("—", tr("Falta en este Mac"), .red, nil) }
-            return a.account == .no ? ("—", tr("Sin iniciar sesión"), .orange, nil) : ("—", tr("Con tu cuenta"), a.account == .yes ? .green : .secondary, nil)
+            guard let a = check.info(k, at: .mac) else { return ("—", tr("Checking…"), .secondary.opacity(0.4), nil) }
+            if a.version == nil { return ("—", tr("Missing on this Mac"), .red, nil) }
+            return a.account == .no ? ("—", tr("Not signed in"), .orange, nil) : ("—", tr("With your account"), a.account == .yes ? .green : .secondary, nil)
         }
-        guard let r = check.results[p] else { return ("…", tr("Comprobando…"), .secondary.opacity(0.4), nil) }
-        guard let a = r.info?.agents[k] else { return ("—", tr("Sin conexión"), .secondary.opacity(0.4), nil) }
-        guard let v = a.version else { return ("—", tr("No instalado"), .red, nil) }
+        guard let r = check.results[p] else { return ("…", tr("Checking…"), .secondary.opacity(0.4), nil) }
+        guard let a = r.info?.agents[k] else { return ("—", tr("No connection"), .secondary.opacity(0.4), nil) }
+        guard let v = a.version else { return ("—", tr("Not installed"), .red, nil) }
         let newer = check.newest(k).flatMap { AgentProgram.version(v).lexicographicallyPrecedes(AgentProgram.version($0)) ? $0 : nil }
         switch a.account {
-        case .yes: return (v, tr("Listo"), .green, newer)
-        case .no: return (v, tr("Sin iniciar sesión"), .orange, newer)
-        case .unknown: return (v, tr("Instalado"), .secondary, newer)
+        case .yes: return (v, tr("Ready"), .green, newer)
+        case .no: return (v, tr("Not signed in"), .orange, newer)
+        case .unknown: return (v, tr("Installed"), .secondary, newer)
         }
     }
 }

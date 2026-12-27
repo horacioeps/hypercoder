@@ -140,7 +140,7 @@ Requires macOS 14+ and the Command Line Tools (Xcode is not needed).
 ./scripts/test.sh                 # runs the tests and checks the translation
 ```
 
-If you have an "Apple Development" certificate the app is signed with it, so macOS remembers its permissions between builds; otherwise it gets an ad hoc signature (`HYPERCODER_SIGN_ID=-` forces it). Interface texts are written in Spanish in the code; English lives in `Resources/en.lproj/Localizable.strings`.
+If you have an "Apple Development" certificate the app is signed with it, so macOS remembers its permissions between builds; otherwise it gets an ad hoc signature (`HYPERCODER_SIGN_ID=-` forces it). Interface texts are written in English in the code; Spanish lives in `Resources/es.lproj/Localizable.strings`.
 
 ## License
 

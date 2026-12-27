@@ -126,8 +126,8 @@ struct TrashedProject: Equatable {
 extension AppStore {
     /// Why a project can't be thrown away right now; nil if it can.
     func reasonToKeep(_ path: String) -> String? {
-        if projects.contains(where: { isInside($0.path, path) }) { return tr("Está abierto en Hypercoder: ciérralo antes.") }
-        if live.contains(where: { isInside($0.cwd, path) }) { return tr("Tiene una sesión abierta: ciérrala antes.") }
+        if projects.contains(where: { isInside($0.path, path) }) { return tr("It's open in Hypercoder: close it first.") }
+        if live.contains(where: { isInside($0.cwd, path) }) { return tr("It has an open session: close it first.") }
         return nil
     }
 }
@@ -144,10 +144,10 @@ struct ProjectHistoryPanels: View {
 
     var body: some View {
         VStack(spacing: sp(10)) {
-            panel("Abiertos hace poco", count: shown(history?.recent).count, height: height * 0.42) {
+            panel("Recently opened", count: shown(history?.recent).count, height: height * 0.42) {
                 ForEach(shown(history?.recent)) { p in recentRow(p) }
             }
-            panel("Sin abrir en los últimos 30 días", count: shown(history?.unused).filter { trashed[$0.path]?.place == nil }.count, height: height * 0.58) {
+            panel("Not opened in the last 30 days", count: shown(history?.unused).filter { trashed[$0.path]?.place == nil }.count, height: height * 0.58) {
                 ForEach(shown(history?.unused)) { p in unusedRow(p) }
             }
         }
@@ -206,7 +206,7 @@ struct ProjectHistoryPanels: View {
                 VStack(alignment: .leading, spacing: sp(1)) {
                     title(p, struck: inTrash)
                     if let e = gone?.error { Text(verbatim: e).font(.system(size: fs(11.5))).foregroundStyle(.orange) }
-                    else { Text(verbatim: inTrash ? tr("En la Papelera") : detail(p)).font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(2) }
+                    else { Text(verbatim: inTrash ? tr("In the Trash") : detail(p)).font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(2) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -215,12 +215,12 @@ struct ProjectHistoryPanels: View {
             .disabled(inTrash)
             .help(Text(verbatim: p.path))
             if inTrash {
-                Button("Deshacer") { restore(p) }.controlSize(.small)
+                Button("Undo") { restore(p) }.controlSize(.small)
             } else {
                 Button { discard(p) } label: { Image(systemName: "trash").frame(width: 24, height: 22).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Mover la carpeta a la Papelera")
-                    .accessibilityLabel("Mover la carpeta a la Papelera")
+                    .help("Move the folder to the Trash")
+                    .accessibilityLabel("Move the folder to the Trash")
             }
         }
         .padding(.horizontal, sp(8)).padding(.vertical, sp(5))
@@ -230,12 +230,12 @@ struct ProjectHistoryPanels: View {
     private func detail(_ p: KnownProject) -> String {
         func day(_ d: Date) -> String { d.formatted(.dateTime.day().month(.abbreviated).year()) }
         var parts: [String] = []
-        if let c = p.created { parts.append(tr("Creado el \(day(c))")) }
-        parts.append(p.opened.map { tr("abierto por última vez el \(day($0))") } ?? tr("sin fecha de apertura"))
+        if let c = p.created { parts.append(tr("Created \(day(c))")) }
+        parts.append(p.opened.map { tr("last opened \(day($0))") } ?? tr("no record of being opened"))
         // Not opened, yet something writes there: worth knowing before throwing it away.
-        if let c = p.changed, c > Date().addingTimeInterval(-Double(ProjectHistory.quietDays) * 86_400) { parts.append(tr("con cambios el \(day(c))")) }
-        if let w = p.partOf { parts.append(tr("dentro de «\(ProjectNames.shown(w))», que sí usas")) }
-        if p.inside > 0 { parts.append(p.inside == 1 ? tr("contiene otro proyecto de la lista") : tr("contiene otros \(p.inside) proyectos de la lista")) }
+        if let c = p.changed, c > Date().addingTimeInterval(-Double(ProjectHistory.quietDays) * 86_400) { parts.append(tr("changed \(day(c))")) }
+        if let w = p.partOf { parts.append(tr("inside “\(ProjectNames.shown(w))”, which you do use")) }
+        if p.inside > 0 { parts.append(p.inside == 1 ? tr("contains another project from the list") : tr("contains \(p.inside) other projects from the list")) }
         return parts.joined(separator: " · ")
     }
 
@@ -263,7 +263,7 @@ struct ProjectHistoryPanels: View {
         } catch {
             // Still in the Trash: said in an alert, so the row keeps its Undo.
             let a = NSAlert()
-            a.messageText = tr("No se ha podido recuperar")
+            a.messageText = tr("Couldn't bring it back")
             a.informativeText = error.localizedDescription
             a.runModal()
         }

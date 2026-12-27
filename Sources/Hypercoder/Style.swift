@@ -26,16 +26,16 @@ struct StyleFlags: Codable, Equatable {
                                   separadores: true, minimal: true, movimiento: true, lectura: true, serif: false)
 
     static let parts: [(key: WritableKeyPath<StyleFlags, Bool>, name: String.LocalizationValue, detail: String.LocalizationValue)] = [
-        (\.tipografia, "Tipografía", "Solo cuatro tamaños de letra, siempre los mismos"),
-        (\.lectura, "Lectura del chat", "15 pt, interlineado 1,45"),
-        (\.serif, "Letra serif en las respuestas", "New York, la serif de Apple, para leer"),
-        (\.reticula, "Retícula de 8 pt", "Márgenes y separaciones múltiplos de 8"),
-        (\.proporcion, "Proporción áurea", "Centro y paneles en relación 1,618 : 1"),
-        (\.esquinas, "Esquinas iguales", "10 pt en tarjetas y 6 pt en controles"),
-        (\.color, "Un solo color", "Solo el acento del sistema y los estados"),
-        (\.separadores, "Espacio en vez de cajas", "Sin fondos ni bordes en las tarjetas"),
-        (\.minimal, "Menos es más", "Atajos y A± ocultos hasta pasar el ratón"),
-        (\.movimiento, "Movimiento suave", "Animaciones de 0,2 s al abrir y cambiar"),
+        (\.tipografia, "Typography", "Only four font sizes, always the same"),
+        (\.lectura, "Chat reading", "15 pt, line height 1.45"),
+        (\.serif, "Serif font in replies", "New York, Apple's serif, for reading"),
+        (\.reticula, "8-pt grid", "Margins and spacing in multiples of 8"),
+        (\.proporcion, "Golden ratio", "Center and panels at 1.618 : 1"),
+        (\.esquinas, "Matching corners", "10 pt on cards and 6 pt on controls"),
+        (\.color, "A single color", "Only the system accent and the status colors"),
+        (\.separadores, "Space instead of boxes", "No backgrounds or borders on the cards"),
+        (\.minimal, "Less is more", "Shortcuts and A± hidden until you hover"),
+        (\.movimiento, "Smooth motion", "0.2 s animations when opening and switching"),
     ]
 }
 
@@ -113,10 +113,10 @@ struct StyleMenu: View {
     var body: some View {
         Menu {
             Button { store.applyPreset(.classic) } label: {
-                Label("Clásico", systemImage: store.style == .classic ? "checkmark" : "")
+                Label("Classic", systemImage: store.style == .classic ? "checkmark" : "")
             }
             Button { store.applyPreset(.apple) } label: {
-                Label("Apple (todo)", systemImage: store.style == .apple ? "checkmark" : "")
+                Label("Apple (all)", systemImage: store.style == .apple ? "checkmark" : "")
             }
             Divider()
             ForEach(Array(StyleFlags.parts.enumerated()), id: \.offset) { _, p in
@@ -131,6 +131,6 @@ struct StyleMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("Estilo: Clásico, Apple o cada parte por separado (⌃⌘E alterna Clásico ↔ Apple)")
+        .help("Style: Classic, Apple or each part on its own (⌃⌘E switches Classic ↔ Apple)")
     }
 }

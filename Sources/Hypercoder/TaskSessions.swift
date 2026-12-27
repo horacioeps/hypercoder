@@ -18,9 +18,9 @@ enum TaskSource: Equatable, Identifiable {
     var prompt: String {
         switch self {
         case .task(let t):
-            return ([tr("Tarea: \(t.title)")] + TaskMatch.lines(t.notes) + [tr("Nota de Obsidian: \(t.path)")]).joined(separator: "\n")
+            return ([tr("Task: \(t.title)")] + TaskMatch.lines(t.notes) + [tr("Obsidian note: \(t.path)")]).joined(separator: "\n")
         case .note(let path, let tasks):
-            return ([tr("Tareas abiertas de la nota de Obsidian \(path):")] + tasks.map { "- " + $0.title }).joined(separator: "\n")
+            return ([tr("Open tasks in the Obsidian note \(path):")] + tasks.map { "- " + $0.title }).joined(separator: "\n")
         }
     }
 }
@@ -204,7 +204,7 @@ struct TaskPicker: View {
         let items = TaskMatch.list(query, tasks: tasks, known: known ?? .init(), current: store.currentPath)
         VStack(spacing: 0) {
             HStack(spacing: sp(10)) {
-                TextField("Sesión nueva desde una tarea: escribe para buscarla", text: $query)
+                TextField("New session from a task: type to find it", text: $query)
                     .textFieldStyle(.plain).font(.system(size: fs(14))).focused($focused)
                     .onChange(of: query) { _, _ in index = 0 }
                     .onKeyPress(.downArrow) { index = min(index + 1, max(items.count - 1, 0)); return .handled }
@@ -212,11 +212,11 @@ struct TaskPicker: View {
                     .onKeyPress(.escape) { store.showTasks = false; return .handled }
                     .onKeyPress(.return) { if items.indices.contains(index) { choose(items[index]) }; return .handled }
                 Menu {
-                    Button("El de cada tarea") { chosen = nil }
+                    Button("Each task's own") { chosen = nil }
                     Divider()
                     ForEach(projects.prefix(60), id: \.self) { p in Button { chosen = p } label: { Text(verbatim: ProjectNames.shown(p)) } }
-                } label: { Text(verbatim: chosen.map(ProjectNames.shown) ?? tr("El de cada tarea")) }
-                    .fixedSize().help("Proyecto en el que se abre la sesión")
+                } label: { Text(verbatim: chosen.map(ProjectNames.shown) ?? tr("Each task's own")) }
+                    .fixedSize().help("Project the session opens in")
             }
             .padding(.horizontal, sp(14)).padding(.vertical, sp(11))
             Divider()
@@ -224,7 +224,7 @@ struct TaskPicker: View {
             if faena.problem == nil, !faena.loaded || known == nil {
                 ProgressView().controlSize(.small).padding(sp(20))
             } else if items.isEmpty {
-                message(query.isEmpty ? tr("No encuentro tareas de este proyecto. Escribe para buscar en todas.") : tr("Ninguna tarea coincide."))
+                message(query.isEmpty ? tr("No tasks found for this project. Type to search them all.") : tr("No task matches."))
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -240,7 +240,7 @@ struct TaskPicker: View {
                 }
             }
             Divider()
-            Text("Se abre en Claude, en este Mac, con el texto escrito y sin enviar. La tarea queda enlazada al enviarlo; una nota entera no se enlaza.")
+            Text("Opens in Claude, on this Mac, with the text written but not sent. The task is linked when you send it; a whole note isn't linked.")
                 .font(.system(size: fs(11))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, sp(14)).padding(.vertical, sp(8))
         }
@@ -265,8 +265,8 @@ struct TaskPicker: View {
 
     private func row(_ s: TaskSource, selected: Bool) -> some View {
         let (icon, title, detail): (String, String, String) = switch s {
-        case .task(let t): ("circle", t.title, TaskMatch.noteName(t.path) + (t.sessions.isEmpty ? "" : " · " + tr("ya tiene sesión")))
-        case .note(let path, let tasks): ("doc.text", TaskMatch.noteName(path), tr("Nota entera · \(tasks.count) tareas"))
+        case .task(let t): ("circle", t.title, TaskMatch.noteName(t.path) + (t.sessions.isEmpty ? "" : " · " + tr("already has a session")))
+        case .note(let path, let tasks): ("doc.text", TaskMatch.noteName(path), tr("Whole note · \(tasks.count) tasks"))
         }
         return HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
             Image(systemName: icon).font(.system(size: fs(11))).foregroundStyle(.secondary)

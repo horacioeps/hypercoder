@@ -130,7 +130,7 @@ struct ThreadsButton: View {
                 .frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help("Hilos: tus sesiones y las que salen de ellas (⌥⌘T)")
+        .help("Threads: your sessions and the ones that come out of them (⌥⌘T)")
     }
 }
 
@@ -158,7 +158,7 @@ struct ThreadsPane: View {
             if trees == nil {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if shown.isEmpty {
-                Text(onlyForked ? "Ninguna sesión de este proyecto tiene hijas todavía." : "Este proyecto aún no tiene sesiones de Claude con mensajes.")
+                Text(onlyForked ? "No session in this project has children yet." : "This project has no Claude sessions with messages yet.")
                     .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -188,12 +188,12 @@ struct ThreadsPane: View {
     private var header: some View {
         HStack(spacing: sp(10)) {
             Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.accentColor)
-            Text("Hilos de \(project.name)").font(.system(size: fs(14), weight: .bold)).lineLimit(1)
-            Text("Cada punto es un mensaje tuyo").font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(1)
+            Text("Threads of \(project.name)").font(.system(size: fs(14), weight: .bold)).lineLimit(1)
+            Text("Each dot is a message of yours").font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
-            Toggle("Solo las que tienen hijas", isOn: $onlyForked).toggleStyle(.checkbox).font(.system(size: fs(12))).fixedSize()
+            Toggle("Only those with children", isOn: $onlyForked).toggleStyle(.checkbox).font(.system(size: fs(12))).fixedSize()
             Button { store.toggleThreads() } label: { Image(systemName: "xmark").font(.system(size: fs(11), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Volver a la sesión")
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Back to the session")
         }
         .padding(.horizontal, sp(16)).frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)
     }
@@ -261,7 +261,7 @@ struct ThreadsPane: View {
         }
         .buttonStyle(.plain)
         .help(String(m.text.prefix(300)))
-        .contextMenu { Button("Nueva sesión hija desde aquí") { child(of: l.id, at: m) } }
+        .contextMenu { Button("New child session from here") { child(of: l.id, at: m) } }
     }
 
     private func name(_ l: ThreadLane, _ color: Color, _ row: SessionRow?) -> some View {
@@ -282,13 +282,13 @@ struct ThreadsPane: View {
             .padding(.leading, CGFloat(min(l.depth, 4)) * sp(12))
             .frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.lane).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help("Abrir esta sesión")
+        .buttonStyle(.plain).help("Open this session")
     }
 
     private func count(_ l: ThreadLane) -> String {
         let n = l.own.count
-        if l.parent == nil { return n == 1 ? tr("1 mensaje") : tr("\(n) mensajes") }
-        return n == 1 ? tr("1 mensaje propio") : tr("\(n) mensajes propios")
+        if l.parent == nil { return n == 1 ? tr("1 message") : tr("\(n) messages") }
+        return n == 1 ? tr("1 message of its own") : tr("\(n) messages of its own")
     }
 
     // MARK: The chosen message
@@ -312,10 +312,10 @@ struct ThreadsPane: View {
                 Text(verbatim: rows[s.session]?.title ?? "").font(.system(size: fs(12.5), weight: .semibold)).lineLimit(1)
                 if let d = s.message.date { Text(verbatim: d.formatted(date: .abbreviated, time: .shortened)).font(.system(size: fs(11.5))).foregroundStyle(.secondary).fixedSize() }
                 Spacer(minLength: 0)
-                Button { store.clicked(s.session, in: project.path) } label: { Text("Abrir la sesión") }
-                Button { child(of: s.session, at: s.message) } label: { Label("Nueva sesión hija desde aquí", systemImage: "arrow.triangle.branch") }
+                Button { store.clicked(s.session, in: project.path) } label: { Text("Open the session") }
+                Button { child(of: s.session, at: s.message) } label: { Label("New child session from here", systemImage: "arrow.triangle.branch") }
                     .buttonStyle(.borderedProminent)
-                    .help("Empieza otra sesión que recuerda todo hasta la respuesta a este mensaje. La original no cambia")
+                    .help("Starts another session that remembers everything up to the answer to this message. The original does not change")
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: sp(8)) {

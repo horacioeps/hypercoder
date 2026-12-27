@@ -173,19 +173,19 @@ final class HCTerminalView: LocalProcessTerminalView {
         func say(_ title: String, _ text: String) -> NSAlert { let a = NSAlert(); a.messageText = title; a.informativeText = text; return a }
         let name = (e.path as NSString).lastPathComponent
         if e.isFolder {
-            doing.append(tr("Abriendo \(name)…"))
+            doing.append(tr("Opening \(name)…"))
             RemoteDisk.open(e.path, on: host) { [weak self] in self?.doing.removeFirst() }
             return
         }
         if e.size > 500_000_000 {
-            let a = say(tr("¿Bajar \(name)?"), tr("Ocupa \(ByteCountFormatter.string(fromByteCount: Int64(e.size), countStyle: .file))."))
-            a.addButton(withTitle: tr("Bajar")); a.addButton(withTitle: tr("Cancelar"))
+            let a = say(tr("Download \(name)?"), tr("It takes \(ByteCountFormatter.string(fromByteCount: Int64(e.size), countStyle: .file))."))
+            a.addButton(withTitle: tr("Download")); a.addButton(withTitle: tr("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
-        doing.append(tr("Bajando \(name)…"))
+        doing.append(tr("Downloading \(name)…"))
         RemoteFiles.of(host).download(e) { [weak self] file in
             self?.doing.removeFirst()
-            guard let file else { say(tr("No se ha podido bajar \(name)"), tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")).runModal(); return }
+            guard let file else { say(tr("Could not download \(name)"), tr("Check the connection (does it need a VPN?) and try again.")).runModal(); return }
             if let i = LinkTarget.intercept { i(.file(file.path)) } else { NSWorkspace.shared.activateFileViewerSelecting([file]) }
         }
     }
@@ -235,13 +235,13 @@ final class HCTerminalView: LocalProcessTerminalView {
 
     private func give(_ files: [URL]) {
         guard let host = remoteHost else { send(txt: files.map { shellQuote($0.path) }.joined(separator: " ") + " "); return }
-        doing.append(tr("Copiando a \(host)…"))
+        doing.append(tr("Copying to \(host)…"))
         Remote.upload(files, to: host) { [weak self] paths in
             self?.doing.removeFirst()
             guard let self, let paths else {
                 let a = NSAlert()
-                a.messageText = tr("No se ha podido copiar a \(host)")
-                a.informativeText = tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")
+                a.messageText = tr("Couldn't copy to \(host)")
+                a.informativeText = tr("Check the connection (does it need a VPN?) and try again.")
                 a.runModal()
                 return
             }

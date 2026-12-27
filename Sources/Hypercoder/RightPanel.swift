@@ -8,7 +8,7 @@ enum AppVersion {
         guard let v = info?["CFBundleShortVersionString"] as? String, let built = info?["HCBuildDate"] as? String,
               let date = ISO8601DateFormatter().date(from: built) else { return nil }
         let locale = Locale(identifier: AppLanguage.isSpanish ? "es_ES" : "en_GB")
-        return "Hypercoder \(v) · " + tr("compilado el \(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))")
+        return "Hypercoder \(v) · " + tr("built \(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))")
     }()
 }
 
@@ -33,7 +33,7 @@ struct RightPanel: View {
                 }
                 themeCard
                 if let id, FaenaStore.shared.isOn, store.row(id, in: project.path)?.kind == .claude {
-                    card("Tarea de Faena", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
+                    card("Faena task", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
                 }
                 if let id { forkCard(id) }
                 let agent = store.shownAgent(project.path)
@@ -42,7 +42,7 @@ struct RightPanel: View {
                 switch agent {
                 case .claude: limitsCard
                 case .codex: codexLimitsCard
-                case .cursor: card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") { noData(agent) }
+                case .cursor: card("Plan limits", key: "limites", icon: "gauge.with.dots.needle.50percent") { noData(agent) }
                 }
                 gitCard
             }
@@ -61,29 +61,29 @@ struct RightPanel: View {
 
     private var themeCard: some View {
         let mismatched = store.terminals.values.filter { $0.needsTheme(light: store.terminalIsLight) }.count
-        return card("Tema de la terminal", key: "tema", icon: "circle.lefthalf.filled") {
+        return card("Terminal theme", key: "tema", icon: "circle.lefthalf.filled") {
             Picker("", selection: Binding(get: { store.claudeTheme }, set: { store.claudeTheme = $0 })) {
-                Text("Automático (como el sistema)").tag("auto")
+                Text("Automatic (same as system)").tag("auto")
                 Divider()
-                Text("Oscuro").tag("dark")
-                Text("Claro").tag("light")
-                Text("Oscuro, para daltonismo").tag("dark-daltonized")
-                Text("Claro, para daltonismo").tag("light-daltonized")
-                Text("Oscuro, colores de la terminal").tag("dark-ansi")
-                Text("Claro, colores de la terminal").tag("light-ansi")
+                Text("Dark").tag("dark")
+                Text("Light").tag("light")
+                Text("Dark, colorblind-friendly").tag("dark-daltonized")
+                Text("Light, colorblind-friendly").tag("light-daltonized")
+                Text("Dark, terminal colors").tag("dark-ansi")
+                Text("Light, terminal colors").tag("light-ansi")
             }
             .labelsHidden()
             .controlSize(.small)
             if store.claudeTheme == "auto" {
-                Text(store.systemIsDark ? "Ahora: oscuro" : "Ahora: claro").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text(store.systemIsDark ? "Now: dark" : "Now: light").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             }
             if mismatched > 0 {
                 Button { store.reopenForTheme() } label: {
-                    Label(mismatched == 1 ? "Aplicar a la sesión abierta" : "Aplicar a las \(mismatched) abiertas",
+                    Label(mismatched == 1 ? "Apply to the open session" : "Apply to the \(mismatched) open ones",
                           systemImage: "arrow.clockwise").font(.system(size: fs(11)))
                 }
                 .buttonStyle(.bordered).controlSize(.small)
-                .help("Las reabre (sin perder nada) para que cojan el tema; las que están trabajando se dejan")
+                .help("Reopens them (nothing is lost) so they pick up the theme; the ones working are left alone")
             }
         }
     }
@@ -92,16 +92,16 @@ struct RightPanel: View {
 
     private func forkCard(_ id: String) -> some View {
         let row = store.row(id, in: project.path)
-        return card("Fork de esta sesión", key: "fork", icon: "arrow.triangle.branch", hint: "⌥⌘F") {
+        return card("Fork this session", key: "fork", icon: "arrow.triangle.branch", hint: "⌥⌘F") {
             if row?.kind == .claude, row?.file != nil {
                 Button { store.fork(id, in: project.path) } label: {
-                    Label("Fork desde el final", systemImage: "plus.square.on.square").font(.system(size: fs(11.5)))
+                    Label("Fork from the end", systemImage: "plus.square.on.square").font(.system(size: fs(11.5)))
                 }
                 .buttonStyle(.bordered).controlSize(.small)
-                Text("Para empezar desde un punto: en los hilos del proyecto (⌥⌘T), elige un mensaje; o en el chat, clic derecho en un mensaje tuyo → «Hacer fork desde aquí». La sesión original no cambia.")
+                Text("To start from a point: choose a message in the project's threads (⌥⌘T), or right-click a message of yours in the chat → “Fork from here”. The original session does not change.")
                     .font(.system(size: fs(10.5))).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Solo para sesiones de Claude que ya tienen mensajes.").font(.system(size: fs(11))).foregroundStyle(.secondary)
+                Text("Only for Claude sessions that already have messages.").font(.system(size: fs(11))).foregroundStyle(.secondary)
             }
         }
     }
@@ -113,7 +113,7 @@ struct RightPanel: View {
         let use = store.sessionTokens[id], tokens = use?.context ?? 0, window = use?.window ?? 0
         // Codex writes the size of its context; without data from Claude's status line, out of 1 M.
         let pct = st?.pct ?? (tokens > 0 ? Double(tokens) * 100 / Double(window > 0 ? window : 1_000_000) : 0)
-        return card("Contexto de la sesión", key: "contexto", icon: "text.alignleft") {
+        return card("Session context", key: "contexto", icon: "text.alignleft") {
             if agent == .cursor || (agent == .codex && tokens == 0) { noData(agent) } else {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(pct.rounded())) %").font(.system(size: fs(20), weight: .semibold)).monospacedDigit()
@@ -122,19 +122,19 @@ struct RightPanel: View {
             }
             bar(pct / 100, warn: pct >= 70)
             if pct >= 70 {
-                Text(agent == .codex ? "Conviene compactar pronto (/compact)." : "Conviene compactar pronto (/compactar-horacio).").font(.system(size: fs(11))).foregroundStyle(.orange)
+                Text(agent == .codex ? "Compact soon (/compact)." : "Time to compact soon (/compact).").font(.system(size: fs(11))).foregroundStyle(.orange)
             }
             if agent == .codex {
-                Text("De \(formatTokens(window)) que admite el modelo.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text("Out of the \(formatTokens(window)) the model takes.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else if st == nil {
-                Text("Sin dato de la barra de Claude; calculado sobre 1 M.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text("No data from Claude's status line; calculated out of 1 M.").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             }
             }
         }
     }
 
     @ViewBuilder private func noData(_ agent: AgentKind) -> some View {
-        Text(agent == .cursor ? "Hypercoder no tiene este dato para Cursor CLI." : "Aún sin dato: aparece cuando Codex responde.")
+        Text(agent == .cursor ? "Hypercoder doesn't have this for Cursor CLI." : "No data yet: it appears when Codex answers.")
             .font(.system(size: fs(11))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
@@ -144,12 +144,12 @@ struct RightPanel: View {
         card("Tokens", key: "tokens", icon: "number") {
             if agent == .cursor { noData(agent) } else {
             if let id, let u = store.sessionTokens[id], u.messages > 0 {
-                row("Esta sesión", formatTokens(u.total), sub: tr("\(formatTokens(u.output)) escritos por \(agent.label) · \(u.messages) respuestas"))
+                row("This session", formatTokens(u.total), sub: tr("\(formatTokens(u.output)) written by \(agent.label) · \(u.messages) replies"))
             }
             let t = agent == .codex ? store.codexUsage?.today ?? TokenUsage() : store.todayTokens
             let known = agent == .codex ? store.codexUsage != nil : t.messages > 0
-            row("Hoy, todas las sesiones de \(agent.label)", known ? formatTokens(t.total) : tr("calculando…"),
-                sub: t.messages == 0 ? nil : tr("\(formatTokens(t.output)) escritos · \(t.messages) respuestas"))
+            row("Today, all \(agent.label) sessions", known ? formatTokens(t.total) : tr("calculating…"),
+                sub: t.messages == 0 ? nil : tr("\(formatTokens(t.output)) written · \(t.messages) replies"))
             }
         }
     }
@@ -157,16 +157,16 @@ struct RightPanel: View {
     // MARK: Plan limits
 
     private var codexLimitsCard: some View {
-        card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") {
+        card("Plan limits", key: "limites", icon: "gauge.with.dots.needle.50percent") {
             if let u = store.codexUsage, let at = u.at, !u.limits.isEmpty {
                 ForEach(u.limits) { l in let c = l.current(); limitRow(c.name, c.percent, c.reset) }
-                Text("Según la última respuesta de Codex (\(at.formatted(date: .abbreviated, time: .shortened)))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text("As of Codex's last answer (\(at.formatted(date: .abbreviated, time: .shortened)))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else { noData(.codex) }
         }
     }
 
     private var limitsCard: some View {
-        card("Límites del plan", key: "limites", icon: "gauge.with.dots.needle.50percent") {
+        card("Plan limits", key: "limites", icon: "gauge.with.dots.needle.50percent") {
             if !store.planUsage.isEmpty {
                 ForEach(store.planUsage) { u in
                     VStack(alignment: .leading, spacing: sp(4)) {
@@ -178,17 +178,17 @@ struct RightPanel: View {
                         .font(.system(size: fs(12)))
                         bar(u.percent / 100, warn: u.percent >= 80)
                         if let r = u.resets {
-                            Text("se renueva \(r)").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                            Text("resets \(r)").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
                         }
                     }
                 }
-                Text("De /usage de Claude Code, cada 10 min").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                Text("From Claude Code's /usage, every 10 min").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else if let l = store.limits {
-                if let p = l.fivePct { limitRow(tr("5 horas"), p, l.fiveReset) }
-                if let p = l.sevenPct { limitRow(tr("Semana"), p, l.sevenReset) }
-                Text("Dato de Claude Code de \(compactAge(l.at)) atrás").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
+                if let p = l.fivePct { limitRow(tr("5 hours"), p, l.fiveReset) }
+                if let p = l.sevenPct { limitRow(tr("Week"), p, l.sevenReset) }
+                Text("From Claude Code, last updated: \(compactAge(l.at))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
             } else {
-                Text("Aún sin dato: aparece cuando una sesión de la terminal actualiza su barra.")
+                Text("No data yet: it appears when a terminal session updates its status line.")
                     .font(.system(size: fs(11))).foregroundStyle(.secondary)
             }
         }
@@ -203,37 +203,37 @@ struct RightPanel: View {
             }
             .font(.system(size: fs(12)))
             bar(pct / 100, warn: pct >= 80)
-            if let reset { Text("se renueva en \(untilText(reset))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary) }
+            if let reset { Text("resets in \(untilText(reset))").font(.system(size: fs(10.5))).foregroundStyle(.tertiary) }
         }
     }
 
     // MARK: Git
 
     private var gitCard: some View {
-        card("Git del proyecto", key: "git", icon: "arrow.triangle.branch") {
+        card("Project git", key: "git", icon: "arrow.triangle.branch") {
             if let g = store.git[project.path] {
                 if !g.isRepo {
-                    Text("Esta carpeta no es un repositorio git.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                    Text("This folder is not a git repository.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
                 } else {
-                    row("Rama", g.branch)
-                    row("Sin commit", g.changes == 0 ? tr("nada") : tr("\(g.changes) ficheros"))
+                    row("Branch", g.branch)
+                    row("Uncommitted", g.changes == 0 ? tr("nothing") : tr("\(g.changes) files"))
                     if g.upstream != nil {
-                        row("Remoto", g.ahead == 0 && g.behind == 0 ? tr("al día") :
-                                [g.ahead > 0 ? tr("\(g.ahead) por subir") : nil, g.behind > 0 ? tr("\(g.behind) por bajar") : nil]
+                        row("Remote", g.ahead == 0 && g.behind == 0 ? tr("up to date") :
+                                [g.ahead > 0 ? tr("\(g.ahead) to push") : nil, g.behind > 0 ? tr("\(g.behind) to pull") : nil]
                                     .compactMap { $0 }.joined(separator: " · "))
                     } else {
-                        row("Remoto", tr("sin remoto"))
+                        row("Remote", tr("no remote"))
                     }
-                    if !g.lastCommit.isEmpty { row("Último commit", g.lastCommit) }
+                    if !g.lastCommit.isEmpty { row("Last commit", g.lastCommit) }
                     if g.upstream != nil {
                         Button { store.syncGit(project.path) } label: {
-                            Label("Sincronizar", systemImage: "arrow.triangle.2.circlepath").font(.system(size: fs(11)))
+                            Label("Sync", systemImage: "arrow.triangle.2.circlepath").font(.system(size: fs(11)))
                         }
                         .buttonStyle(.bordered).controlSize(.small)
                     }
                 }
             } else {
-                Text("Leyendo…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                Text("Reading…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
         }
     }
@@ -256,29 +256,29 @@ struct RightPanel: View {
         let waitingIds = Set(waiting.map(\.sessionId))
         let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
         let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
-        return card("Sesiones abiertas · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
+        return card("Open sessions · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
             if all.isEmpty && back.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
-                Text("Ninguna ahora mismo.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                Text("None right now.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
             if !back.isEmpty {
-                heading(tr("Vuelven hoy"), back.count, key: "returned")
+                heading(tr("Back today"), back.count, key: "returned")
                 if !store.foldedGroups.contains("returned") { ForEach(back, id: \.id) { id, r in
-                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("¿qué hacemos?"), color: .orange, symbol: "bell.fill",
+                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("what’s next?"), color: .orange, symbol: "bell.fill",
                                 agent: store.scannedSession(id)?.kind ?? store.remotes[id]?.kind ?? .claude, place: nil,
                                 selected: store.selection[project.path] == id) { store.jump(to: id, cwd: r.cwd) }
                 } }
             }
             if !cut.isEmpty { cutGroup(cut) }
-            group("Trabajando", key: "working", working, color: .green) { _ in "" }
-            group("Te esperan", key: "waiting", waiting, color: .orange) { l in
-                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : tr("pide algo")
+            group("Working", key: "working", working, color: .green) { _ in "" }
+            group("Waiting for you", key: "waiting", waiting, color: .orange) { l in
+                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : tr("needs input")
             }
-            group("En reposo", key: "idle", idle, color: .gray) { l in
+            group("Idle", key: "idle", idle, color: .gray) { l in
                 compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000))
             }
             let asleep = store.sleeping.values.filter { !store.isHidden($0.project) && !cutIds.contains($0.id) && !DayStore.shared.isSnoozed($0.id) }.sorted { $0.id < $1.id }
             if !asleep.isEmpty {
-                heading(tr("Dormidas"), asleep.count, key: "asleep")
+                heading(tr("Asleep"), asleep.count, key: "asleep")
                 if !store.foldedGroups.contains("asleep") { ForEach(asleep, id: \.id) { z in
                     activityRow(id: z.id, title: store.title(forSession: z.id, liveName: nil), cwd: z.cwd,
                                 state: z.label(lastMessage: store.scannedDate(z.id)), color: .secondary, symbol: "moon.fill",
@@ -288,17 +288,17 @@ struct RightPanel: View {
                 } }
             }
             if !snoozed.isEmpty {
-                heading(tr("Pospuestas"), snoozed.count, key: "snoozed")
+                heading(tr("Snoozed"), snoozed.count, key: "snoozed")
                 if !store.foldedGroups.contains("snoozed") { ForEach(snoozed, id: \.key) { id, z in
                     activityRow(id: id, title: store.scannedTitle(id) ?? z.title, cwd: z.cwd,
-                                state: tr("vuelve: \(snoozeText(z.until))"), color: .secondary, symbol: "clock.fill",
+                                state: tr("back: \(snoozeText(z.until))"), color: .secondary, symbol: "clock.fill",
                                 place: nil, selected: store.selection[project.path] == id) {
                         store.jump(to: id, cwd: z.cwd)
                     }
                 } }
             }
             if !ended.isEmpty {
-                heading(tr("Cerradas hace poco"), ended.count, key: "closed")
+                heading(tr("Recently closed"), ended.count, key: "closed")
                 if !store.foldedGroups.contains("closed") { ForEach(ended, id: \.info.sessionId) { e in
                     activityRow(id: e.info.sessionId, title: store.title(forSession: e.info.sessionId, liveName: e.info.name), cwd: e.info.cwd,
                                 state: compactAge(e.at), color: .secondary.opacity(0.5), agent: e.info.agent,
@@ -313,9 +313,9 @@ struct RightPanel: View {
     /// Reminder after a power cut, a crash or quitting: what was halfway.
     @ViewBuilder
     private func cutGroup(_ cut: [CutSession]) -> some View {
-        heading(tr("Se quedaron a medias"), cut.count, key: "cut")
+        heading(tr("Left halfway"), cut.count, key: "cut")
         if !store.foldedGroups.contains("cut") {
-            Text("Trabajaban cuando se cerró Hypercoder o se apagó el Mac. Escribe en ellas para que sigan.")
+            Text("They were working when Hypercoder closed or the Mac went off. Write in them to go on.")
                 .font(.system(size: fs(10.5))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(cut, id: \.info.sessionId) { c in
                 let id = c.info.sessionId
@@ -328,8 +328,8 @@ struct RightPanel: View {
                             .frame(width: 22, height: 22).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Quitar de este aviso; la sesión no se toca")
-                    .accessibilityLabel(Text("Quitar de este aviso; la sesión no se toca"))
+                    .help("Remove from this reminder; the session isn’t touched")
+                    .accessibilityLabel(Text("Remove from this reminder; the session isn’t touched"))
                 }
             }
         }
@@ -366,7 +366,7 @@ struct RightPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(open ? tr("Plegar") : tr("Desplegar"))
+        .help(open ? tr("Fold") : tr("Unfold"))
     }
 
     /// `state`: only what the heading above doesn't say already.
@@ -395,7 +395,7 @@ struct RightPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(whereText(agent, host: store.remotes[id]?.host) + "\n" + tr("Ir a esta sesión · clic derecho: archivar o eliminar"))
+        .help(whereText(agent, host: store.remotes[id]?.host) + "\n" + tr("Go to this session · right-click: archive or delete"))
         .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor || store.remotes[id] != nil) }
     }
 
@@ -473,7 +473,7 @@ struct FoldAllButton: View {
             Button {
                 withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) { store.toggleAllCards() }
             } label: {
-                Label(folded ? "Desplegar todo" : "Plegar todo",
+                Label(folded ? "Unfold all" : "Fold all",
                       systemImage: folded ? "rectangle.expand.vertical" : "rectangle.compress.vertical")
                     .font(.system(size: fs(10.5)))
             }
@@ -481,7 +481,7 @@ struct FoldAllButton: View {
             .foregroundStyle(.secondary)
             Hint("⌥⌘P")
         }
-        .help(folded ? "Desplegar todas las secciones del panel" : "Plegar todas las secciones del panel")
+        .help(folded ? "Unfold every section of the panel" : "Fold every section of the panel")
     }
 }
 
@@ -496,18 +496,18 @@ struct SessionActions: View {
         ContinueItems(id: id)
         DayItems(id: id, title: title, cwd: cwd ?? store.currentPath ?? "")
         if store.isArchived(id) {
-            Button("Desarchivar") { store.unarchive(id) }
+            Button("Unarchive") { store.unarchive(id) }
         } else {
-            Button("Archivar") { store.archive(id) }
+            Button("Archive") { store.archive(id) }
         }
         if !deletable {
             EmptyView()
         } else if let r = store.remotes[id] {
-            Button(r.isCloud ? tr("Quitar de la lista…") : tr("Terminar en \(r.host)…")) { store.deleteSession(id, title: title, cwd: cwd) }
+            Button(r.isCloud ? tr("Remove from the List…") : tr("End on \(r.host)…")) { store.deleteSession(id, title: title, cwd: cwd) }
         } else if store.isOpenElsewhere(id) {
-            Button("Eliminar… (ciérrala antes donde está abierta)") {}.disabled(true)
+            Button("Delete… (close it first where it is open)") {}.disabled(true)
         } else {
-            Button("Eliminar…") { store.deleteSession(id, title: title, cwd: cwd) }
+            Button("Delete…") { store.deleteSession(id, title: title, cwd: cwd) }
         }
     }
 }

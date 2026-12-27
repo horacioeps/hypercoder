@@ -38,13 +38,13 @@ struct ChangelogView: View {
         let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Novedades").font(.system(size: 20, weight: .semibold))
+                Text("What’s new").font(.system(size: 20, weight: .semibold))
                 ForEach(Release.all) { r in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(verbatim: r.version).font(.system(size: 15, weight: .semibold)).monospacedDigit()
                             Text(verbatim: r.shownDate).font(.system(size: 12)).foregroundStyle(.secondary)
-                            if r.version == current { Text("la que usas").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.accentColor) }
+                            if r.version == current { Text("the one you use").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.accentColor) }
                         }
                         ForEach(r.changes, id: \.self) { c in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -66,7 +66,7 @@ struct ChangelogView: View {
 
 struct ChangelogMenuItem: View {
     @Environment(\.openWindow) private var openWindow
-    var body: some View { Button("Novedades") { openWindow(id: "novedades") } }
+    var body: some View { Button("What’s new") { openWindow(id: "novedades") } }
 }
 
 /// The version at the foot of the right panel; a click shows what each one brought.
@@ -82,6 +82,6 @@ struct VersionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Ver las novedades de cada versión")
+        .help("See what’s new in each version")
     }
 }

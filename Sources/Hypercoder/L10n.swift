@@ -1,7 +1,7 @@
 import Foundation
 
-/// Interface text in the app's language. The Spanish text is the key; English lives in
-/// Resources/en.lproj/Localizable.strings. SwiftUI literals (`Text("…")`) use the same table on their own;
+/// Interface text in the app's language. The English text is the key; Spanish lives in
+/// Resources/es.lproj/Localizable.strings. SwiftUI literals (`Text("…")`) use the same table on their own;
 /// this is for text that travels as a plain String (alerts, labels built from parts…).
 func tr(_ key: String.LocalizationValue) -> String { String(localized: key) }
 

@@ -54,7 +54,7 @@ struct FinishedTurn: Equatable {
     }
 }
 
-/// «23 dic, 16:26», with the year only when it isn't this one.
+/// «23 Dec, 16:26», with the year only when it isn't this one.
 func finishedText(_ date: Date) -> String {
     let f = DateFormatter()
     f.locale = Locale(identifier: AppLanguage.isSpanish ? "es_ES" : "en_US")

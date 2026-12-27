@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.19.3 · 2026-12-28
+
+- Los textos de dentro del código también están ya en inglés, y el español es la traducción. En pantalla no cambia nada, salvo que «Nuevo» en Workflows dice ahora «Nuevo workflow».
+
 ## 0.19.2 · 2026-12-27
 
 - Hypercoder sale ahora en inglés desde el primer arranque, esté el Mac en el idioma que esté. El español sigue en Ajustes → Idioma.

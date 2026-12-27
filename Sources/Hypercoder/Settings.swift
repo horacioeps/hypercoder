@@ -10,34 +10,34 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var s = store
         Form {
-            Section("Idioma") {
-                Picker("Idioma de la interfaz", selection: $language) {
-                    Text("El del sistema").tag(AppLanguage.auto)
+            Section("Language") {
+                Picker("Interface language", selection: $language) {
+                    Text("Same as system").tag(AppLanguage.auto)
                     Text(verbatim: "Español").tag(AppLanguage.es)
                     Text(verbatim: "English").tag(AppLanguage.en)
                 }
                 .onChange(of: language) { _, l in AppLanguage.saved = l; languageChanged = true }
                 if languageChanged {
                     HStack {
-                        Text("El cambio se aplica al reiniciar Hypercoder.").font(.caption).foregroundStyle(.secondary)
+                        Text("The change applies when Hypercoder restarts.").font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Reiniciar") { store.requestRestart() }
+                        Button("Restart") { store.requestRestart() }
                     }
                 }
             }
-            Section("Memoria") {
-                Picker("Dormir las sesiones paradas", selection: $s.sleepMinutes) {
-                    Text("A los 15 minutos").tag(15.0)
-                    Text("A los 30 minutos").tag(30.0)
-                    Text("A la hora").tag(60.0)
-                    Text("A las 2 horas").tag(120.0)
-                    Text("Nunca").tag(0.0)
+            Section("Memory") {
+                Picker("Put idle sessions to sleep", selection: $s.sleepMinutes) {
+                    Text("After 15 minutes").tag(15.0)
+                    Text("After 30 minutes").tag(30.0)
+                    Text("After 1 hour").tag(60.0)
+                    Text("After 2 hours").tag(120.0)
+                    Text("Never").tag(0.0)
                 }
-                Text("Cierra el proceso de las sesiones que no usas para liberar memoria; al volver a una se retoma sola. No duerme las que trabajan, te esperan, tienen texto sin enviar o han dejado algo en marcha.")
+                Text("Closes the process of the sessions you aren't using to free memory; going back to one resumes it. Sessions that are working, waiting for you, hold unsent text or left something running stay awake.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Aspecto") {
-                LabeledContent("Tamaño del texto") {
+            Section("Appearance") {
+                LabeledContent("Text size") {
                     HStack {
                         Slider(value: Binding(get: { store.fontScale }, set: { v in
                             store.fontScale = (v * 10).rounded() / 10
@@ -46,28 +46,28 @@ struct SettingsView: View {
                         Text("\(Int((store.fontScale * 100).rounded())) %").monospacedDigit().frame(width: 44)
                     }
                 }
-                Picker("Al abrir una sesión, ver", selection: Binding(get: { store.chatMode }, set: { store.setChatMode($0) })) {
-                    Text("Chat (como Cursor)").tag(true)
+                Picker("When opening a session, show", selection: Binding(get: { store.chatMode }, set: { store.setChatMode($0) })) {
+                    Text("Chat (like Cursor)").tag(true)
                     Text("Terminal").tag(false)
                 }
-                Picker("Proyectos", selection: $s.projectsInBar) {
-                    Text("En el panel izquierdo").tag(false)
-                    Text("En la barra superior").tag(true)
+                Picker("Projects", selection: $s.projectsInBar) {
+                    Text("In the left panel").tag(false)
+                    Text("In the top bar").tag(true)
                 }
-                Toggle("Mostrar la memoria (proyecto y sesiones)", isOn: $s.showMemory)
-                Toggle("Claude: ver solo el resultado, sin los pasos intermedios", isOn: $s.onlyResults)
-                Text("Es la vista «focus» de Claude, dentro de la misma ventana. Las sesiones paradas se reabren solas; las que trabajan o tienen algo a medias cambian la próxima vez que se abran. En una sesión, /focus vuelve a enseñar los pasos.")
+                Toggle("Show memory (project and sessions)", isOn: $s.showMemory)
+                Toggle("Claude: show only the result, without the steps in between", isOn: $s.onlyResults)
+                Text("This is Claude's focus view, inside the same window. Idle sessions reopen on their own; those working or halfway through something change the next time they open. In a session, /focus shows the steps again.")
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Partir en varias líneas los nombres largos de los paneles", isOn: $s.wrapLines)
-                Toggle("Color en el proyecto seleccionado; los demás, de blanco a gris (de negro a gris en oscuro)", isOn: $s.tintTabs)
+                Toggle("Wrap long names in the panels onto several lines", isOn: $s.wrapLines)
+                Toggle("Color on the selected project; the others from white to grey (black to grey in dark mode)", isOn: $s.tintTabs)
             }
-            Section("Estilo") {
-                Picker("Conjunto", selection: Binding(get: { store.styleName }, set: { v in
-                    if v == "Clásico" { store.applyPreset(.classic) } else if v == "Apple" { store.applyPreset(.apple) }
+            Section("Style") {
+                Picker("Preset", selection: Binding(get: { store.styleName }, set: { v in
+                    if v == "Classic" { store.applyPreset(.classic) } else if v == "Apple" { store.applyPreset(.apple) }
                 })) {
-                    Text("Clásico").tag("Clásico")
+                    Text("Classic").tag("Classic")
                     Text("Apple").tag("Apple")
-                    if store.styleName == "Personalizado" { Text("Personalizado").tag("Personalizado") }
+                    if store.styleName == "Custom" { Text("Custom").tag("Custom") }
                 }
                 ForEach(Array(StyleFlags.parts.enumerated()), id: \.offset) { _, p in
                     Toggle(isOn: Binding(get: { store.style[keyPath: p.key] },
@@ -80,67 +80,67 @@ struct SettingsView: View {
                 }
             }
             Section("Terminal") {
-                Picker("Tema", selection: $s.claudeTheme) {
-                    Text("Automático (como el sistema)").tag("auto")
-                    Text("Oscuro").tag("dark")
-                    Text("Claro").tag("light")
-                    Text("Oscuro, para daltonismo").tag("dark-daltonized")
-                    Text("Claro, para daltonismo").tag("light-daltonized")
-                    Text("Oscuro, colores de la terminal").tag("dark-ansi")
-                    Text("Claro, colores de la terminal").tag("light-ansi")
+                Picker("Theme", selection: $s.claudeTheme) {
+                    Text("Automatic (same as system)").tag("auto")
+                    Text("Dark").tag("dark")
+                    Text("Light").tag("light")
+                    Text("Dark, colorblind-friendly").tag("dark-daltonized")
+                    Text("Light, colorblind-friendly").tag("light-daltonized")
+                    Text("Dark, terminal colors").tag("dark-ansi")
+                    Text("Light, terminal colors").tag("light-ansi")
                 }
-                LabeledContent("Tamaño de letra") {
+                LabeledContent("Font size") {
                     HStack {
                         Slider(value: $s.terminalFontSize, in: 10...20, step: 1)
                         Text("\(Int(store.terminalFontSize)) pt").monospacedDigit().frame(width: 44)
                     }
                 }
-                LabeledContent("Interlineado") {
+                LabeledContent("Line spacing") {
                     HStack {
                         Slider(value: $s.terminalLineSpacing, in: 1.0...1.8, step: 0.02)
                         Text(String(format: "%.2f", store.terminalLineSpacing)).monospacedDigit().frame(width: 44)
                     }
                 }
-                LabeledContent("Ancho máximo del chat y la terminal") {
+                LabeledContent("Maximum width of chat and terminal") {
                     HStack {
                         Slider(value: $s.terminalMaxWidth, in: 0...1600, step: 50)
-                        Text(store.terminalMaxWidth == 0 ? tr("todo") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
+                        Text(store.terminalMaxWidth == 0 ? tr("full") : "\(Int(store.terminalMaxWidth)) pt").monospacedDigit().frame(width: 70)
                     }
                 }
-                TextField("Ruta de claude (vacío = la de tu terminal)", text: $s.claudePathOverride)
-                TextField("Otras máquinas por SSH para sesiones nuevas, separadas por comas", text: $s.remoteHost)
+                TextField("Path to claude (empty = the one in your terminal)", text: $s.claudePathOverride)
+                TextField("Other machines over SSH for new sessions, separated by commas", text: $s.remoteHost)
                 ForEach(store.remoteHosts, id: \.self) { h in
-                    TextField(tr("Carpeta de este Mac donde montas \(h)"), text: Binding(get: { store.remoteDisks[h]?.folder ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].folder = $0 }))
-                    TextField(tr("Comando que monta \(h) (opcional)"), text: Binding(get: { store.remoteDisks[h]?.command ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].command = $0 }))
+                    TextField(tr("Folder of this Mac where you mount \(h)"), text: Binding(get: { store.remoteDisks[h]?.folder ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].folder = $0 }))
+                    TextField(tr("Command that mounts \(h) (optional)"), text: Binding(get: { store.remoteDisks[h]?.command ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].command = $0 }))
                 }
                 if !store.remoteHosts.isEmpty {
-                    Text("Con la carpeta (rclone, sshfs…), el botón de carpeta de una sesión abre su proyecto de la otra máquina en el Finder. Debe mostrar tu carpeta personal de allí.")
+                    Text("With the folder (rclone, sshfs…), the folder button of a session opens its project on the other machine in the Finder. It must show your home folder there.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Section("Cursor") {
-                Toggle("Usar los proyectos recientes de Cursor en ⌘O", isOn: $s.useCursorRecents)
-                Toggle("Separar las sesiones archivadas en Cursor", isOn: $s.useCursorArchive)
+                Toggle("Use Cursor's recent projects in ⌘O", isOn: $s.useCursorRecents)
+                Toggle("Set apart the sessions archived in Cursor", isOn: $s.useCursorArchive)
             }
             Section {
                 @Bindable var faena = FaenaStore.shared
-                TextField("Servidor de Faena (vacío = sin usar)", text: $faena.server)
-                TextField("Fichero con el token de Faena", text: $faena.tokenFile)
+                TextField("Faena server (empty = not used)", text: $faena.server)
+                TextField("File with the Faena token", text: $faena.tokenFile)
             } header: { Text(verbatim: "Faena") } footer: {
-                Text("Enlaza sesiones de Claude con tareas. El fichero lleva una línea FAENA_TOKEN=…").font(.caption).foregroundStyle(.secondary)
+                Text("Links Claude sessions to tasks. The file has a line FAENA_TOKEN=…").font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 HStack {
-                    Text("Fichero de ajustes").foregroundStyle(.secondary)
+                    Text("Settings file").foregroundStyle(.secondary)
                     Spacer()
-                    Button("Mostrar en Finder") {
+                    Button("Show in Finder") {
                         let url = FileManager.default.homeDirectoryForCurrentUser
                             .appendingPathComponent("Library/Preferences/com.horacio.hypercoder.plist")
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                 }
             } footer: {
-                Text("~/Library/Preferences/com.horacio.hypercoder.plist · Para editarlo a mano, cierra antes Hypercoder.")
+                Text("~/Library/Preferences/com.horacio.hypercoder.plist · Quit Hypercoder before editing it by hand.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

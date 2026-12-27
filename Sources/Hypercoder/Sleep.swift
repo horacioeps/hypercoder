@@ -20,7 +20,7 @@ struct SleepingSession: Equatable {
     /// How long it has been asleep or, when that wasn't saved, the age of its last message.
     func label(lastMessage: Date?) -> String {
         if let since { return compactAge(since) }
-        if let lastMessage { return tr("último mensaje: \(compactAge(lastMessage))") }
+        if let lastMessage { return tr("last message: \(compactAge(lastMessage))") }
         return ""
     }
     static func since(saved: [String: String]) -> Date? { saved["since"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) }
@@ -37,12 +37,12 @@ enum StopBlocker: Equatable {
 
     var text: String {
         switch self {
-        case .working: return tr("está trabajando")
-        case .asking: return tr("espera tu respuesta")
-        case .draft: return tr("tiene texto escrito sin enviar")
-        case .background: return tr("tiene un comando en segundo plano")
-        case .scheduled: return tr("tiene tareas programadas (/loop o avisos)")
-        case .noHistory: return tr("todavía no tiene mensajes")
+        case .working: return tr("is working")
+        case .asking: return tr("is waiting for your answer")
+        case .draft: return tr("has unsent text")
+        case .background: return tr("has a command running in the background")
+        case .scheduled: return tr("has scheduled tasks (/loop or reminders)")
+        case .noHistory: return tr("has no messages yet")
         }
     }
 }

@@ -148,7 +148,7 @@ struct ProjectPicker: View {
     private var search: some View {
         let items = filtered
         return VStack(spacing: sp(0)) {
-            TextField("Abrir proyecto: escribe para buscar en los recientes de Cursor", text: $query)
+            TextField("Open project: type to search Cursor's recent projects", text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: fs(14)))
                 .padding(.horizontal, sp(14)).padding(.vertical, sp(11))
@@ -197,7 +197,7 @@ struct ProjectPicker: View {
             Text(name).font(.system(size: fs(13.5)))
             Text(parent).font(.system(size: fs(12))).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             Spacer()
-            if open { Text("abierto").font(.system(size: fs(11))).foregroundStyle(.secondary) }
+            if open { Text("open").font(.system(size: fs(11))).foregroundStyle(.secondary) }
         }
         .padding(.horizontal, sp(10)).padding(.vertical, sp(6))
         .background(RoundedRectangle(cornerRadius: rad(6)).fill(selected ? Color.accentColor.opacity(0.35) : .clear))
@@ -207,7 +207,7 @@ struct ProjectPicker: View {
     private func chooseFolderRow(selected: Bool) -> some View {
         HStack(spacing: sp(8)) {
             Image(systemName: "folder")
-            Text("Elegir otra carpeta…").font(.system(size: fs(13.5)))
+            Text("Choose another folder…").font(.system(size: fs(13.5)))
             Spacer()
         }
         .padding(.horizontal, sp(10)).padding(.vertical, sp(6))

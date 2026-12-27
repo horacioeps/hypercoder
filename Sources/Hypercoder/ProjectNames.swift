@@ -17,12 +17,12 @@ enum ProjectNames {
 
     @MainActor static func ask(_ project: Project) {
         let a = NSAlert()
-        a.messageText = tr("Nombre del proyecto en Hypercoder")
-        a.informativeText = tr("La carpeta no cambia. Vacío: vuelve a llamarse como la carpeta.")
+        a.messageText = tr("Project name in Hypercoder")
+        a.informativeText = tr("The folder does not change. Empty: it goes back to the folder's name.")
         let field = NSTextField(string: project.name)
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         a.accessoryView = field
-        a.addButton(withTitle: tr("Guardar")); a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Save")); a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = field
         if a.runModal() == .alertFirstButtonReturn { set(field.stringValue, for: project.path) }
     }

@@ -31,11 +31,11 @@ enum RowState: Equatable {
 
     var label: String {
         switch self {
-        case .working: return tr("trabajando")
-        case .waiting: return tr("te espera")
-        case .idleHere: return tr("sin actividad")
-        case .elsewhere(let place, let busy): return busy ? tr("trabajando en \(place)") : tr("abierta en \(place)")
-        case .asleep: return tr("dormida")
+        case .working: return tr("working")
+        case .waiting: return tr("waiting for you")
+        case .idleHere: return tr("idle")
+        case .elsewhere(let place, let busy): return busy ? tr("working in \(place)") : tr("open in \(place)")
+        case .asleep: return tr("asleep")
         case .archived: return ""
         }
     }
@@ -154,7 +154,7 @@ final class AppStore {
     /// Collapsed right-panel sections. On every launch all start folded except the sessions one.
     static let rightCards = ["sesiones", "tema", "fork", "contexto", "tokens", "limites", "git"]
     var collapsedCards: Set<String> = Set(rightCards.filter { $0 != "sesiones" })
-    /// Groups folded inside «Sesiones abiertas» (working, waiting, idle, asleep, snoozed, closed); kept between launches.
+    /// Groups folded inside «Open sessions» (working, waiting, idle, asleep, snoozed, closed); kept between launches.
     var foldedGroups: Set<String> = [] { didSet { defaults.set(foldedGroups.sorted(), forKey: "foldedGroups") } }
     var allCardsCollapsed: Bool { Set(Self.rightCards).isSubset(of: collapsedCards) }
     /// ⌥⌘P and the button at the top of the right panel: fold everything, or unfold everything.
@@ -162,8 +162,8 @@ final class AppStore {
         collapsedCards = allCardsCollapsed ? [] : Set(Self.rightCards)
     }
     /// Style name as shown (styleName is its fixed identifier).
-    var styleLabel: String { styleName == "Clásico" ? tr("Clásico") : (styleName == "Apple" ? "Apple" : tr("Personalizado")) }
-    var styleName: String { style == .classic ? "Clásico" : (style == .apple ? "Apple" : "Personalizado") }
+    var styleLabel: String { styleName == "Classic" ? tr("Classic") : (styleName == "Apple" ? "Apple" : tr("Custom")) }
+    var styleName: String { style == .classic ? "Classic" : (style == .apple ? "Apple" : "Custom") }
     func applyPreset(_ p: StyleFlags) {
         panelsDragged = false
         style = p
@@ -351,8 +351,8 @@ final class AppStore {
     func toggleHidingPersonal() {
         if !hidingPersonal, !projects.contains(where: { kind(of: $0.path) == .work }) {
             let a = NSAlert()
-            a.messageText = tr("Di antes qué proyectos son de trabajo")
-            a.informativeText = tr("Clic derecho en un proyecto → «Tipo de proyecto». Al ocultar lo personal solo se ven los de trabajo; los que no tienen tipo también se ocultan.")
+            a.messageText = tr("First say which projects are for work")
+            a.informativeText = tr("Right-click a project → “Project type”. When personal ones are hidden only work projects are shown; those without a type are hidden too.")
             a.runModal()
             return
         }
@@ -390,10 +390,10 @@ final class AppStore {
         guard !projectKinds.isEmpty, kind(of: path) == nil else { return }
         let guess = ProjectKind.guess(path)
         let a = NSAlert()
-        a.messageText = tr("¿«\((path as NSString).lastPathComponent)» es personal o de trabajo?")
-        a.informativeText = tr("Sirve para ocultar los personales con un botón. Se cambia con clic derecho en el proyecto.")
+        a.messageText = tr("Is “\((path as NSString).lastPathComponent)” personal or for work?")
+        a.informativeText = tr("It lets one button hide the personal ones. Right-click the project to change it.")
         for k in [guess, guess == .work ? .personal : .work] { a.addButton(withTitle: k.label) }
-        a.addButton(withTitle: tr("Luego"))
+        a.addButton(withTitle: tr("Later"))
         switch a.runModal() {
         case .alertFirstButtonReturn: setKind(guess, of: path)
         case .alertSecondButtonReturn: setKind(guess == .work ? .personal : .work, of: path)
@@ -630,19 +630,19 @@ final class AppStore {
         let autoName: String? = live?.nameSource == "auto" ? live?.name : nil
         let lastPrompt = s.lastPrompt.map { shortTitle($0) }
         let candidates: [String?] = [s.customTitle, userName, s.aiTitle, autoName, lastPrompt, s.firstPrompt]
-        return candidates.compactMap { $0 }.first ?? tr("Sesión \(String(s.id.prefix(8)))")
+        return candidates.compactMap { $0 }.first ?? tr("Session \(String(s.id.prefix(8)))")
     }
 
     /// Same title as the left list for any session already read from disk, so both panels agree;
     /// otherwise the live name Claude gave it.
     func title(forSession id: String, liveName: String?) -> String {
-        if let r = remotes[id] { return r.title ?? tr("Nueva sesión") }
-        return scannedTitle(id) ?? liveName ?? tr("Sesión \(String(id.prefix(8)))")
+        if let r = remotes[id] { return r.title ?? tr("New Session") }
+        return scannedTitle(id) ?? liveName ?? tr("Session \(String(id.prefix(8)))")
     }
 
     func title(of l: LiveInfo) -> String {
         // Opened here and without messages yet: the left list calls it this way too.
-        if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("Nueva sesión") }
+        if runsHere(l), l.nameSource != "user", scannedTitle(l.sessionId) == nil { return tr("New Session") }
         return title(forSession: l.sessionId, liveName: l.name)
     }
 
@@ -685,17 +685,17 @@ final class AppStore {
         // On another machine.
         for r in remotes.values where r.project == project {
             seen.insert(r.id)
-            rows.append(SessionRow(id: r.id, title: r.title ?? tr("Nueva sesión"), cwd: project, modified: r.modified, file: nil, state: state(of: r.id), kind: r.kind, host: r.host))
+            rows.append(SessionRow(id: r.id, title: r.title ?? tr("New Session"), cwd: project, modified: r.modified, file: nil, state: state(of: r.id), kind: r.kind, host: r.host))
         }
         // Open here but with no file yet (new session without messages).
         for (id, t) in terminals where t.project == project && !seen.contains(id) {
             seen.insert(id)
-            rows.append(SessionRow(id: id, title: tr("Nueva sesión"), cwd: t.cwd, modified: Date(), file: nil, state: state(of: id), kind: t.kind))
+            rows.append(SessionRow(id: id, title: tr("New Session"), cwd: t.cwd, modified: Date(), file: nil, state: state(of: id), kind: t.kind))
         }
         // Live elsewhere but with no file yet.
         for l in live where isInside(l.cwd, project) && !seen.contains(l.sessionId) && !ours.contains(l.pid) && !l.isAutomatic {
             seen.insert(l.sessionId)
-            rows.append(SessionRow(id: l.sessionId, title: l.name ?? tr("Sesión \(String(l.sessionId.prefix(8)))"), cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
+            rows.append(SessionRow(id: l.sessionId, title: l.name ?? tr("Session \(String(l.sessionId.prefix(8)))"), cwd: l.cwd, modified: Date(), file: nil, state: state(of: l.sessionId)))
         }
         // First the ones that came back today; the snoozed ones, last.
         let day = DayStore.shared, back = day.returned
@@ -776,24 +776,24 @@ final class AppStore {
         if let r = remotes[id] { deleteRemote(r, title: title); return }
         if isOpenElsewhere(id) {
             let a = NSAlert()
-            a.messageText = tr("Esta sesión está abierta en otro sitio")
-            a.informativeText = tr("Ciérrala antes en Cursor o en la terminal y vuelve a intentarlo.")
+            a.messageText = tr("This session is open somewhere else")
+            a.informativeText = tr("Close it first in Cursor or in the terminal and try again.")
             a.runModal()
             return
         }
         guard let file = sessionFile(id, cwd: cwd) else {
             let a = NSAlert()
-            a.messageText = tr("No se encuentra el fichero de esta sesión")
-            a.informativeText = tr("Puede que aún no tenga mensajes.")
+            a.messageText = tr("This session's file was not found")
+            a.informativeText = tr("It may not have any messages yet.")
             a.runModal()
             return
         }
         let a = NSAlert()
-        a.messageText = tr("¿Eliminar «\(title)»?")
-        a.informativeText = tr("La conversación se mueve a la Papelera; desde allí se puede recuperar mientras no la vacíes.")
+        a.messageText = tr("Delete “\(title)”?")
+        a.informativeText = tr("The conversation is moved to the Trash; you can recover it from there until you empty it.")
         a.alertStyle = .warning
-        a.addButton(withTitle: tr("Mover a la Papelera"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Move to Trash"))
+        a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let wasOpen = terminals[id]?.running ?? false
         if wasOpen { guard stop(id) else { return } }
@@ -805,7 +805,7 @@ final class AppStore {
                     try Self.discard(file) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
                 } catch {
                     let e = NSAlert()
-                    e.messageText = tr("No se ha podido eliminar")
+                    e.messageText = tr("Could not delete")
                     e.informativeText = error.localizedDescription
                     e.runModal()
                     return
@@ -872,8 +872,8 @@ final class AppStore {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = tr("Añadir")
-        panel.message = tr("Elige la carpeta del proyecto")
+        panel.prompt = tr("Add")
+        panel.message = tr("Choose the project folder")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls { addProject(url.path, via: "folder") }
     }
@@ -909,10 +909,10 @@ final class AppStore {
         let open = terminals.values.filter { $0.project == project.path && $0.running }
         if !open.isEmpty {
             let a = NSAlert()
-            a.messageText = tr("¿Cerrar \(project.name)?")
-            a.informativeText = tr("Tiene \(open.count == 1 ? tr("1 sesión abierta") : tr("\(open.count) sesiones abiertas")) aquí. Se cerrarán; las conversaciones no se pierden.")
-            a.addButton(withTitle: tr("Cerrar proyecto"))
-            a.addButton(withTitle: tr("Cancelar"))
+            a.messageText = tr("Close \(project.name)?")
+            a.informativeText = tr("It has \(open.count == 1 ? tr("1 session open") : tr("\(open.count) sessions open")) here. They will be closed; the conversations are not lost.")
+            a.addButton(withTitle: tr("Close Project"))
+            a.addButton(withTitle: tr("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         for t in terminals.values where t.project == project.path { t.stop(); terminals[t.sessionId] = nil }
@@ -996,10 +996,10 @@ final class AppStore {
         if let t = terminals[row.id], t.running { select(session: row.id, in: project); return }
         if case .elsewhere(let place, _) = row.state {
             let a = NSAlert()
-            a.messageText = tr("Esta sesión está abierta en \(place)")
-            a.informativeText = tr("Si la abres también aquí, las dos copias pueden pisarse y perder mensajes. Lo seguro es cerrarla antes allí.")
-            a.addButton(withTitle: tr("Cancelar"))
-            a.addButton(withTitle: tr("Abrir aquí igualmente"))
+            a.messageText = tr("This session is open in \(place)")
+            a.informativeText = tr("If you open it here as well, the two copies can overwrite each other and lose messages. The safe option is to close it there first.")
+            a.addButton(withTitle: tr("Cancel"))
+            a.addButton(withTitle: tr("Open Here Anyway"))
             guard a.runModal() == .alertSecondButtonReturn else { return }
         }
         launch(id: row.id, project: project, cwd: row.cwd, resume: true, kind: row.kind)
@@ -1018,8 +1018,8 @@ final class AppStore {
         }
         if kind != .claude, AgentProgram.command(kind, id: nil, env: ShellEnv.get().env) == nil {
             let a = NSAlert()
-            a.messageText = tr("No encuentro \(kind.label)")
-            a.informativeText = tr("Instálalo e inicia sesión en una terminal con «\(kind.resumeCommand(id: "").program)». Después vuelve a probar.")
+            a.messageText = tr("\(kind.label) was not found")
+            a.informativeText = tr("Install it and sign in from a terminal with “\(kind.resumeCommand(id: "").program)”. Then try again.")
             a.runModal()
             return
         }
@@ -1126,7 +1126,7 @@ final class AppStore {
 
     func continueInCloud(_ s: ScannedSession) {
         let kind = s.kind ?? .claude, name = title(of: s)
-        let draft = kind == .claude ? Cloud.handoff(title: name, messages: scanner.queue.sync { scanner.preview(file: s.file) }) : tr("Continúa donde lo dejaste.")
+        let draft = kind == .claude ? Cloud.handoff(title: name, messages: scanner.queue.sync { scanner.preview(file: s.file) }) : tr("Go on where you left off.")
         guard let task = askTask(kind, prefill: draft) else { return }
         startInCloud(kind, task: task, project: projectPath(of: s), title: name, session: kind == .cursor ? s.id : nil)
     }
@@ -1136,10 +1136,10 @@ final class AppStore {
         let name = title(of: s)
         if ask {
             let a = NSAlert()
-            a.messageText = tr("¿Continuar «\(name)» en \(host)?")
-            a.informativeText = tr("Se copia la conversación y sigue allí. La de este Mac se cierra, pero no se borra. Los ficheros del proyecto no se copian: allí su carpeta es otra.")
-            a.addButton(withTitle: tr("Continuar"))
-            a.addButton(withTitle: tr("Cancelar"))
+            a.messageText = tr("Continue “\(name)” on \(host)?")
+            a.informativeText = tr("The conversation is copied and goes on there. The one on this Mac is closed, not deleted. The project's files aren't copied: its folder there is a different one.")
+            a.addButton(withTitle: tr("Continue"))
+            a.addButton(withTitle: tr("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         let kind = s.kind ?? .claude, project = projectPath(of: s)
@@ -1155,7 +1155,7 @@ final class AppStore {
                 receive = { Remote.receive($0, codexId: s.id, path: String(s.file.path[r.upperBound...])) }
             }
         } catch {
-            let e = NSAlert(); e.messageText = tr("No se ha podido copiar a \(host)"); e.informativeText = error.localizedDescription; e.runModal()
+            let e = NSAlert(); e.messageText = tr("Couldn't copy to \(host)"); e.informativeText = error.localizedDescription; e.runModal()
             return
         }
         let r = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, title: name, named: true)
@@ -1165,8 +1165,8 @@ final class AppStore {
                     let store = AppStore.shared
                     guard out != nil else {
                         let e = NSAlert()
-                        e.messageText = tr("No se ha podido copiar a \(host)")
-                        e.informativeText = tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")
+                        e.messageText = tr("Couldn't copy to \(host)")
+                        e.informativeText = tr("Check the connection (does it need a VPN?) and try again.")
                         e.runModal()
                         return
                     }
@@ -1196,12 +1196,12 @@ final class AppStore {
 
     private func renameRemote(_ r: RemoteSession) {
         let a = NSAlert()
-        a.messageText = tr("Renombrar sesión")
+        a.messageText = tr("Rename Session")
         let field = NSTextField(string: r.title ?? "")
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         a.accessoryView = field
-        a.addButton(withTitle: tr("Renombrar"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Rename"))
+        a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = field
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1212,11 +1212,11 @@ final class AppStore {
 
     private func deleteRemote(_ r: RemoteSession, title: String) {
         let a = NSAlert()
-        a.messageText = r.isCloud ? tr("¿Quitar «\(title)» de la lista?") : tr("¿Terminar «\(title)» en \(r.host)?")
-        a.informativeText = r.isCloud ? tr("La sesión sigue en la nube; desde su web la puedes archivar o borrar.") : tr("Se corta lo que esté haciendo y desaparece de esta lista. La conversación y sus ficheros se quedan en \(r.host).")
+        a.messageText = r.isCloud ? tr("Remove “\(title)” from the list?") : tr("End “\(title)” on \(r.host)?")
+        a.informativeText = r.isCloud ? tr("The session goes on in the cloud; you can archive or delete it on its web page.") : tr("Whatever it is doing stops and it disappears from this list. The conversation and its files stay on \(r.host).")
         a.alertStyle = .warning
-        a.addButton(withTitle: r.isCloud ? tr("Quitar") : tr("Terminar"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: r.isCloud ? tr("Remove") : tr("End"))
+        a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         if !r.isCloud { Remote.end(r) }
         commands[r.id] = nil
@@ -1295,10 +1295,10 @@ final class AppStore {
         // On another machine closing only disconnects: the session goes on there.
         if t.remote == nil, state(of: id) == .working {
             let a = NSAlert()
-            a.messageText = tr("Esta sesión está trabajando")
-            a.informativeText = tr("Si la cierras ahora se corta lo que está haciendo. La conversación no se pierde.")
-            a.addButton(withTitle: tr("Cancelar"))
-            a.addButton(withTitle: tr("Cerrar igualmente"))
+            a.messageText = tr("This session is working")
+            a.informativeText = tr("Closing it now interrupts what it is doing. The conversation is not lost.")
+            a.addButton(withTitle: tr("Cancel"))
+            a.addButton(withTitle: tr("Close Anyway"))
             guard a.runModal() == .alertSecondButtonReturn else { return false }
         }
         t.stop()
@@ -1357,7 +1357,7 @@ final class AppStore {
                 return
             }
             let a = NSAlert()
-            a.messageText = tr("Esta sesión no se puede dormir ahora")
+            a.messageText = tr("This session can't sleep right now")
             a.informativeText = why.map { "• " + $0.text }.joined(separator: "\n")
             a.runModal()
         }
@@ -1409,13 +1409,13 @@ final class AppStore {
             let busy = found.map { ($0.0, s.blockers($0.0, $0.1)) }.filter { !$0.1.isEmpty }
             guard !busy.isEmpty else { s.restartNow(); return }
             let a = NSAlert()
-            a.messageText = tr("Hay sesiones que perderían algo al reiniciar")
+            a.messageText = tr("Some sessions would lose something on restart")
             a.informativeText = busy.prefix(8).map { t, why in
-                "• \(s.row(t.sessionId, in: t.project)?.title ?? tr("Sesión")): " + why.map(\.text).joined(separator: ", ")
-            }.joined(separator: "\n") + "\n\n" + tr("Las conversaciones no se pierden y las sesiones se vuelven a abrir. Las tareas programadas no se recuperan.")
-            a.addButton(withTitle: tr("Reiniciar cuando acaben"))
-            a.addButton(withTitle: tr("Cancelar"))
-            a.addButton(withTitle: tr("Reiniciar ya"))
+                "• \(s.row(t.sessionId, in: t.project)?.title ?? tr("Session")): " + why.map(\.text).joined(separator: ", ")
+            }.joined(separator: "\n") + "\n\n" + tr("Conversations are not lost and the sessions reopen. Scheduled tasks are not recovered.")
+            a.addButton(withTitle: tr("Restart When They Finish"))
+            a.addButton(withTitle: tr("Cancel"))
+            a.addButton(withTitle: tr("Restart Now"))
             switch a.runModal() {
             case .alertFirstButtonReturn: s.restartPending = true
             case .alertThirdButtonReturn: s.restartNow()
@@ -1451,15 +1451,15 @@ final class AppStore {
     /// Fork: a new session branching off this one (from the end or from one of your messages), opened alongside.
     func fork(_ id: String, in project: String, atUserUuid: String? = nil) {
         guard let row = row(id, in: project), row.kind == .claude, let file = row.file else {
-            let a = NSAlert(); a.messageText = tr("Solo se puede hacer fork de sesiones de Claude con mensajes"); a.runModal(); return
+            let a = NSAlert(); a.messageText = tr("Only Claude sessions with messages can be forked"); a.runModal(); return
         }
-        let title = "Fork · " + row.title + (atUserUuid == nil ? "" : " " + tr("(desde un punto)"))
+        let title = "Fork · " + row.title + (atUserUuid == nil ? "" : " " + tr("(from a point)"))
         do {
             let newId = try scanner.queue.sync { try Scanner.fork(file: file, atUserUuid: atUserUuid, title: title) }
             launch(id: newId, project: project, cwd: row.cwd, resume: true, kind: .claude)
             rescan(project)
         } catch {
-            let e = NSAlert(); e.messageText = tr("No se ha podido hacer el fork"); e.informativeText = error.localizedDescription; e.runModal()
+            let e = NSAlert(); e.messageText = tr("Could not fork"); e.informativeText = error.localizedDescription; e.runModal()
         }
     }
 
@@ -1467,26 +1467,26 @@ final class AppStore {
         if let r = remotes[row.id] { renameRemote(r); return }
         guard row.kind == .claude else {
             let a = NSAlert()
-            a.messageText = tr("Solo se pueden renombrar las sesiones de Claude")
-            a.informativeText = tr("Las de \(row.kind.label) se renombran desde el propio \(row.kind.label).")
+            a.messageText = tr("Only Claude sessions can be renamed")
+            a.informativeText = tr("Those from \(row.kind.label) are renamed in \(row.kind.label) itself.")
             a.runModal()
             return
         }
         guard let file = row.file else {
             let a = NSAlert()
-            a.messageText = tr("Todavía no se puede renombrar")
-            a.informativeText = tr("Esta sesión aún no tiene ningún mensaje guardado. Escríbele algo y vuelve a intentarlo.")
+            a.messageText = tr("It can't be renamed yet")
+            a.informativeText = tr("This session has no saved messages yet. Write something to it and try again.")
             a.runModal()
             return
         }
         let a = NSAlert()
-        a.messageText = tr("Renombrar sesión")
-        a.informativeText = tr("El nombre nuevo también se verá en claude -r y en Cursor.")
+        a.messageText = tr("Rename Session")
+        a.informativeText = tr("The new name also shows in claude -r and in Cursor.")
         let field = NSTextField(string: row.title)
         field.frame = NSRect(x: 0, y: 0, width: 320, height: 24)
         a.accessoryView = field
-        a.addButton(withTitle: tr("Renombrar"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Rename"))
+        a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = field
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1495,7 +1495,7 @@ final class AppStore {
             try scanner.queue.sync { try Scanner.appendTitle(name, sessionId: row.id, file: file) }
         } catch {
             let e = NSAlert()
-            e.messageText = tr("No se ha podido renombrar")
+            e.messageText = tr("Could not rename")
             e.informativeText = error.localizedDescription
             e.runModal()
         }
@@ -1601,25 +1601,25 @@ final class AppStore {
     func snoozeEnded(_ id: String, _ z: DayPlan.Snooze) {
         if terminals[id]?.running == true, visibleSession != id { attention.insert(id) }
         updateBadge()
-        notify(sessionId: id, project: tab(of: z.cwd), title: z.title, body: tr("La habías pospuesto hasta ahora. ¿Qué hacemos?"))
+        notify(sessionId: id, project: tab(of: z.cwd), title: z.title, body: tr("You had snoozed it until now. What’s next?"))
         // A reminder nobody sees is no use.
         if !isHidden(z.cwd) { showRightPanel = true; foldedGroups.remove("returned") }
     }
 
     func limitReached(_ id: String, minutes: Int) {
         guard let project = currentPath else { return }
-        notify(sessionId: id, project: project, body: tr("Llevas \(minutes) minutos hoy: es el máximo que le pusiste."))
+        notify(sessionId: id, project: project, body: tr("\(minutes) minutes today: that's the maximum you set."))
     }
 
     private func tab(of cwd: String) -> String { projects.first { isInside(cwd, $0.path) }?.path ?? cwd }
 
     private func notify(sessionId: String, project: String, title given: String? = nil, body: String? = nil) {
         guard Bundle.main.bundleIdentifier != nil, !DebugSnapshot.isOn, !isHidden(project) else { return }
-        let title = row(sessionId, in: project)?.title ?? given ?? tr("Sesión")
+        let title = row(sessionId, in: project)?.title ?? given ?? tr("Session")
         let c = UNMutableNotificationContent()
         c.title = title
         c.subtitle = ProjectNames.shown(project)
-        c.body = body ?? tr("\((terminals[sessionId]?.kind ?? .claude).label) ha terminado o te necesita.")
+        c.body = body ?? tr("\((terminals[sessionId]?.kind ?? .claude).label) has finished or needs you.")
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: sessionId + "-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
@@ -1642,16 +1642,16 @@ final class AppStore {
         guard !open.isEmpty else { return true }
         let working = open.filter { state(of: $0.sessionId) == .working }
         let a = NSAlert()
-        a.messageText = open.count == 1 ? tr("Hay 1 sesión abierta") : tr("Hay \(open.count) sesiones abiertas")
-        var info = tr("Si sales de Hypercoder se cerrarán. Las conversaciones no se pierden: las retomas al volver.")
+        a.messageText = open.count == 1 ? tr("1 session is open") : tr("\(open.count) sessions are open")
+        var info = tr("Quitting Hypercoder closes them. The conversations are not lost: you resume them when you come back.")
         if !working.isEmpty {
             let names = working.compactMap { row($0.sessionId, in: $0.project)?.title }.prefix(5).map { "• " + $0 }.joined(separator: "\n")
-            info = (working.count == 1 ? tr("Una está trabajando y se cortará lo que hace:") : tr("\(working.count) están trabajando y se cortará lo que hacen:"))
+            info = (working.count == 1 ? tr("One is working and will be interrupted:") : tr("\(working.count) are working and will be interrupted:"))
                 + "\n\(names)\n\n" + info
         }
         a.informativeText = info
-        a.addButton(withTitle: tr("Cancelar"))
-        a.addButton(withTitle: tr("Salir y cerrarlas"))
+        a.addButton(withTitle: tr("Cancel"))
+        a.addButton(withTitle: tr("Quit and Close Them"))
         return a.runModal() == .alertSecondButtonReturn
     }
 
@@ -1707,10 +1707,10 @@ final class AppStore {
     func syncGit(_ project: String) {
         guard let g = git[project], g.isRepo else { return }
         let a = NSAlert()
-        a.messageText = tr("Sincronizar «\(ProjectNames.shown(project))» con GitHub")
-        a.informativeText = tr("Rama \(g.branch). Se bajan los cambios del remoto (git pull --rebase) y se suben los tuyos (git push). Los cambios sin commit no se tocan.")
-        a.addButton(withTitle: tr("Sincronizar"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.messageText = tr("Sync “\(ProjectNames.shown(project))” with GitHub")
+        a.informativeText = tr("Branch \(g.branch). Pulls the remote changes (git pull --rebase) and pushes yours (git push). Uncommitted changes are not touched.")
+        a.addButton(withTitle: tr("Sync"))
+        a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             func run(_ args: [String]) -> (Int32, String) {
@@ -1727,7 +1727,7 @@ final class AppStore {
                     AppStore.shared.git[project] = g2
                     if pull.0 != 0 || push.0 != 0 {
                         let e = NSAlert()
-                        e.messageText = tr("No se ha podido sincronizar")
+                        e.messageText = tr("Could not sync")
                         e.informativeText = String((pull.0 != 0 ? pull.1 : push.1).suffix(800))
                         e.runModal()
                     }

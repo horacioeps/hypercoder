@@ -83,12 +83,12 @@ enum SnoozeOption: CaseIterable {
 
     var label: String {
         switch self {
-        case .hour: return tr("Dentro de 1 hora")
-        case .laterToday: return tr("Más tarde")
-        case .tomorrow: return tr("Mañana")
-        case .twoDays: return tr("Pasado mañana")
-        case .monday: return tr("El próximo lunes")
-        case .week: return tr("Dentro de una semana")
+        case .hour: return tr("In 1 hour")
+        case .laterToday: return tr("Later")
+        case .tomorrow: return tr("Tomorrow")
+        case .twoDays: return tr("In 2 days")
+        case .monday: return tr("Next Monday")
+        case .week: return tr("In a week")
         }
     }
 
@@ -190,7 +190,7 @@ final class DayStore {
 func snoozeText(_ d: Date) -> String {
     let time = d.formatted(date: .omitted, time: .shortened)
     if Calendar.current.isDateInToday(d) { return time }
-    if Calendar.current.isDateInTomorrow(d) { return tr("mañana, \(time)") }
+    if Calendar.current.isDateInTomorrow(d) { return tr("tomorrow, \(time)") }
     // Within a week the weekday is enough.
     let near = d.timeIntervalSinceNow < 6 * 86_400
     return d.formatted(near ? .dateTime.weekday(.wide) : .dateTime.day().month(.abbreviated)) + ", " + time
@@ -204,15 +204,15 @@ struct DayItems: View {
     var body: some View {
         let day = DayStore.shared
         if let z = day.plan.snoozed[id] {
-            Button(tr("Quitar «pospuesta» (vuelve: \(snoozeText(z.until)))")) { day.wake(id) }
+            Button(tr("Stop snoozing (back: \(snoozeText(z.until)))")) { day.wake(id) }
         }
-        Button("Posponer…") { AppStore.shared.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
-        Menu("Tiempo máximo hoy") {
+        Button("Snooze…") { AppStore.shared.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
+        Menu("Maximum time today") {
             ForEach([15, 30, 60, 90, 120, 180], id: \.self) { m in
-                Toggle(tr("\(m) minutos"), isOn: Binding(get: { day.plan.limits[id] == m }, set: { _ in day.setLimit(m, for: id) }))
+                Toggle(tr("\(m) minutes"), isOn: Binding(get: { day.plan.limits[id] == m }, set: { _ in day.setLimit(m, for: id) }))
             }
             Divider()
-            Toggle("Sin máximo", isOn: Binding(get: { day.plan.limits[id] == nil }, set: { _ in day.setLimit(nil, for: id) }))
+            Toggle("No maximum", isOn: Binding(get: { day.plan.limits[id] == nil }, set: { _ in day.setLimit(nil, for: id) }))
         }
     }
 }
@@ -234,6 +234,6 @@ struct DayMenu: View {
         .controlSize(.small).fixedSize()
         .tint(p.isOver(id) ? .red : nil)
         .foregroundStyle(p.isOver(id) ? Color.red : Color.primary)
-        .help("Tiempo de hoy con esta sesión delante. Aquí la pospones o le pones un máximo")
+        .help("Today's time with this session in front of you. Snooze it or set a maximum here")
     }
 }

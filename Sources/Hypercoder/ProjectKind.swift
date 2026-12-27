@@ -4,7 +4,7 @@ import Foundation
 enum ProjectKind: String, CaseIterable {
     case work, personal
 
-    var label: String { self == .work ? tr("Trabajo") : tr("Personal") }
+    var label: String { self == .work ? tr("Work") : tr("Personal") }
 
     /// Of the closest labelled folder that contains this one; nil if there is none.
     static func of(_ folder: String, kinds: [String: ProjectKind]) -> ProjectKind? {

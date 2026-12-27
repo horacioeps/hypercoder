@@ -25,34 +25,34 @@ struct HypercoderApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 NewSessionMenuItems().environment(AppStore.shared)
-                Button("Nueva sesión desde una tarea…") { AppStore.shared.openTasks() }
+                Button("New Session from a Task…") { AppStore.shared.openTasks() }
                     .keyboardShortcut("n", modifiers: [.shift, .command]).disabled(!FaenaStore.shared.isOn)
-                Button("Añadir proyecto…") { AppStore.shared.addProjectViaPanel() }
+                Button("Add Project…") { AppStore.shared.addProjectViaPanel() }
                     .keyboardShortcut("o")
-                Button("Abrir la carpeta del proyecto en el Finder") { if let p = AppStore.shared.currentPath { openInFinder(p) } }
+                Button("Open the project's folder in the Finder") { if let p = AppStore.shared.currentPath { openInFinder(p) } }
                     .keyboardShortcut("o", modifiers: [.option, .command])
                 Divider()
-                Button("Cerrar proyecto") { AppStore.shared.closeCurrentProject() }
+                Button("Close Project") { AppStore.shared.closeCurrentProject() }
             }
             CommandGroup(after: .toolbar) {
-                Button("Aumentar texto") { AppStore.shared.zoom(1) }
+                Button("Larger Text") { AppStore.shared.zoom(1) }
                     .keyboardShortcut("+")
-                Button("Reducir texto") { AppStore.shared.zoom(-1) }
+                Button("Smaller Text") { AppStore.shared.zoom(-1) }
                     .keyboardShortcut("-")
-                Button("Tamaño normal") { AppStore.shared.zoom(0) }
+                Button("Actual Size") { AppStore.shared.zoom(0) }
                     .keyboardShortcut("0")
                 Divider()
-                Button("Mostrar u ocultar los atajos en pantalla") { MainActor.assumeIsolated { AppStore.shared.showHints.toggle() } }
+                Button("Show or Hide On-Screen Shortcuts") { MainActor.assumeIsolated { AppStore.shared.showHints.toggle() } }
                     .keyboardShortcut("k", modifiers: [.control, .command])
-                Button("Mostrar u ocultar las sesiones") { MainActor.assumeIsolated { AppStore.shared.showLeftPanel.toggle() } }
+                Button("Show or Hide Sessions") { MainActor.assumeIsolated { AppStore.shared.showLeftPanel.toggle() } }
                     .keyboardShortcut("s", modifiers: [.control, .command])
-                Button("Mostrar u ocultar el panel derecho") { MainActor.assumeIsolated { AppStore.shared.showRightPanel.toggle() } }
+                Button("Show or Hide Right Panel") { MainActor.assumeIsolated { AppStore.shared.showRightPanel.toggle() } }
                     .keyboardShortcut("i", modifiers: [.option, .command])
-                Button("Plegar o desplegar las secciones del panel derecho") {
+                Button("Fold or Unfold Right Panel Sections") {
                     MainActor.assumeIsolated { withAnimation(.easeInOut(duration: 0.18)) { AppStore.shared.toggleAllCards() } }
                 }
                     .keyboardShortcut("p", modifiers: [.option, .command])
-                Button("Ocultar o mostrar los proyectos personales") { MainActor.assumeIsolated { AppStore.shared.toggleHidingPersonal() } }
+                Button("Hide or show personal projects") { MainActor.assumeIsolated { AppStore.shared.toggleHidingPersonal() } }
                     .keyboardShortcut("h", modifiers: [.control, .command])
                 Divider()
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .workflows ? nil : .workflows } } label: { Text(verbatim: "Workflows") }
@@ -60,27 +60,27 @@ struct HypercoderApp: App {
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
                     .keyboardShortcut("s", modifiers: [.option, .command])
                 Divider()
-                Button("Hilos del proyecto") { MainActor.assumeIsolated { AppStore.shared.toggleThreads() } }
+                Button("Project threads") { MainActor.assumeIsolated { AppStore.shared.toggleThreads() } }
                     .keyboardShortcut("t", modifiers: [.option, .command])
-                Button("Ver solo el resultado / todos los pasos de Claude") { MainActor.assumeIsolated { AppStore.shared.onlyResults.toggle() } }
-                Button("Alternar chat / terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
+                Button("Show Only Claude's Result / Every Step") { MainActor.assumeIsolated { AppStore.shared.onlyResults.toggle() } }
+                Button("Switch Chat / Terminal") { MainActor.assumeIsolated { AppStore.shared.setChatMode(!AppStore.shared.chatMode) } }
                     .keyboardShortcut("t")
             }
             CommandGroup(before: .appTermination) {
-                Button("Reiniciar Hypercoder…") { AppStore.shared.requestRestart() }
+                Button("Restart Hypercoder…") { AppStore.shared.requestRestart() }
             }
             CommandGroup(replacing: .help) {
                 ShortcutsMenuItem()
                 ChangelogMenuItem()
             }
-            CommandMenu("Proyectos") {
-                Button("Proyecto siguiente   ⌘W") { AppStore.shared.cycleProject(back: false) }
-                Button("Proyecto anterior   ⌘⇧W") { AppStore.shared.cycleProject(back: true) }
-                Button("Sesión siguiente   ⌃Tab") { AppStore.shared.cycleSession(back: false) }
-                Button("Sesión anterior   ⌃⇧Tab") { AppStore.shared.cycleSession(back: true) }
+            CommandMenu("Projects") {
+                Button("Next Project   ⌘W") { AppStore.shared.cycleProject(back: false) }
+                Button("Previous Project   ⌘⇧W") { AppStore.shared.cycleProject(back: true) }
+                Button("Next Session   ⌃Tab") { AppStore.shared.cycleSession(back: false) }
+                Button("Previous Session   ⌃⇧Tab") { AppStore.shared.cycleSession(back: true) }
                 Divider()
                 ForEach(0..<9, id: \.self) { i in
-                    Button("Proyecto \(i + 1)") { AppStore.shared.selectProject(index: i) }
+                    Button("Project \(i + 1)") { AppStore.shared.selectProject(index: i) }
                         .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
                 }
             }
@@ -90,13 +90,13 @@ struct HypercoderApp: App {
             SettingsView().environment(AppStore.shared)
         }
 
-        Window("Atajos de teclado", id: "atajos") {
+        Window("Keyboard Shortcuts", id: "atajos") {
             ShortcutsView()
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
-        Window("Novedades", id: "novedades") {
+        Window("What’s new", id: "novedades") {
             ChangelogView()
         }
         .defaultSize(width: 560, height: 640)

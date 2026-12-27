@@ -294,7 +294,7 @@ struct PreviewItemView: View {
                         .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
                         .textSelection(.enabled)
                     if long {
-                        Button(expanded ? "Ver menos" : "Ver todo") { expanded.toggle() }
+                        Button(expanded ? "Show less" : "Show all") { expanded.toggle() }
                             .buttonStyle(.link).font(.system(size: fc(11)))
                     }
                 }
@@ -306,9 +306,9 @@ struct PreviewItemView: View {
             .padding(.top, fc(13) * 0.7)
             .contextMenu {
                 if let onFork, let u = item.uuid {
-                    Button("Hacer fork desde aquí") { onFork(u) }
+                    Button("Fork from Here") { onFork(u) }
                 }
-                Button("Copiar") {
+                Button("Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(item.text, forType: .string)
                 }
@@ -320,7 +320,7 @@ struct PreviewItemView: View {
                     .textSelection(.enabled)
                 if showsTime, let at = item.finished {
                     Text(verbatim: "✓ " + finishedText(at)).font(.system(size: fc(11))).foregroundStyle(.tertiary)
-                        .help("Cuándo terminó esta respuesta")
+                        .help("When this answer ended")
                 }
             }
         case .tools:

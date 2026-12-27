@@ -131,7 +131,7 @@ enum DebugSnapshot {
                         case "mouse": // from and to, in points from the top left of the window
                             let n = w.dropFirst().compactMap { Double($0) }
                             if n.count == 4 { drag(n) }
-                        case "menu": // writes the entries of the File submenu «Nueva sesión con…»; with a number, chooses that one
+                        case "menu": // writes the entries of the File submenu «New session with…»; with a number, chooses that one
                             guard let file = NSApp.mainMenu?.items.dropFirst().first?.submenu else { break }
                             file.delegate?.menuNeedsUpdate?(file); file.update()
                             guard let m = file.items.first(where: { $0.submenu != nil })?.submenu else { break }

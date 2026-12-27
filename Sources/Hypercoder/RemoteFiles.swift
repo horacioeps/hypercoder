@@ -161,7 +161,7 @@ struct RemoteDisk: Codable, Equatable {
         }
         let disk = AppStore.shared.remoteDisks[host] ?? RemoteDisk(), root = disk.path
         guard root.hasPrefix("/") else {
-            fail(tr("Falta decir dónde se ve \(host) en este Mac"), tr("En Ajustes → Terminal, escribe la carpeta donde montas tu carpeta personal de \(host) y, si quieres, el comando que la monta."))
+            fail(tr("Where \(host) is seen on this Mac is not set"), tr("In Settings → Terminal, write the folder where you mount your home folder of \(host) and, if you like, the command that mounts it."))
             return
         }
         // Links there may lead somewhere else, and this Mac can't follow them: the real path is asked first.
@@ -169,15 +169,15 @@ struct RemoteDisk: Codable, Equatable {
         Remote.run("/usr/bin/ssh", RemoteFiles.connection + [host, "bash -c " + Remote.quote(ask)]) { out in
             let l = (out ?? "").split(separator: "\n").map(String.init)
             DispatchQueue.main.async { MainActor.assumeIsolated {
-                guard l.count >= 2 else { fail(tr("No se ha podido abrir la carpeta en \(host)"), tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")); return }
+                guard l.count >= 2 else { fail(tr("Could not open the folder on \(host)"), tr("Check the connection (does it need a VPN?) and try again.")); return }
                 guard let path = local(l[l.count - 2], home: l[l.count - 1], disk: root) else {
-                    fail(tr("Esa carpeta no está en el disco montado"), l[l.count - 2])
+                    fail(tr("That folder is not in the mounted disk"), l[l.count - 2])
                     return
                 }
                 mount(disk) { ok in
-                    guard ok else { fail(tr("No se ha podido montar el disco de \(host)"), disk.command.isEmpty ? tr("Móntalo y vuelve a intentarlo, o escribe en Ajustes → Terminal el comando que lo monta.") : tr("Comprueba la conexión (¿necesita VPN?) y vuelve a intentarlo.")); return }
+                    guard ok else { fail(tr("Could not mount the disk of \(host)"), disk.command.isEmpty ? tr("Mount it and try again, or write in Settings → Terminal the command that mounts it.") : tr("Check the connection (does it need a VPN?) and try again.")); return }
                     show(path) { shown in
-                        if shown { done() } else { fail(tr("El disco de \(host) no responde"), tr("Desmóntalo y vuelve a intentarlo.")) }
+                        if shown { done() } else { fail(tr("The disk of \(host) does not answer"), tr("Unmount it and try again.")) }
                     }
                 }
             } }
@@ -239,7 +239,7 @@ struct RemoteFolderButton: View {
             .frame(width: sp(24), height: sp(20)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(opening)
-        .help(tr("Abrir en el Finder la carpeta de este proyecto en \(host)"))
-        .accessibilityLabel(tr("Abrir en el Finder la carpeta de este proyecto en \(host)"))
+        .help(tr("Open this project’s folder on \(host) in the Finder"))
+        .accessibilityLabel(tr("Open this project’s folder on \(host) in the Finder"))
     }
 }

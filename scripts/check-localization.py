@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Checks that every interface text has an English translation.
+"""Checks that every interface text has a Spanish translation.
 
 The compiler lists the texts the app looks up (LocalizedStringKey and tr("…")); this compares them with
-Resources/en.lproj/Localizable.strings, and also looks for Spanish literals that skip translation.
+Resources/es.lproj/Localizable.strings, and also looks for Spanish text left in the code.
   scripts/check-localization.py          exits with 1 if something is missing or left over
   scripts/check-localization.py --list   prints the keys found
 """
@@ -38,7 +38,7 @@ if "--list" in sys.argv:
     print("\n".join(f"{w}\t{k!r}" for k, w in sorted(wanted.items(), key=lambda x: x[1])))
     sys.exit()
 
-table = json.loads(subprocess.run(["plutil", "-convert", "json", "-o", "-", "Resources/en.lproj/Localizable.strings"],
+table = json.loads(subprocess.run(["plutil", "-convert", "json", "-o", "-", "Resources/es.lproj/Localizable.strings"],
                                   capture_output=True, text=True, check=True).stdout)
 errors = [f"no translation: {k!r} ({w})" for k, w in wanted.items() if k not in table]
 errors += [f"translation not used: {k!r}" for k in table if k not in keys]
@@ -46,7 +46,7 @@ for k, v in table.items():
     if sorted(specifier.findall(k)) != sorted(re.sub(r"\d+\$", "", s) for s in specifier.findall(v)):
         errors.append(f"different placeholders: {k!r} → {v!r}")
 
-# Literals with Spanish letters that never reach the table.
+# Literals with Spanish letters: the code is written in English.
 def literals(line, i=0, out=None):
     """Text of each string literal in a line, as the fragments around its \\(…) interpolations."""
     out = [] if out is None else out
@@ -68,14 +68,13 @@ def literals(line, i=0, out=None):
         i = string(i + 1) if line[i] == '"' else i + 1
     return out
 
-known = "\n".join(keys)
-allowed = {"Clásico", "Español"}   # identifier of the style, and the language's own name
+allowed = {"Español"}   # the language's own name
 for s in sources:
     for n, line in enumerate(open(s), 1):
         for parts in literals(line):
             for text in parts:
-                if re.search("[áéíóúñ¿¡«]", text) and re.search(r"\w", text) and text not in allowed and text not in known:
-                    errors.append(f"literal without translation: {text!r} ({os.path.basename(s)}:{n})")
+                if re.search("[áéíóúñ¿¡«]", text) and re.search(r"\w", text) and text not in allowed:
+                    errors.append(f"Spanish text in the code: {text!r} ({os.path.basename(s)}:{n})")
 
 print("\n".join(errors) if errors else f"{len(wanted)} texts, all translated")
 sys.exit(1 if errors else 0)

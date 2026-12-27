@@ -110,10 +110,10 @@ final class FaenaStore {
     private struct Failure: LocalizedError { let errorDescription: String? }
 
     private func call(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> Data {
-        guard let base = FaenaRules.server(server), let url = URL(string: base.absoluteString + path) else { throw Failure(errorDescription: tr("La dirección de Faena no vale: tiene que empezar por https.")) }
+        guard let base = FaenaRules.server(server), let url = URL(string: base.absoluteString + path) else { throw Failure(errorDescription: tr("The Faena address is not valid: it must start with https.")) }
         let env = URL(fileURLWithPath: (tokenFile as NSString).expandingTildeInPath)
         guard let token = ProcessInfo.processInfo.environment["FAENA_TOKEN"] ?? (try? String(contentsOf: env, encoding: .utf8)).flatMap(FaenaRules.token(inEnvFile:)) else {
-            throw Failure(errorDescription: tr("Falta FAENA_TOKEN en \(tokenFile)."))
+            throw Failure(errorDescription: tr("FAENA_TOKEN is missing in \(tokenFile)."))
         }
         var r = URLRequest(url: url, timeoutInterval: 30)
         r.httpMethod = method
@@ -122,7 +122,7 @@ final class FaenaStore {
         let (data, response) = try await URLSession.shared.data(for: r)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
-            throw Failure(errorDescription: code == 409 ? tr("La tarea ha cambiado en Obsidian. Vuelve a intentarlo.") : tr("Faena contesta con el error \(code)."))
+            throw Failure(errorDescription: code == 409 ? tr("The task has changed in Obsidian. Try again.") : tr("Faena answers with error \(code)."))
         }
         return data
     }
@@ -209,19 +209,19 @@ struct FaenaContent: View {
         VStack(alignment: .leading, spacing: sp(6)) {
             if let t = faena.bySession[session] {
                 Text(verbatim: t.title).font(.system(size: fs(12), weight: .medium)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                Text(verbatim: [t.start.map { tr("desde el \($0)") }, (t.path as NSString).lastPathComponent].compactMap { $0 }.joined(separator: " · "))
+                Text(verbatim: [t.start.map { tr("from \($0)") }, (t.path as NSString).lastPathComponent].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: fs(10.5))).foregroundStyle(.secondary)
-                Button("Quitar el enlace") { faena.unlink(session) }.buttonStyle(.bordered).controlSize(.small)
+                Button("Remove the link") { faena.unlink(session) }.buttonStyle(.bordered).controlSize(.small)
             } else if faena.loaded {
-                TextField("Buscar una tarea para enlazarla", text: $query).textFieldStyle(.roundedBorder).font(.system(size: fs(11.5)))
+                TextField("Search for a task to link", text: $query).textFieldStyle(.roundedBorder).font(.system(size: fs(11.5)))
                 ForEach(FaenaRules.search(query, in: faena.tasks)) { t in
                     Button { faena.link(session, to: t, project: project.name); query = "" } label: {
                         Label { Text(verbatim: t.title).lineLimit(2).multilineTextAlignment(.leading) } icon: { Image(systemName: "link") }
                             .font(.system(size: fs(11.5))).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help("Enlazar esta sesión con la tarea")
+                    .buttonStyle(.plain).help("Link this session to the task")
                 }
-                Text("Con el enlace, posponer la sesión hasta otro día pospone la tarea, y al revés.")
+                Text("Once linked, snoozing the session until another day postpones the task, and the other way round.")
                     .font(.system(size: fs(10.5))).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
             } else if faena.problem == nil {
                 ProgressView().controlSize(.small)

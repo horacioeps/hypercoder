@@ -67,10 +67,10 @@ struct TabBar: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .help("Añadir proyecto (⌘O)")
+                    .help("Add project (⌘O)")
                     Hint("⌘O").padding(.trailing, sp(6))
                     if (2...4).contains(store.shownProjects.count) { // with more, the room is for their names
-                        Hint("⌘W ⇧⌘W · ⌘1…9").help("Proyecto siguiente / anterior · ir a uno")
+                        Hint("⌘W ⇧⌘W · ⌘1…9").help("Next / previous project · go to one")
                     }
                 }
                 .fixedSize()
@@ -99,10 +99,10 @@ struct TabBar: View {
             .foregroundStyle(store.showHints ? Color.primary : Color.secondary)
         }
         .buttonStyle(.plain)
-        .help(store.showHints ? "Ocultar los atajos junto a los botones (⌃⌘K)" : "Mostrar los atajos junto a los botones (⌃⌘K)")
+        .help(store.showHints ? "Hide the shortcuts next to the buttons (⌃⌘K)" : "Show the shortcuts next to the buttons (⌃⌘K)")
         .padding(.trailing, sp(12))
         ZoomButtons().padding(.trailing, sp(4))
-        Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Texto del chat y la terminal")
+        Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Chat and terminal text")
         PanelButtons().padding(.trailing, sp(10))
     }
 }
@@ -116,8 +116,8 @@ struct WorkModeButton: View {
                 .foregroundStyle(.secondary).frame(width: 20, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(store.hidingPersonal ? "Vista de trabajo (⌃⌘H)" : "Ocultar los proyectos personales (⌃⌘H)")
-        .accessibilityLabel(Text("Vista de trabajo (⌃⌘H)"))
+        .help(store.hidingPersonal ? "Work view (⌃⌘H)" : "Hide personal projects (⌃⌘H)")
+        .accessibilityLabel(Text("Work view (⌃⌘H)"))
     }
 }
 
@@ -135,7 +135,7 @@ struct MemoryButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Memoria total: Hypercoder (\(formatMemory(store.memory.app))) + las sesiones de los proyectos abiertos")
+        .help("Total memory: Hypercoder (\(formatMemory(store.memory.app))) + the sessions of the open projects")
         .popover(isPresented: $s.showMemoryList, arrowEdge: .bottom) { MemoryList() }
     }
 }
@@ -157,7 +157,7 @@ struct MemoryList: View {
 
     private func content(_ parts: [MemoryPart]) -> some View {
         VStack(alignment: .leading, spacing: sp(8)) {
-            row(tr("Memoria total"), store.shownMemory, size: 13, weight: .semibold)
+            row(tr("Total memory"), store.shownMemory, size: 13, weight: .semibold)
             Divider()
             ForEach(parts) { p in
                 if let path = p.project {
@@ -175,10 +175,10 @@ struct MemoryList: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Ir a este proyecto")
+                    .help("Go to this project")
                 } else {
                     VStack(alignment: .leading, spacing: sp(3)) {
-                        row(tr("Hypercoder (la app)"), p.bytes, size: 13, weight: .medium)
+                        row(tr("Hypercoder (the app)"), p.bytes, size: 13, weight: .medium)
                         bar(p.bytes, of: parts.first?.bytes ?? 0)
                     }
                 }
@@ -259,17 +259,17 @@ struct RestartBar: View {
             HStack(spacing: sp(12)) {
                 Image(systemName: store.restartPending ? "hourglass" : "arrow.down.circle.fill").font(.system(size: fs(13)))
                     .foregroundStyle(Color.accentColor)
-                Text(store.restartPending ? "Hypercoder se reiniciará cuando acaben tus sesiones" : "Hay una versión nueva de Hypercoder")
+                Text(store.restartPending ? "Hypercoder will restart when your sessions finish" : "A new version of Hypercoder is ready")
                     .font(.system(size: fs(12), weight: .medium)).lineLimit(1)
                 Button { store.requestRestart() } label: {
-                    Text(store.restartPending ? "Cancelar" : "Reiniciar").font(.system(size: fs(12), weight: .semibold))
+                    Text(store.restartPending ? "Cancel" : "Restart").font(.system(size: fs(12), weight: .semibold))
                         .foregroundStyle(store.restartPending ? Color.primary : Color.white)
                         .padding(.horizontal, sp(12)).padding(.vertical, 3)
                         .background(RoundedRectangle(cornerRadius: rad(5)).fill(store.restartPending ? Color.primary.opacity(0.10) : Color.accentColor))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(store.restartPending ? "Espera a que ninguna sesión pierda nada; clic para cancelar" : "Reinicia Hypercoder y vuelve a abrir tus sesiones")
+                .help(store.restartPending ? "Waiting until no session would lose anything; click to cancel" : "Restarts Hypercoder and reopens your sessions")
             }
             .padding(.vertical, sp(6)).padding(.horizontal, sp(12))
             .frame(maxWidth: .infinity)
@@ -310,7 +310,7 @@ struct ProjectTab: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help("Cerrar proyecto")
+                .help("Close Project")
                 .padding(.trailing, 2)
             }
         }
@@ -340,12 +340,12 @@ struct ProjectActions: View {
     @Environment(AppStore.self) private var store
     let project: Project
     var body: some View {
-        Button("Abrir en el Finder") { openInFinder(project.path) }
-        Picker("Tipo de proyecto", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
+        Button("Open in Finder") { openInFinder(project.path) }
+        Picker("Project type", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
             ForEach(ProjectKind.allCases, id: \.self) { Text(verbatim: $0.label).tag(ProjectKind?.some($0)) }
         }
-        Button("Cambiar el nombre que se ve…") { ProjectNames.ask(project) }
-        Button("Cerrar proyecto") { store.close(project: project) }
+        Button("Change the name shown…") { ProjectNames.ask(project) }
+        Button("Close Project") { store.close(project: project) }
     }
 }
 
@@ -367,10 +367,10 @@ struct ProjectList: View {
 
     private var addButton: some View {
         Button { store.addProjectViaPanel() } label: {
-            Label("Añadir", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
+            Label("Add", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
         }
         .buttonStyle(.borderless).fixedSize()
-        .help("Añadir proyecto (⌘O)")
+        .help("Add project (⌘O)")
     }
 
     /// What the rows take; names on two lines make some taller.
@@ -386,8 +386,8 @@ struct ProjectList: View {
         let height = Self.height(content: content > 0 ? content : CGFloat(store.shownProjects.count) * row, row: row, dragged: store.projectsHeight, panel: panelHeight)
         VStack(spacing: 0) {
             HStack(spacing: sp(6)) {
-                Text("Proyectos").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
-                IfItFits { Hint("⌘W ⇧⌘W") }.help("Proyecto siguiente / anterior (⌘1…⌘9: ir a uno)")
+                Text("Projects").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
+                IfItFits { Hint("⌘W ⇧⌘W") }.help("Next / previous project (⌘1…⌘9: go to one)")
                 Spacer(minLength: 0)
                 ViewThatFits(in: .horizontal) { addButton; addButton.labelStyle(.iconOnly) }
                     .layoutPriority(1)
@@ -417,7 +417,7 @@ struct ProjectList: View {
             PanelDivider(horizontal: true) { store.projectsHeight = Self.height(content: row, row: row, dragged: max(1, height + $0), panel: panelHeight) }
                 .padding(.top, sp(6))
                 .onTapGesture(count: 2) { store.projectsHeight = 0 }
-                .help("Arrastra para cambiar la altura; doble clic: la justa para tus proyectos")
+                .help("Drag to change the height; double-click: just what your projects need")
         }
     }
 }
@@ -447,21 +447,21 @@ struct ProjectRow: View {
                     Button { openInFinder(project.path) } label: {
                         Image(systemName: "folder").font(.system(size: fs(11))).frame(width: 20, height: 18).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Abrir su carpeta en el Finder")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Open its folder in the Finder")
                     Button { store.close(project: project) } label: {
                         Image(systemName: "xmark").font(.system(size: fs(9), weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Cerrar proyecto")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Close Project")
                 }
                 .opacity(hover ? 1 : 0).allowsHitTesting(hover).accessibilityHidden(!hover)
                 HStack(spacing: sp(7)) {
                     if activity.waiting > 0 {
                         Text(verbatim: "\(activity.waiting)").font(.system(size: fs(11), weight: .semibold).monospacedDigit())
-                            .foregroundStyle(.orange).fixedSize().help("Sesiones que te esperan")
+                            .foregroundStyle(.orange).fixedSize().help("Sessions waiting for you")
                     }
                     if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
                         Text(formatMemory(bytes)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
-                            .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                            .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sessions open in this project (here, in Cursor or in the terminal)")
                     }
                 }
                 .opacity(hover ? 0 : 1).allowsHitTesting(!hover)
@@ -504,10 +504,10 @@ struct EmptyProjects: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         VStack(spacing: sp(12)) {
-            Text("Añade la carpeta de un proyecto").font(.system(size: fs(15)))
-            Text("Cada proyecto enseña a la izquierda sus sesiones de Claude Code.")
+            Text("Add a project folder").font(.system(size: fs(15)))
+            Text("Each project shows its Claude Code sessions on the left.")
                 .foregroundStyle(.secondary)
-            Button("Añadir proyecto…") { store.addProjectViaPanel() }
+            Button("Add Project…") { store.addProjectViaPanel() }
                 .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -599,7 +599,7 @@ struct SessionList: View {
     @Environment(AppStore.self) private var store
     let project: Project
 
-    /// In a narrow panel just «Nueva»: its icon still says where.
+    /// In a narrow panel just «New»: its icon still says where.
     private func newMenu(_ label: String) -> some View {
         Menu {
             NewSessionItems()
@@ -616,9 +616,9 @@ struct SessionList: View {
     private var newLabels: [String] {
         let agent = store.agent(for: project.path), place = store.newSessionPlace
         let what = (agent == .claude ? [] : [agent.label]) + (place == .mac ? [] : [place.name])
-        let full = tr("Nueva en \(project.name)")
-        if what.isEmpty { return [full, tr("Nueva en \(shortened(project.name, to: 14))"), tr("Nueva"), ""] }
-        return [([full] + what).joined(separator: " · "), ([tr("Nueva")] + what).joined(separator: " · "), what.joined(separator: " · "), ""]
+        let full = tr("New in \(project.name)")
+        if what.isEmpty { return [full, tr("New in \(shortened(project.name, to: 14))"), tr("New"), ""] }
+        return [([full] + what).joined(separator: " · "), ([tr("New")] + what).joined(separator: " · "), what.joined(separator: " · "), ""]
     }
 
     /// On top, level with the right panel's first group; at the bottom when the projects are above.
@@ -654,22 +654,22 @@ struct SessionList: View {
                     Text(formatMemory(bytes))
                         .font(.system(size: fs(12)).monospacedDigit())
                         .foregroundStyle(.secondary).fixedSize()
-                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sesiones abiertas en este proyecto (aquí, en Cursor o en la terminal)")
+                        .help("\(store.memory.sessionsPerProject[project.path] ?? 0) sessions open in this project (here, in Cursor or in the terminal)")
                 }
             }
                 .frame(minHeight: PanelRows.title)
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
             }
             HStack {
-                Text("Sesiones").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
-                IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Sesión siguiente / anterior")
+                Text("Sessions").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
+                IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Next / previous session")
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     Button { openInFinder(project.path) } label: {
                         Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .help("Abrir la carpeta de \(project.name) en el Finder (⌥⌘O)")
+                    .help("Open the folder of \(project.name) in the Finder (⌥⌘O)")
                     ThreadsButton()
                 }
                 .layoutPriority(1)
@@ -685,7 +685,7 @@ struct SessionList: View {
                     newMenu(l[0]); newMenu(l[1]); newMenu(l[2]); newMenu(l[3])
                 }
                 .layoutPriority(1)
-                .help("Nueva sesión en \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). En la flecha, otro agente u otro sitio")
+                .help("New session in \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). Arrow: another agent or place")
                 Spacer(minLength: 0)
                 IfItFits { Hint("⌘N") }
             }
@@ -699,14 +699,14 @@ struct SessionList: View {
                     Section(isExpanded: Binding(get: { store.showSnoozed }, set: { store.showSnoozed = $0 })) {
                         ForEach(later) { r in clickable(r) }
                     } header: {
-                        Text("Pospuestas · \(later.count)").font(.system(size: fs(12)))
+                        Text("Snoozed · \(later.count)").font(.system(size: fs(12)))
                     }
                 }
                 if !rows.archived.isEmpty {
                     Section(isExpanded: Binding(get: { store.showArchived }, set: { store.showArchived = $0 })) {
                         ForEach(rows.archived) { r in clickable(r) }
                     } header: {
-                        Text("Archivadas · \(rows.archived.count)").font(.system(size: fs(12)))
+                        Text("Archived · \(rows.archived.count)").font(.system(size: fs(12)))
                     }
                 }
             }
@@ -718,19 +718,19 @@ struct SessionList: View {
             .scrollContentBackground(.hidden)
             .contextMenu(forSelectionType: String.self) { ids in
                 if let id = ids.first, let r = all.first(where: { $0.id == id }) {
-                    Button("Abrir") { store.open(r, project: project.path) }
-                    Button("Renombrar…") { store.rename(r) }
+                    Button("Open") { store.open(r, project: project.path) }
+                    Button("Rename…") { store.rename(r) }
                     if store.terminals[id]?.running == true {
                         Divider()
                         if let host = r.host, !host.isEmpty {
-                            Button("Desconectar (sigue en \(host))") { store.stop(id) }
+                            Button("Disconnect (goes on on \(host))") { store.stop(id) }
                         } else {
-                            if r.kind == .claude { Button("Dormir ahora") { store.sleepNow(id) } }
-                            Button("Cerrar sesión") { store.stop(id) }
+                            if r.kind == .claude { Button("Sleep Now") { store.sleepNow(id) } }
+                            Button("Close Session") { store.stop(id) }
                         }
                     } else if r.state == .asleep {
                         Divider()
-                        Button("Cerrar sesión") { store.stop(id) }
+                        Button("Close Session") { store.stop(id) }
                     }
                     Divider()
                     SessionActions(id: id, title: r.title, cwd: r.cwd, deletable: r.kind != .cursor || r.host != nil)
@@ -754,12 +754,12 @@ struct SessionList: View {
     }
 }
 
-/// The arrow of «Nueva».
+/// The arrow of «New».
 struct NewSessionItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         NewSessionChoices()
-        if FaenaStore.shared.isOn { Divider(); Button("Desde una tarea…") { store.openTasks() } }
+        if FaenaStore.shared.isOn { Divider(); Button("From a task…") { store.openTasks() } }
     }
 }
 
@@ -789,7 +789,7 @@ struct PlaceTag: View {
         .background(Capsule().fill(Color.orange.opacity(0.18)))
         .overlay(Capsule().strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.5))
         .lineLimit(1).fixedSize()
-        .help("Esta sesión corre fuera de Hypercoder: \(place)")
+        .help("This session runs outside Hypercoder: \(place)")
     }
 }
 
@@ -895,9 +895,9 @@ struct SessionRowView: View {
     }
 
     @ViewBuilder private var age: some View {
-        if DayStore.shared.returned[row.id] != nil { Image(systemName: "bell.fill").font(.system(size: fs(10))).foregroundStyle(.orange).help("Vuelve hoy: la habías pospuesto") }
+        if DayStore.shared.returned[row.id] != nil { Image(systemName: "bell.fill").font(.system(size: fs(10))).foregroundStyle(.orange).help("Back today: you had snoozed it") }
         if let z = DayStore.shared.plan.snoozed[row.id] {
-            Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary).help(tr("vuelve: \(snoozeText(z.until))"))
+            Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary).help(tr("back: \(snoozeText(z.until))"))
         }
         Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
             .monospacedDigit().lineLimit(1).fixedSize()
@@ -923,21 +923,21 @@ struct SessionRowView: View {
 func compactAge(_ date: Date) -> String {
     let s = max(0, Date().timeIntervalSince(date))
     switch s {
-    case ..<60: return tr("ahora")
+    case ..<60: return tr("now")
     case ..<3600: return "\(Int(s / 60))m"
     case ..<86_400: return "\(Int(s / 3600))h"
     case ..<(86_400 * 30): return "\(Int(s / 86_400))d"
     case ..<(86_400 * 365): return "\(Int(s / (86_400 * 30)))mo"
-    default: return tr("\(Int(s / (86_400 * 365)))a")
+    default: return tr("\(Int(s / (86_400 * 365)))y")
     }
 }
 
 /// Large bar on top of the open session: which project and which session you are looking at.
 /// It has the color of the project's tab and the height of the side panels' two top rows.
-/// «Claude · Este Mac», «Codex · labserver», «Cursor CLI · Nube de Cursor». `host`: nil = this Mac, empty = the cloud.
+/// «Claude · This Mac», «Codex · labserver», «Cursor CLI · Cursor's cloud». `host`: nil = this Mac, empty = the cloud.
 func whereText(_ kind: AgentKind, host: String?) -> String {
-    guard let host else { return kind.label + " · " + tr("Este Mac") }
-    return kind.label + " · " + (host.isEmpty ? tr("Nube de \(kind == .cursor ? "Cursor" : kind.label)") : host)
+    guard let host else { return kind.label + " · " + tr("This Mac") }
+    return kind.label + " · " + (host.isEmpty ? tr("\(kind == .cursor ? "Cursor" : kind.label) Cloud") : host)
 }
 
 /// Which agent a session uses and where it runs, always in sight over it.
@@ -955,8 +955,8 @@ struct WhereTag: View {
         .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.75)))
         .overlay(Capsule().strokeBorder(color.opacity(host == nil ? 0.35 : 0.9), lineWidth: 1))
         .lineLimit(1).fixedSize()
-        .help(host == nil ? tr("Corre en este Mac") : host!.isEmpty ? tr("Corre en la nube: sigue aunque apagues el Mac")
-              : tr("Corre en \(host!): sigue aunque cierres Hypercoder o el Mac"))
+        .help(host == nil ? tr("Runs on this Mac") : host!.isEmpty ? tr("Runs in the cloud: it goes on even if you turn off the Mac")
+              : tr("Runs on \(host!): it goes on even if you quit Hypercoder or close the Mac"))
     }
 }
 
@@ -1003,25 +1003,25 @@ struct SessionDetail: View {
         if let id = store.selection[project.path] {
             if let r = store.remotes[id], r.isCloud, let url = r.url {
                 VStack(spacing: 0) {
-                    SessionBar(project: project, title: r.title ?? tr("Sesión"), state: .archived, kind: r.kind, host: "") {}
+                    SessionBar(project: project, title: r.title ?? tr("Session"), state: .archived, kind: r.kind, host: "") {}
                     CloudPane(session: r, url: url).id(id)
                 }
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
-                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Session"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
                         if let r = t.remote, !r.isCloud { RemoteFolderButton(host: r.host, project: project.path) }
-                        if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), cwd: t.cwd) }
+                        if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd) }
                         if !t.unidentified, t.remote?.isCloud != true {
-                            FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), kind: t.kind, project: project.path)
+                            FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), kind: t.kind, project: project.path)
                         }
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
-                    ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Sesión"), cwd: t.cwd)
+                    ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd)
                     if !t.running {
                         HStack {
-                            Text(t.remote?.isCloud == true ? "No se ha creado en la nube. El motivo está abajo." : t.remote == nil ? "La sesión se ha cerrado." : "Desconectada o terminada. Al reabrirla sigue donde estaba.").font(.system(size: fs(12)))
+                            Text(t.remote?.isCloud == true ? "It wasn't created in the cloud. The reason is below." : t.remote == nil ? "The session has ended." : "Disconnected or ended. Reopen it to pick up where it was.").font(.system(size: fs(12)))
                             Spacer()
-                            Button(t.remote?.isCloud == true ? "Reintentar" : "Reabrir") { store.reopen(id) }
+                            Button(t.remote?.isCloud == true ? "Try Again" : "Reopen") { store.reopen(id) }
                         }
                         .padding(.horizontal, sp(12)).padding(.vertical, sp(6))
                         .background(Color.orange.opacity(0.15))
@@ -1058,9 +1058,9 @@ struct SessionPreview: View {
             SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
                 DayMenu(id: row.id, title: row.title, cwd: row.cwd)
                 if row.host == nil, row.file != nil { FlowSessionMenu(id: row.id, title: row.title, kind: row.kind, project: project.path) }
-                Button("Renombrar…") { store.rename(row) }
+                Button("Rename…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {
-                    HStack(spacing: sp(5)) { Text("Abrir sesión"); Text("↩").foregroundStyle(.white.opacity(0.7)) }
+                    HStack(spacing: sp(5)) { Text("Open Session"); Text("↩").foregroundStyle(.white.opacity(0.7)) }
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -1073,7 +1073,7 @@ struct SessionPreview: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
                         if msgs.isEmpty {
-                            Text(row.file == nil ? "Sin mensajes todavía." : "Cargando…").foregroundStyle(.tertiary)
+                            Text(row.file == nil ? "No messages yet." : "Loading…").foregroundStyle(.tertiary)
                         }
                         ForEach(msgs) { m in
                             PreviewItemView(item: m, onFork: row.kind == .claude ? { u in store.fork(row.id, in: project.path, atUserUuid: u) } : nil).id(m.id)
@@ -1094,12 +1094,12 @@ struct SessionPreview: View {
     }
 
     private var details: String {
-        var parts = [tr("Última actividad \(row.modified.formatted(date: .abbreviated, time: .shortened))")]
+        var parts = [tr("Last activity \(row.modified.formatted(date: .abbreviated, time: .shortened))")]
         let cwd = normPath(row.cwd), proj = normPath(project.path)
         if cwd != proj, cwd.hasPrefix(proj + "/") {
-            parts.append(tr("en \(String(cwd.dropFirst(proj.count + 1)))"))
+            parts.append(tr("in \(String(cwd.dropFirst(proj.count + 1)))"))
         }
-        if case .elsewhere(let place, _) = row.state { parts.append(tr("abierta ahora en \(place)")) }
+        if case .elsewhere(let place, _) = row.state { parts.append(tr("now open in \(place)")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -1109,16 +1109,16 @@ struct ZoomButtons: View {
     var body: some View {
         HStack(spacing: sp(2)) {
             Button { store.zoom(-1) } label: { Text("A").font(.system(size: 10, weight: .medium)).frame(width: 20, height: 18) }
-                .help("Reducir texto (⌘-)")
+                .help("Smaller text (⌘-)")
                 .disabled(store.fontScale <= AppStore.minScale)
             Text("\(Int((store.fontScale * 100).rounded())) %")
                 .font(.system(size: 10.5).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 36)
                 .onTapGesture(count: 2) { store.zoom(0) }
-                .help("Doble clic: tamaño normal (⌘0)")
+                .help("Double-click: actual size (⌘0)")
             Button { store.zoom(1) } label: { Text("A").font(.system(size: 14, weight: .medium)).frame(width: 20, height: 18) }
-                .help("Aumentar texto (⌘+)")
+                .help("Larger text (⌘+)")
                 .disabled(store.fontScale >= AppStore.maxScale)
         }
         .buttonStyle(.plain)
@@ -1136,14 +1136,14 @@ struct PanelButtons: View {
                     .foregroundStyle(store.showLeftPanel ? Color.primary : Color.secondary)
                     .frame(width: 24, height: 20)
             }
-            .help(store.showLeftPanel ? "Esconder las sesiones (⌃⌘S)" : "Mostrar las sesiones (⌃⌘S)")
+            .help(store.showLeftPanel ? "Hide the sessions (⌃⌘S)" : "Show the sessions (⌃⌘S)")
             Hint("⌃⌘S").padding(.trailing, sp(4))
             Button { store.showRightPanel.toggle() } label: {
                 Image(systemName: "sidebar.right").font(.system(size: fs(12)))
                     .foregroundStyle(store.showRightPanel ? Color.primary : Color.secondary)
                     .frame(width: 24, height: 20)
             }
-            .help(store.showRightPanel ? "Esconder el panel derecho (⌥⌘I)" : "Mostrar el panel derecho (⌥⌘I)")
+            .help(store.showRightPanel ? "Hide the right panel (⌥⌘I)" : "Show the right panel (⌥⌘I)")
             Hint("⌥⌘I")
         }
         .buttonStyle(.plain)
@@ -1187,7 +1187,7 @@ struct PanelFontButtons: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .help("Texto de los paneles (doble clic en el porcentaje: 100 %)")
+        .help("Panel text (double-click the percentage: 100%)")
     }
 }
 
@@ -1201,8 +1201,8 @@ struct NewSessionMenuItems: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         let what = whereText(store.newSessionAgent, host: store.newSessionPlace.host)
-        Button(store.currentProject.map { tr("Nueva sesión en \($0.name): \(what)") } ?? tr("Nueva sesión: \(what)")) { store.newSession() }
+        Button(store.currentProject.map { tr("New Session in \($0.name): \(what)") } ?? tr("New Session: \(what)")) { store.newSession() }
             .keyboardShortcut("n")
-        Menu("Nueva sesión con…") { NewSessionChoices() }
+        Menu("New Session With…") { NewSessionChoices() }
     }
 }

@@ -50,8 +50,8 @@ struct CodexLimit: Equatable, Identifiable {
 
     var name: String {
         switch minutes {
-        case 300: return tr("5 horas")
-        case 10_080: return tr("Semana")
+        case 300: return tr("5 hours")
+        case 10_080: return tr("Week")
         default: return minutes % 1440 == 0 ? "\(minutes / 1440) d" : "\(minutes / 60) h"
         }
     }

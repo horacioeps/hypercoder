@@ -17,8 +17,8 @@ struct FlowButtons: View {
     @Environment(FlowStore.self) private var flows
     var body: some View {
         HStack(spacing: 6) {
-            button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Pasa un prompt por varios agentes, en cadena o en paralelo"))
-            button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Un coordinador reparte el trabajo entre varios agentes"))
+            button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Runs a prompt through several agents, one after another or in parallel"))
+            button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("A coordinator divides the work among several agents"))
         }
         .fixedSize()
     }
@@ -52,7 +52,7 @@ struct FlowSessionMenu: View {
     let project: String
     var body: some View {
         Menu {
-            Section("Pasar la última respuesta por…") {
+            Section("Run the Last Answer Through…") {
                 ForEach(flows.workflows) { w in
                     Button { flows.open(.workflows, workflow: w.id, from: id, title: title, kind: kind, project: project) } label: { Text(verbatim: w.name) }
                 }
@@ -63,7 +63,7 @@ struct FlowSessionMenu: View {
             Label { Text(verbatim: "Workflow") } icon: { Image(systemName: "point.3.connected.trianglepath.dotted") }.font(.system(size: fs(11)))
         }
         .menuStyle(.button).buttonStyle(.bordered).controlSize(.small).fixedSize()
-        .help("Pasa la última respuesta de esta sesión por un workflow o un swarm")
+        .help("Runs this session's last answer through a workflow or a swarm")
     }
 }
 
@@ -105,16 +105,16 @@ struct FlowPane: View {
                     }
                 } label: { Text(verbatim: run?.data.title ?? flows.current?.name ?? "Workflow").font(.system(size: fs(14), weight: .bold)) }
                     .menuStyle(.button).buttonStyle(.borderless).fixedSize()
-                    .help("Elegir otro workflow")
+                    .help("Choose another workflow")
                 Menu {
-                    Section("Nuevo a partir de…") {
+                    Section("New From…") {
                         ForEach(FlowTemplate.allCases) { t in Button { flows.add(t) } label: { Text(verbatim: t.name) } }
                     }
                     Divider()
-                    Button("Duplicar") { flows.duplicate() }
-                    Button("Renombrar…") { flows.rename() }
-                    Button("Borrar…") { flows.deleteCurrent() }
-                } label: { Label("Nuevo", systemImage: "plus").font(.system(size: fs(12))) }
+                    Button("Duplicate") { flows.duplicate() }
+                    Button("Rename…") { flows.rename() }
+                    Button("Delete…") { flows.deleteCurrent() }
+                } label: { Label("New workflow", systemImage: "plus").font(.system(size: fs(12))) }
                     .menuStyle(.button).buttonStyle(.borderless).fixedSize()
             } else {
                 Text(verbatim: "Agentic Swarm").font(.system(size: fs(14), weight: .bold))
@@ -125,14 +125,14 @@ struct FlowPane: View {
                 Menu {
                     ForEach(past) { r in
                         Button { flows.show(r.id) } label: {
-                            Text(verbatim: "\(r.data.title) — \(ProjectNames.shown(r.data.project)) · " + (r.isRunning ? tr("en marcha") : r.data.started.formatted(date: .abbreviated, time: .shortened)))
+                            Text(verbatim: "\(r.data.title) — \(ProjectNames.shown(r.data.project)) · " + (r.isRunning ? tr("running") : r.data.started.formatted(date: .abbreviated, time: .shortened)))
                         }
                     }
-                } label: { Label("Resultados · \(past.count)", systemImage: "clock.arrow.circlepath").font(.system(size: fs(12))) }
+                } label: { Label("Results · \(past.count)", systemImage: "clock.arrow.circlepath").font(.system(size: fs(12))) }
                     .menuStyle(.button).buttonStyle(.borderless).fixedSize()
             }
             Button { flows.panel = nil } label: { Image(systemName: "xmark").font(.system(size: fs(11), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Volver a la sesión")
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Back to the session")
         }
         .padding(.horizontal, sp(16)).frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)
     }
@@ -145,11 +145,11 @@ struct FlowPane: View {
         let runs = panel == .swarms ? flows.swarm.mostRuns : flows.current?.steps.count ?? 0
         return VStack(alignment: .leading, spacing: sp(8)) {
             HStack {
-                Text(panel == .swarms ? "Objetivo" : "Prompt").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
+                Text(panel == .swarms ? "Goal" : "Prompt").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
                 if flows.origin != nil {
-                    Text("De la sesión «\(flows.originTitle)»").font(.system(size: fs(11))).foregroundStyle(.secondary).lineLimit(1)
+                    Text("From the session “\(flows.originTitle)”").font(.system(size: fs(11))).foregroundStyle(.secondary).lineLimit(1)
                     Button { flows.origin = nil } label: { Image(systemName: "xmark.circle.fill").font(.system(size: fs(10))) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Desligarlo de esa sesión")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Unlink it from that session")
                 }
                 Spacer()
                 if panel == .swarms { examples }
@@ -159,11 +159,11 @@ struct FlowPane: View {
                 .scrollContentBackground(.hidden).padding(sp(6))
                 .background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.06)))
             HStack(spacing: sp(12)) {
-                Button { flows.start(panel, project: project.path) } label: { Label("Ejecutar", systemImage: "play.fill") }
+                Button { flows.start(panel, project: project.path) } label: { Label("Run", systemImage: "play.fill") }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || runs == 0)
-                Text(panel == .swarms ? "Hasta \(runs) ejecuciones en «\(project.name)». Gastan de los límites de tus planes." : "\(runs) ejecuciones en «\(project.name)». Gastan de los límites de tus planes.")
+                Text(panel == .swarms ? "Up to \(runs) runs in “\(project.name)”. They count towards your plans' limits." : "\(runs) runs in “\(project.name)”. They count towards your plans' limits.")
                     .font(.system(size: fs(11))).foregroundStyle(.secondary).lineLimit(2)
             }
         }
@@ -171,10 +171,10 @@ struct FlowPane: View {
     }
 
     private var examples: some View {
-        Menu("Ejemplos") {
-            Button("Investigar a fondo un tema") { flows.goal = tr("Investiga a fondo este tema, contrasta las fuentes y entrega un informe con enlaces: ") }
-            Button("Buscar fallos en este proyecto") { flows.goal = tr("Busca los fallos más graves de este proyecto. Comprueba cada uno en el código antes de darlo por bueno y ordénalos por importancia, con fichero y línea.") }
-            Button("Ideas y filtro") { flows.goal = tr("Propón muchas ideas distintas, critícalas con dureza y quédate con las tres mejores, explicando por qué, para: ") }
+        Menu("Examples") {
+            Button("Research a topic in depth") { flows.goal = tr("Research this topic in depth, cross-check the sources and deliver a report with links: ") }
+            Button("Find bugs in this project") { flows.goal = tr("Find the most serious bugs in this project. Verify each one in the code before accepting it and sort them by importance, with file and line.") }
+            Button("Ideas and filter") { flows.goal = tr("Propose many different ideas, criticize them harshly and keep the best three, explaining why, for: ") }
         }
         .menuStyle(.button).buttonStyle(.borderless).fixedSize().font(.system(size: fs(11)))
     }
@@ -188,13 +188,13 @@ struct FlowPane: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: r.data.prompt).font(.system(size: fs(12))).lineLimit(2).help(r.data.prompt)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(verbatim: ProjectNames.shown(r.data.project) + " · " + (r.isRunning ? tr("en marcha") : r.wasStopped ? tr("detenido") : tr("terminado")) + " · " + Self.time(r.data.started, r.data.ended))
+                    Text(verbatim: ProjectNames.shown(r.data.project) + " · " + (r.isRunning ? tr("running") : r.wasStopped ? tr("stopped") : tr("finished")) + " · " + Self.time(r.data.started, r.data.ended))
                         .font(.system(size: fs(11))).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
-            if r.isRunning { Button("Detener") { r.stop() } }
-            Button(panel == .swarms ? "Nuevo objetivo" : "Volver al diseño") {
+            if r.isRunning { Button("Stop") { r.stop() } }
+            Button(panel == .swarms ? "New Goal" : "Back to the Design") {
                 if panel == .swarms { flows.shownSwarmRun = nil } else { flows.shownWorkflowRun = nil }
             }
         }
@@ -211,24 +211,24 @@ struct FlowPane: View {
 
     @ViewBuilder private var canvas: some View {
         if let run {
-            FlowCanvas(steps: run.data.steps, results: run.data.results, start: panel == .swarms ? tr("Objetivo") : "Prompt", editable: false, selected: $selected)
+            FlowCanvas(steps: run.data.steps, results: run.data.results, start: panel == .swarms ? tr("Goal") : "Prompt", editable: false, selected: $selected)
         } else if panel == .workflows {
             FlowCanvas(steps: flows.current?.steps ?? [], results: nil, start: "Prompt", editable: true, selected: $selected)
         } else {
-            FlowCanvas(steps: Self.sketch(flows.swarm), results: nil, start: tr("Objetivo"), editable: false, selected: .constant(nil))
+            FlowCanvas(steps: Self.sketch(flows.swarm), results: nil, start: tr("Goal"), editable: false, selected: .constant(nil))
         }
     }
 
     /// How a swarm would look if it used everything it is allowed to.
     static func sketch(_ s: SwarmSetup) -> [FlowStep] {
         let mid = Double(s.agents - 1) / 2
-        var out = [FlowStep(id: "c1", name: tr("Coordinador"), agent: s.coordinator, x: FlowLayout.x(0), y: FlowLayout.y(mid))]
+        var out = [FlowStep(id: "c1", name: tr("Coordinator"), agent: s.coordinator, x: FlowLayout.x(0), y: FlowLayout.y(mid))]
         for r in 1...max(1, s.rounds) {
             let col = Double(r) * 2
             let w = (0..<s.agents).map { i in
-                FlowStep(id: "w\(r)-\(i)", name: tr("Agente \(i + 1)"), agent: s.team.isEmpty ? .claude : s.team[i % s.team.count], canEdit: s.canEdit, inputs: ["c\(r)"], x: FlowLayout.x(col - 1), y: FlowLayout.y(Double(i)))
+                FlowStep(id: "w\(r)-\(i)", name: tr("Agent \(i + 1)"), agent: s.team.isEmpty ? .claude : s.team[i % s.team.count], canEdit: s.canEdit, inputs: ["c\(r)"], x: FlowLayout.x(col - 1), y: FlowLayout.y(Double(i)))
             }
-            out += w + [FlowStep(id: "c\(r + 1)", name: tr("Coordinador") + " \(r + 1)", agent: s.coordinator, inputs: w.map(\.id), x: FlowLayout.x(col), y: FlowLayout.y(mid))]
+            out += w + [FlowStep(id: "c\(r + 1)", name: tr("Coordinator") + " \(r + 1)", agent: s.coordinator, inputs: w.map(\.id), x: FlowLayout.x(col), y: FlowLayout.y(mid))]
         }
         return out
     }
@@ -246,9 +246,9 @@ struct FlowPane: View {
         } else {
             VStack(alignment: .leading, spacing: sp(10)) {
                 AddStepButton(selected: $selected)
-                Text("Pulsa una caja para cambiar su agente, su modelo o su instrucción. Arrástrala para moverla. Para unir dos, arrastra desde el punto de su derecha hasta la otra.")
+                Text("Click a box to change its agent, model or instructions. Drag it to move it. To join two, drag from the dot on its right to the other one.")
                     .font(.system(size: fs(12))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Text("Las cajas que no reciben de otra empiezan a la vez, con tu prompt. El resultado es lo que contestan las que no pasan a ninguna.")
+                Text("Boxes that receive from no other start at the same time, with your prompt. The result is what the ones that pass to no other answer.")
                     .font(.system(size: fs(12))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -265,13 +265,13 @@ private struct AddStepButton: View {
             flows.update { w in
                 // To the right of the selected one, or of the last, and receiving from it.
                 let from = selected.flatMap { w.step($0) } ?? w.steps.max { $0.x < $1.x }
-                var s = FlowStep(name: tr("Paso \(w.steps.count + 1)"), prompt: from == nil ? "{{prompt}}" : tr("Petición:") + "\n{{prompt}}\n\n{{respuestas}}",
+                var s = FlowStep(name: tr("Step \(w.steps.count + 1)"), prompt: from == nil ? "{{prompt}}" : tr("Request:") + "\n{{prompt}}\n\n{{respuestas}}",
                                  inputs: from.map { [$0.id] } ?? [], x: (from?.x ?? FlowLayout.x(-1)) + 188, y: from?.y ?? FlowLayout.y(0))
                 while w.steps.contains(where: { abs($0.x - s.x) < 150 && abs($0.y - s.y) < 60 }) { s.y += 82 }
                 w.steps.append(s)
                 selected = s.id
             }
-        } label: { Label("Añadir paso", systemImage: "plus.rectangle") }
+        } label: { Label("Add Step", systemImage: "plus.rectangle") }
     }
 }
 
@@ -316,7 +316,7 @@ struct FlowCanvas: View {
                 }
                 .allowsHitTesting(false)
                 pill(start, "text.cursor").position(x: 12 + end.width / 2, y: mid)
-                pill(tr("Resultado"), "flag.checkered").position(x: to.x + end.width / 2, y: mid).onTapGesture { selected = nil }
+                pill(tr("Result"), "flag.checkered").position(x: to.x + end.width / 2, y: mid).onTapGesture { selected = nil }
                 ForEach(steps) { s in
                     box(s).position(x: s.x + node.width / 2, y: s.y + node.height / 2)
                 }
@@ -362,7 +362,7 @@ struct FlowCanvas: View {
                 Text(verbatim: s.name).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                 HStack(spacing: 4) {
                     Text(verbatim: s.agent.short + (s.model.isEmpty ? "" : " · " + s.model)).lineLimit(1)
-                    if s.canEdit { Image(systemName: "pencil").help("Puede cambiar ficheros") }
+                    if s.canEdit { Image(systemName: "pencil").help("Can change files") }
                 }
                 .font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
@@ -391,7 +391,7 @@ struct FlowCanvas: View {
                 Circle().fill(Color.accentColor).frame(width: 11, height: 11)
                     .overlay(Circle().strokeBorder(.white.opacity(0.8), lineWidth: 1))
                     .padding(7).contentShape(Circle()).offset(x: 12.5)
-                    .help("Arrastra hasta otra caja para pasarle la respuesta")
+                    .help("Drag to another box to pass it the answer")
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("flow"))
                         .onChanged { link = (s.id, $0.location) }
                         .onEnded { v in
@@ -455,24 +455,24 @@ struct StepForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: sp(10)) {
             HStack(spacing: sp(10)) {
-                TextField("Nombre", text: bind(\.name)).textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+                TextField("Name", text: bind(\.name)).textFieldStyle(.roundedBorder).frame(maxWidth: 220)
                 AgentPicker(agent: bind(\.agent))
                 Spacer(minLength: 0)
                 AddStepButton(selected: $selected)
                 Button(role: .destructive) { flows.update { $0.remove(step.id) }; selected = nil } label: { Image(systemName: "trash") }
-                    .help("Borrar este paso")
+                    .help("Delete this step")
             }
             HStack(spacing: sp(10)) {
-                TextField("Modelo: el habitual", text: bind(\.model)).textFieldStyle(.roundedBorder).frame(maxWidth: 220)
-                    .help("Vacío: el que usa siempre ese agente")
-                Toggle("Puede cambiar ficheros", isOn: bind(\.canEdit))
-                    .help("Si no, solo lee. Los pasos que cambian ficheros se turnan para no pisarse")
+                TextField("Model: the usual one", text: bind(\.model)).textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+                    .help("Empty: the one that agent always uses")
+                Toggle("Can change files", isOn: bind(\.canEdit))
+                    .help("Otherwise it only reads. Steps that change files take turns so they don't clash")
                 Spacer(minLength: 0)
             }
             let others = workflow.steps.filter { $0.id != step.id }
             if !others.isEmpty {
                 HStack(spacing: sp(10)) {
-                    FieldLabel("Recibe de")
+                    FieldLabel("Receives from")
                     ForEach(others) { o in
                         let on = step.inputs.contains(o.id)
                         Toggle(isOn: Binding(get: { on }, set: { v in
@@ -484,11 +484,11 @@ struct StepForm: View {
                     }
                 }
             }
-            FieldLabel("Instrucción")
+            FieldLabel("Instructions")
             TextEditor(text: bind(\.prompt)).font(.system(size: fc(12.5))).frame(minHeight: 110)
                 .scrollContentBackground(.hidden).padding(sp(6))
                 .background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.06)))
-            Text("«{{prompt}}» es lo que pides y «{{respuestas}}», lo que han contestado los pasos anteriores. Si no los pones, se añaden al final.")
+            Text("“{{prompt}}” is what you ask and “{{answers}}”, what the previous steps answered. If you leave them out, they are added at the end.")
                 .font(.system(size: fs(11))).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
         }
         .font(.system(size: fs(12)))
@@ -500,9 +500,9 @@ struct SwarmForm: View {
     var body: some View {
         @Bindable var f = flows
         VStack(alignment: .leading, spacing: sp(12)) {
-            HStack(spacing: sp(10)) { FieldLabel("Coordinador"); AgentPicker(agent: $f.swarm.coordinator) }
+            HStack(spacing: sp(10)) { FieldLabel("Coordinator"); AgentPicker(agent: $f.swarm.coordinator) }
             HStack(spacing: sp(10)) {
-                FieldLabel("Equipo")
+                FieldLabel("Team")
                 ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { k in
                     let on = flows.swarm.team.contains(k)
                     Toggle(isOn: Binding(get: { on }, set: { v in
@@ -511,10 +511,10 @@ struct SwarmForm: View {
                     })) { Text(verbatim: k.short) }.toggleStyle(.checkbox)
                 }
             }
-            Stepper("Agentes a la vez: \(flows.swarm.agents)", value: $f.swarm.agents, in: 1...6)
-            Stepper("Rondas como mucho: \(flows.swarm.rounds)", value: $f.swarm.rounds, in: 1...5)
-            Toggle("Pueden cambiar ficheros (entonces trabajan de uno en uno)", isOn: $f.swarm.canEdit)
-            Text("El coordinador decide qué tareas hacen falta, las reparte y, con lo que le entregan, reparte otra ronda o escribe la respuesta. El dibujo es lo máximo que puede usar.")
+            Stepper("Agents at once: \(flows.swarm.agents)", value: $f.swarm.agents, in: 1...6)
+            Stepper("Rounds at most: \(flows.swarm.rounds)", value: $f.swarm.rounds, in: 1...5)
+            Toggle("They can change files (then they work one at a time)", isOn: $f.swarm.canEdit)
+            Text("The coordinator decides which tasks are needed, gives them out and, with what it gets back, starts another round or writes the answer. The drawing is the most it can use.")
                 .font(.system(size: fs(12))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .font(.system(size: fs(12)))
@@ -536,19 +536,19 @@ struct FlowAnswer: View {
         let text = r?.text ?? run.final
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: sp(10)) {
-                Text(verbatim: step?.name ?? tr("Resultado")).font(.system(size: fs(13), weight: .bold)).lineLimit(1)
+                Text(verbatim: step?.name ?? tr("Result")).font(.system(size: fs(13), weight: .bold)).lineLimit(1)
                 if let step { Text(verbatim: step.agent.short + (r?.started == nil ? "" : " · " + FlowPane.time(r?.started, r?.ended))).font(.system(size: fs(11))).foregroundStyle(.secondary) }
                 Spacer(minLength: 0)
-                if let step, !step.prompt.isEmpty { Button("Instrucción") { showPrompt.toggle() }.popover(isPresented: $showPrompt) { prompt(step.prompt) } }
+                if let step, !step.prompt.isEmpty { Button("Instructions") { showPrompt.toggle() }.popover(isPresented: $showPrompt) { prompt(step.prompt) } }
                 if let step, let r, r.session != nil, r.state == .done {
-                    Button("Abrir su sesión") { flows.openSession(step, r, project: run.data.project) }.help("Sigue la conversación con este agente")
+                    Button("Open Its Session") { flows.openSession(step, r, project: run.data.project) }.help("Go on with the conversation with this agent")
                 }
                 if !text.isEmpty {
                     if let o = run.data.origin, store.terminals[o]?.running == true {
-                        Button("Llevar a la sesión") { flows.insert(text, into: o) }
-                            .help("Lo escribe en «\(store.scannedTitle(o) ?? tr("Sesión"))» sin enviarlo")
+                        Button("Take to the Session") { flows.insert(text, into: o) }
+                            .help("Writes it in “\(store.scannedTitle(o) ?? tr("Session"))” without sending it")
                     }
-                    Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) } label: { Label("Copiar", systemImage: "doc.on.doc") }
+                    Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) } label: { Label("Copy", systemImage: "doc.on.doc") }
                 }
             }
             .controlSize(.small)
@@ -569,12 +569,12 @@ struct FlowAnswer: View {
     private func waiting(_ r: StepResult?) -> LocalizedStringKey {
         if let r {
             switch r.state {
-            case .running: return "Trabajando…"
-            case .stopped: return r.started == nil ? "No se ha ejecutado." : "Detenido antes de terminar."
-            default: return "Esperando a los pasos anteriores."
+            case .running: return "Working…"
+            case .stopped: return r.started == nil ? "It didn't run." : "Stopped before finishing."
+            default: return "Waiting for the previous steps."
             }
         }
-        return run.isRunning ? "El resultado saldrá aquí. Pulsa una caja para ver lo que va contestando." : "No ha dado ningún resultado. Pulsa las cajas para ver por qué."
+        return run.isRunning ? "The result will show here. Click a box to see what it answers." : "It gave no result. Click the boxes to see why."
     }
 
     private func prompt(_ t: String) -> some View {

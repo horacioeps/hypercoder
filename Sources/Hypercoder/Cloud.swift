@@ -36,8 +36,8 @@ enum RunPlace: Hashable {
 
     var name: String {
         switch self {
-        case .mac: return tr("Este Mac")
-        case .cloud: return tr("Nube")
+        case .mac: return tr("This Mac")
+        case .cloud: return tr("Cloud")
         case .ssh(let host): return host
         }
     }
@@ -95,8 +95,8 @@ enum Cloud {
     static func handoff(title: String, messages: [PreviewMessage]) -> String {
         let asked = messages.filter { $0.kind == .user }.suffix(6).map { "- " + $0.text.replacingOccurrences(of: "\n", with: " ").prefix(400) }
         let last = messages.last { $0.kind == .assistant }?.text.suffix(3000) ?? ""
-        return tr("Continúa un trabajo que empecé en otra sesión, «\(title)».") + "\n\n" + tr("Lo último que pedí:") + "\n" + asked.joined(separator: "\n")
-            + "\n\n" + tr("Última respuesta:") + "\n" + last + "\n\n" + tr("Ahora:") + " "
+        return tr("Go on with some work I started in another session, “\(title)”.") + "\n\n" + tr("The last things I asked for:") + "\n" + asked.joined(separator: "\n")
+            + "\n\n" + tr("Last answer:") + "\n" + last + "\n\n" + tr("Now:") + " "
     }
 }
 
@@ -104,10 +104,10 @@ extension AppStore {
     /// Asks for the task, saying what that cloud sees and what it doesn't.
     func askTask(_ kind: AgentKind, prefill: String = "") -> String? {
         let a = NSAlert()
-        a.messageText = tr("Nueva sesión de \(kind.label) en la nube")
+        a.messageText = tr("New \(kind.label) session in the cloud")
         a.informativeText = kind == .claude
-            ? tr("Trabaja con la copia de GitHub de este proyecto: sube antes tus cambios. No tendrá tus skills personales ni tu CLAUDE.md global, y suele trabajar en una rama. Gasta de los límites de tu plan.")
-            : tr("Trabaja con la copia de GitHub de este proyecto. Si tienes cambios sin subir, Cursor los envía a una rama temporal «cursor/cloud-agent-…».")
+            ? tr("It works on this project's GitHub copy: push your changes first. It won't have your personal skills or your global CLAUDE.md, and it usually works on a branch. It counts towards your plan's limits.")
+            : tr("It works on this project's GitHub copy. If you have unpushed changes, Cursor sends them to a temporary “cursor/cloud-agent-…” branch.")
         let scroll = NSTextView.scrollableTextView()
         scroll.frame = NSRect(x: 0, y: 0, width: 460, height: 160)
         scroll.borderType = .bezelBorder
@@ -116,8 +116,8 @@ extension AppStore {
         text.isRichText = false
         text.string = prefill
         a.accessoryView = scroll
-        a.addButton(withTitle: tr("Empezar"))
-        a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Start"))
+        a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = text
         text.setSelectedRange(NSRange(location: (prefill as NSString).length, length: 0))
         text.scrollToEndOfDocument(nil)
@@ -141,26 +141,26 @@ struct CloudPane: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: sp(18)) {
-                Label("Esta sesión corre en la nube", systemImage: "cloud").font(.system(size: fs(17), weight: .semibold))
-                Text("Sigue aunque apagues el Mac y no gasta su memoria. La conversación se lee en \(place) o en su app del móvil, no aquí.")
+                Label("This session runs in the cloud", systemImage: "cloud").font(.system(size: fs(17), weight: .semibold))
+                Text("It goes on even if you turn off the Mac and uses none of its memory. You read the conversation on \(place) or in its mobile app, not here.")
                     .font(.system(size: fs(13))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: sp(10)) {
-                    Button { if let u = URL(string: url) { NSWorkspace.shared.open(u) } } label: { Label("Abrir en \(place)", systemImage: "safari") }
+                    Button { if let u = URL(string: url) { NSWorkspace.shared.open(u) } } label: { Label("Open on \(place)", systemImage: "safari") }
                         .buttonStyle(.borderedProminent)
                     if session.kind == .claude {
-                        Button { store.bringHere(session) } label: { Label("Traer a este Mac", systemImage: "laptopcomputer") }
-                            .help("Abre aquí una copia de la conversación y de su rama. El proyecto no puede tener cambios sin guardar en git")
+                        Button { store.bringHere(session) } label: { Label("Bring to This Mac", systemImage: "laptopcomputer") }
+                            .help("Opens a copy of the conversation and its branch here. The project can't have uncommitted changes")
                     }
                 }
                 .controlSize(.large)
                 if session.kind == .claude {
                     VStack(alignment: .leading, spacing: sp(8)) {
-                        Text("Mandarle un mensaje").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
+                        Text("Send it a message").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
                         TextEditor(text: $message).font(.system(size: fs(13))).frame(height: 110)
                             .scrollContentBackground(.hidden).padding(sp(6))
                             .background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.06)))
                         HStack {
-                            Button("Enviar") { send() }
+                            Button("Send") { send() }
                                 .disabled(sending || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                 .keyboardShortcut(.return, modifiers: .command)
                             if sending { ProgressView().controlSize(.small) }
@@ -184,7 +184,7 @@ struct CloudPane: View {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     sending = false
-                    result = ok ? tr("Enviado. La respuesta sale en la web.") : tr("No se ha podido enviar. Ábrela en la web.")
+                    result = ok ? tr("Sent. The answer shows on the web.") : tr("Couldn't send it. Open it on the web.")
                     if ok, message == sent { message = "" }
                     if ok { store.remoteActivity(session.id) }
                 }
@@ -208,7 +208,7 @@ struct NewSessionChoices: View {
     }
 }
 
-/// «Continuar en…» of a session of this Mac.
+/// «Continue in…» of a session of this Mac.
 struct ContinueItems: View {
     @Environment(AppStore.self) private var store
     let id: String
@@ -218,9 +218,9 @@ struct ContinueItems: View {
             let hosts = kind == .cursor ? [] : store.remoteHosts
             let cloud = kind == .claude || (kind == .cursor && CursorCLISessions.isNewFormat(id))
             if !hosts.isEmpty || cloud {
-                Menu("Continuar en…") {
+                Menu("Continue On…") {
                     ForEach(hosts, id: \.self) { host in Button { store.continueOnHost(s, host: host) } label: { Text(verbatim: host) } }
-                    if cloud { Button("Nube") { store.continueInCloud(s) } }
+                    if cloud { Button("Cloud") { store.continueInCloud(s) } }
                 }
                 .disabled(store.state(of: id) == .working)
             }

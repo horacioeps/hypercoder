@@ -70,14 +70,14 @@ enum FlowText {
             rest = rest[r.upperBound...]
         }
         out += rest
-        if !hasPrompt, !prompt.isEmpty { out += (out.isEmpty ? "" : "\n\n" + tr("Petición original:") + "\n\n") + prompt }
-        if !hasAnswers, !joined.isEmpty { out += "\n\n" + tr("Respuestas anteriores:") + "\n\n" + joined }
+        if !hasPrompt, !prompt.isEmpty { out += (out.isEmpty ? "" : "\n\n" + tr("Original request:") + "\n\n") + prompt }
+        if !hasAnswers, !joined.isEmpty { out += "\n\n" + tr("Previous answers:") + "\n\n" + joined }
         return out
     }
 
     /// Added to every step: your own rules (saving the session, syncing the repository…) are for conversations.
     static var stepRules: String {
-        tr("Eres un paso de un proceso automático: nadie puede contestarte. Responde solo con el resultado, completo, porque es lo único que recibe el paso siguiente, y en el idioma de la petición. No guardes la sesión, no escribas históricos y no hagas commit ni push.")
+        tr("You are a step in an automated process: nobody can answer you. Reply only with the result, complete, because it is all the next step gets, and in the language of the request. Don't save the session, don't write logs or histories, and don't commit or push.")
     }
 }
 
@@ -89,11 +89,11 @@ enum FlowTemplate: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .chain: return tr("Revisión en cadena")
-        case .consensus: return tr("Consenso de tres")
-        case .review: return tr("Revisar una respuesta")
-        case .build: return tr("Planear, hacer y revisar")
-        case .blank: return tr("Workflow vacío")
+        case .chain: return tr("Chain Review")
+        case .consensus: return tr("Consensus of Three")
+        case .review: return tr("Review an Answer")
+        case .build: return tr("Plan, Build and Review")
+        case .blank: return tr("Empty Workflow")
         }
     }
 
@@ -101,29 +101,29 @@ enum FlowTemplate: String, CaseIterable, Identifiable {
         func s(_ name: String, _ agent: AgentKind, _ prompt: String, _ col: Double, _ row: Double, from: [FlowStep] = [], edit: Bool = false) -> FlowStep {
             FlowStep(name: name, agent: agent, prompt: prompt, canEdit: edit, inputs: from.map(\.id), x: FlowLayout.x(col), y: FlowLayout.y(row))
         }
-        let improve = tr("Revisa la respuesta anterior a esta petición. Corrige los errores, comprueba lo dudoso, añade lo que falte y devuelve la versión mejorada completa, no solo comentarios.") + "\n\n" + tr("Petición:") + "\n{{prompt}}\n\n{{respuestas}}"
-        let critic = tr("Busca errores, huecos y afirmaciones sin apoyo en este texto. Di qué cambiarías y por qué, de lo más grave a lo menos.") + "\n\n{{prompt}}"
+        let improve = tr("Review the previous answer to this request. Fix its mistakes, check what is doubtful, add what is missing, and return the whole improved version, not just comments.") + "\n\n" + tr("Request:") + "\n{{prompt}}\n\n{{respuestas}}"
+        let critic = tr("Look for mistakes, gaps and unsupported claims in this text. Say what you would change and why, from most to least serious.") + "\n\n{{prompt}}"
         switch self {
         case .chain:
-            let a = s(tr("Claude responde"), .claude, "{{prompt}}", 0, 0)
-            let b = s(tr("Codex revisa"), .codex, improve, 1, 0, from: [a])
-            let c = s(tr("Cursor revisa"), .cursor, improve, 2, 0, from: [b])
+            let a = s(tr("Claude answers"), .claude, "{{prompt}}", 0, 0)
+            let b = s(tr("Codex reviews"), .codex, improve, 1, 0, from: [a])
+            let c = s(tr("Cursor reviews"), .cursor, improve, 2, 0, from: [b])
             return Workflow(name: name, steps: [a, b, c])
         case .consensus:
             let all = [s("Claude", .claude, "{{prompt}}", 0, 0), s("Codex", .codex, "{{prompt}}", 0, 1), s("Cursor", .cursor, "{{prompt}}", 0, 2)]
-            let end = s(tr("Consenso"), .claude, tr("Varios modelos han contestado por separado a la misma petición. Escribe la mejor respuesta única: quédate con lo que coincide, decide razonando donde discrepan y descarta lo que no se sostenga. Termina con una lista corta de las discrepancias importantes.") + "\n\n" + tr("Petición:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 1, from: all)
+            let end = s(tr("Consensus"), .claude, tr("Several models have answered the same request separately. Write the single best answer: keep what they agree on, decide with reasons where they differ, and drop what doesn't hold up. End with a short list of the important disagreements.") + "\n\n" + tr("Request:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 1, from: all)
             return Workflow(name: name, steps: all + [end])
         case .review:
-            let a = s(tr("Codex critica"), .codex, critic, 0, 0), b = s(tr("Cursor critica"), .cursor, critic, 0, 1)
-            let end = s(tr("Versión final"), .claude, tr("Este es un texto y las críticas de dos revisores. Comprueba qué críticas tienen razón y escribe la versión corregida. Al final, di en pocas líneas qué has cambiado y qué crítica has descartado.") + "\n\n" + tr("Texto:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 0.5, from: [a, b])
+            let a = s(tr("Codex criticizes"), .codex, critic, 0, 0), b = s(tr("Cursor criticizes"), .cursor, critic, 0, 1)
+            let end = s(tr("Final version"), .claude, tr("This is a text and the criticism of two reviewers. Check which points are right and write the corrected version. At the end, say in a few lines what you changed and which criticism you dismissed.") + "\n\n" + tr("Text:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 0.5, from: [a, b])
             return Workflow(name: name, steps: [a, b, end])
         case .build:
-            let a = s(tr("Claude planea"), .claude, tr("Mira el proyecto y escribe un plan concreto para esto, con los ficheros que hay que tocar. No cambies nada.") + "\n\n{{prompt}}", 0, 0)
-            let b = s(tr("Codex lo hace"), .codex, tr("Haz en este proyecto lo que dice el plan. Al acabar, di qué ficheros has cambiado y qué has comprobado.") + "\n\n" + tr("Petición:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 0, from: [a], edit: true)
-            let c = s(tr("Claude revisa"), .claude, tr("Revisa los ficheros que se acaban de cambiar en este proyecto. Di si cumplen la petición y qué errores ves, con fichero y línea. No cambies nada.") + "\n\n" + tr("Petición:") + "\n{{prompt}}\n\n{{respuestas}}", 2, 0, from: [b])
+            let a = s(tr("Claude plans"), .claude, tr("Look at the project and write a concrete plan for this, with the files to touch. Don't change anything.") + "\n\n{{prompt}}", 0, 0)
+            let b = s(tr("Codex builds it"), .codex, tr("Do in this project what the plan says. When you finish, say which files you changed and what you checked.") + "\n\n" + tr("Request:") + "\n{{prompt}}\n\n{{respuestas}}", 1, 0, from: [a], edit: true)
+            let c = s(tr("Claude reviews"), .claude, tr("Review the files just changed in this project. Say whether they fulfil the request and what mistakes you see, with file and line. Don't change anything.") + "\n\n" + tr("Request:") + "\n{{prompt}}\n\n{{respuestas}}", 2, 0, from: [b])
             return Workflow(name: name, steps: [a, b, c])
         case .blank:
-            return Workflow(name: name, steps: [s(tr("Paso \(1)"), .claude, "{{prompt}}", 0, 0)])
+            return Workflow(name: name, steps: [s(tr("Step \(1)"), .claude, "{{prompt}}", 0, 0)])
         }
     }
 }
@@ -182,21 +182,21 @@ struct SwarmPlan: Equatable {
     /// `round` starts at 1; after the last round of work it can only answer.
     static func coordinatorPrompt(goal: String, setup: SwarmSetup, round: Int, reports: [(name: String, text: String)]) -> String {
         let mustEnd = round > setup.rounds
-        var p = tr("Coordinas un equipo de agentes que trabaja para cumplir este objetivo:") + "\n\n\(goal)\n\n"
-        if !reports.isEmpty { p += tr("Lo que han entregado hasta ahora:") + "\n\n" + reports.map { "### \($0.name)\n\n\($0.text)" }.joined(separator: "\n\n") + "\n\n" }
+        var p = tr("You coordinate a team of agents working towards this goal:") + "\n\n\(goal)\n\n"
+        if !reports.isEmpty { p += tr("What they have delivered so far:") + "\n\n" + reports.map { "### \($0.name)\n\n\($0.text)" }.joined(separator: "\n\n") + "\n\n" }
         if mustEnd {
-            p += tr("Ya no quedan rondas. Escribe la respuesta final completa.")
+            p += tr("There are no rounds left. Write the complete final answer.")
         } else {
-            p += tr("Ronda \(round) de \(setup.rounds). Reparte trabajo a \(setup.agents) agentes como mucho, con tareas que se puedan hacer a la vez y sin repetirse. Cada agente solo ve su instrucción y el objetivo, así que explícalo todo en ella. Si ya puedes cumplir el objetivo, no repartas más y escribe la respuesta final.")
-            p += "\n" + tr("Agentes disponibles:") + " " + setup.team.map(\.rawValue).joined(separator: ", ")
+            p += tr("Round \(round) of \(setup.rounds). Give work to \(setup.agents) agents at most, with tasks that can be done at the same time and don't overlap. Each agent only sees its instruction and the goal, so explain everything in it. If you can already fulfil the goal, give out no more work and write the final answer.")
+            p += "\n" + tr("Available agents:") + " " + setup.team.map(\.rawValue).joined(separator: ", ")
         }
-        p += "\n\n" + tr("Contesta solo con este JSON, sin nada más:") + "\n"
+        p += "\n\n" + tr("Reply only with this JSON, nothing else:") + "\n"
         p += mustEnd ? #"{"tasks": [], "answer": "…"}"# : #"{"tasks": [{"agent": "\#(setup.team.first?.rawValue ?? "claude")", "title": "…", "instruction": "…"}], "answer": ""}"#
         return p
     }
 
     static func workerPrompt(goal: String, instruction: String) -> String {
-        tr("Formas parte de un equipo con este objetivo:") + "\n\n\(goal)\n\n" + tr("Tu tarea, y solo esa:") + "\n\n\(instruction)"
+        tr("You are part of a team with this goal:") + "\n\n\(goal)\n\n" + tr("Your task, and only this one:") + "\n\n\(instruction)"
     }
 }
 
@@ -245,7 +245,7 @@ enum HeadlessAgent {
             func file(_ n: String) -> URL { dir.appendingPathComponent(n) }
             let text = s.agent == .codex ? FlowText.stepRules + "\n\n" + prompt : prompt // it takes no separate rules
             guard let c = command(s, claude: claude, env: env, promptFile: file("prompt").path, answerFile: file("answer").path, session: s.agent == .codex ? nil : session) else {
-                done(Answer(error: tr("\(s.agent.label) no está instalado en este Mac."))); return
+                done(Answer(error: tr("\(s.agent.label) isn't installed on this Mac."))); return
             }
             do {
                 try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -295,7 +295,7 @@ enum HeadlessAgent {
         a.text = a.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if a.error == nil, code != 0 || a.text.isEmpty {
             let why = (err.isEmpty ? out : err).trimmingCharacters(in: .whitespacesAndNewlines).suffix(800)
-            a.error = why.isEmpty ? tr("Ha terminado sin contestar (código \(Int(code))).") : String(why)
+            a.error = why.isEmpty ? tr("It ended without an answer (code \(Int(code))).") : String(why)
         }
         return a
     }
@@ -362,7 +362,7 @@ final class FlowRun: Identifiable {
     }
 
     convenience init(swarm: SwarmSetup, goal: String, project: String, origin: String? = nil) {
-        let first = FlowStep(name: tr("Coordinador"), agent: swarm.coordinator, x: FlowLayout.x(0), y: FlowLayout.y(Double(swarm.agents - 1) / 2), turn: 1)
+        let first = FlowStep(name: tr("Coordinator"), agent: swarm.coordinator, x: FlowLayout.x(0), y: FlowLayout.y(Double(swarm.agents - 1) / 2), turn: 1)
         self.init(Saved(id: UUID().uuidString.lowercased(), title: String(goal.replacingOccurrences(of: "\n", with: " ").prefix(60)), project: project, prompt: goal,
                         steps: [first], results: [:], swarm: swarm, started: Date(), origin: origin))
     }
@@ -404,14 +404,14 @@ final class FlowRun: Identifiable {
         let prompt: String
         if let swarm = data.swarm, let turn = s.turn {
             let reports = data.steps.filter { $0.turn == nil && $0.id != s.id }.map { w in
-                (name: "\(w.name) (\(w.agent.label))", text: (result(w.id).state == .done ? "" : tr("No lo ha terminado:") + " ") + result(w.id).text)
+                (name: "\(w.name) (\(w.agent.label))", text: (result(w.id).state == .done ? "" : tr("Didn't finish it:") + " ") + result(w.id).text)
             }
             prompt = SwarmPlan.coordinatorPrompt(goal: data.prompt, setup: swarm, round: turn, reports: reports)
         } else if data.swarm != nil {
             prompt = s.prompt // already complete
         } else {
             prompt = FlowText.fill(s.prompt, prompt: data.prompt, answers: s.inputs.compactMap { i in
-                data.steps.first { $0.id == i }.map { ($0.name, result(i).state == .done ? result(i).text : tr("(No ha contestado.)")) }
+                data.steps.first { $0.id == i }.map { ($0.name, result(i).state == .done ? result(i).text : tr("(Did not answer.)")) }
             })
         }
         if data.swarm != nil, let i = data.steps.firstIndex(where: { $0.id == s.id }) { data.steps[i].prompt = prompt } // to be able to read it
@@ -441,13 +441,13 @@ final class FlowRun: Identifiable {
             data.results[s.id]?.text = p.answer ?? text
             return
         }
-        data.results[s.id]?.text = tr("Ha repartido:") + "\n\n" + p.tasks.map { "- **\($0.agent.label) · \($0.title):** \($0.instruction)" }.joined(separator: "\n")
+        data.results[s.id]?.text = tr("It has given out:") + "\n\n" + p.tasks.map { "- **\($0.agent.label) · \($0.title):** \($0.instruction)" }.joined(separator: "\n")
         let col = Double(round - 1) * 2, middle = Double(swarm.agents - 1) / 2
         let workers = p.tasks.enumerated().map { i, t in
             FlowStep(name: t.title, agent: t.agent, prompt: SwarmPlan.workerPrompt(goal: data.prompt, instruction: t.instruction), canEdit: swarm.canEdit, inputs: [s.id],
                      x: FlowLayout.x(col + 1), y: FlowLayout.y(middle - Double(p.tasks.count - 1) / 2 + Double(i)))
         }
-        let next = FlowStep(name: tr("Coordinador") + " \(round + 1)", agent: swarm.coordinator, inputs: workers.map(\.id), x: FlowLayout.x(col + 2), y: FlowLayout.y(middle), turn: round + 1)
+        let next = FlowStep(name: tr("Coordinator") + " \(round + 1)", agent: swarm.coordinator, inputs: workers.map(\.id), x: FlowLayout.x(col + 2), y: FlowLayout.y(middle), turn: round + 1)
         data.steps += workers + [next]
     }
 
@@ -534,11 +534,11 @@ final class FlowStore {
     func rename() {
         guard let w = current else { return }
         let a = NSAlert()
-        a.messageText = tr("Nombre del workflow")
+        a.messageText = tr("Workflow name")
         let f = NSTextField(string: w.name)
         f.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
         a.accessoryView = f
-        a.addButton(withTitle: tr("Guardar")); a.addButton(withTitle: tr("Cancelar"))
+        a.addButton(withTitle: tr("Save")); a.addButton(withTitle: tr("Cancel"))
         a.window.initialFirstResponder = f
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let n = f.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -548,9 +548,9 @@ final class FlowStore {
     func deleteCurrent() {
         guard let w = current else { return }
         let a = NSAlert()
-        a.messageText = tr("¿Borrar el workflow «\(w.name)»?")
-        a.informativeText = tr("Los resultados que ya ha dado se conservan.")
-        a.addButton(withTitle: tr("Borrar")); a.addButton(withTitle: tr("Cancelar"))
+        a.messageText = tr("Delete the workflow “\(w.name)”?")
+        a.informativeText = tr("The results it has already given are kept.")
+        a.addButton(withTitle: tr("Delete")); a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         workflows.removeAll { $0.id == w.id }
         if workflows.isEmpty { workflows = [FlowTemplate.chain.make()] }
@@ -587,7 +587,7 @@ final class FlowStore {
         let c = UNMutableNotificationContent()
         c.title = r.data.title
         c.subtitle = ProjectNames.shown(r.data.project)
-        c.body = r.failed ? tr("Ha terminado con errores.") : tr("Ha terminado.")
+        c.body = r.failed ? tr("Finished with errors.") : tr("Finished.")
         c.sound = .default
         c.userInfo = ["flowRun": r.id]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: r.id, content: c, trigger: nil))
@@ -604,9 +604,9 @@ final class FlowStore {
     func confirmStop() -> Bool {
         guard !running.isEmpty else { return true }
         let a = NSAlert()
-        a.messageText = tr("Hay un workflow o un swarm en marcha")
-        a.informativeText = tr("Si sigues, se corta y se pierde lo que estaba haciendo:") + "\n" + running.map { "• " + $0.data.title }.joined(separator: "\n")
-        a.addButton(withTitle: tr("Cancelar")); a.addButton(withTitle: tr("Continuar"))
+        a.messageText = tr("A workflow or a swarm is running")
+        a.informativeText = tr("If you go on, it stops and loses what it was doing:") + "\n" + running.map { "• " + $0.data.title }.joined(separator: "\n")
+        a.addButton(withTitle: tr("Cancel")); a.addButton(withTitle: tr("Continue"))
         return a.runModal() == .alertSecondButtonReturn
     }
 
@@ -646,7 +646,7 @@ final class FlowStore {
         // The whole last answer: its texts since your last message.
         let from = messages[..<i].lastIndex { $0.kind == .user }
         let answer = messages[((from ?? -1) + 1)...i].filter { $0.kind == .assistant }.map(\.text).joined(separator: "\n\n")
-        return (from.map { tr("Había pedido:") + "\n" + messages[$0].text + "\n\n" } ?? "") + tr("Y la respuesta fue:") + "\n" + answer
+        return (from.map { tr("I had asked:") + "\n" + messages[$0].text + "\n\n" } ?? "") + tr("And the answer was:") + "\n" + answer
     }
 
     /// Writes a result in the session's input, without sending it.

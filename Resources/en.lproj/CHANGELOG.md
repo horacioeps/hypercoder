@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.19.3 · 2026-12-28
+
+- The texts inside the code are now written in English too, and Spanish is the translation. Nothing changes on screen, except that «New» in Workflows now says «New workflow».
+
 ## 0.19.2 · 2026-12-27
 
 - Hypercoder is now in English from the first launch, whatever language the Mac is in. Spanish is still in Settings → Language.

@@ -17,7 +17,7 @@ struct ModeSwitch: View {
         .labelsHidden()
         .fixedSize()
         .controlSize(.small)
-        .help("Cambiar entre chat y terminal (⌘T)")
+        .help("Switch between chat and terminal (⌘T)")
     }
 }
 
@@ -54,7 +54,7 @@ struct ChatPane: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
                         if msgs.isEmpty {
-                            Text("Escribe abajo para empezar.").foregroundStyle(.tertiary)
+                            Text("Type below to start.").foregroundStyle(.tertiary)
                                 .font(.system(size: fc(13)))
                                 .padding(.top, sp(40))
                         }
@@ -85,9 +85,9 @@ struct ChatPane: View {
                 if working {
                     HStack(spacing: sp(8)) {
                         ProgressView().controlSize(.small)
-                        Text("Claude está trabajando…").font(.system(size: fc(12))).foregroundStyle(.secondary)
+                        Text("Claude is working…").font(.system(size: fc(12))).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Detener (Esc)") { store.interrupt(id) }
+                        Button("Stop (Esc)") { store.interrupt(id) }
                             .buttonStyle(.borderless).font(.system(size: fc(12)))
                     }
                     .padding(.horizontal, sp(6))
@@ -120,10 +120,10 @@ struct ChatPane: View {
     private func composer(id: String, working: Bool) -> some View {
         VStack(alignment: .leading, spacing: sp(6)) {
             if images > 0 {
-                Label(images == 1 ? tr("1 imagen adjunta") : tr("\(images) imágenes adjuntas"), systemImage: "photo")
+                Label(images == 1 ? tr("1 image attached") : tr("\(images) images attached"), systemImage: "photo")
                     .font(.system(size: fc(11.5))).foregroundStyle(.secondary)
             }
-            TextField("Escribe a Claude…  (Intro envía · ⇧Intro nueva línea · ⌘V pega imágenes)", text: $draft, axis: .vertical)
+            TextField("Message Claude…  (Return sends · ⇧Return new line · ⌘V pastes images)", text: $draft, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: fc(13.5)))
                 .lineLimit(1...10)
@@ -146,7 +146,7 @@ struct ChatPane: View {
                 }
             HStack {
                 Button { attachFiles() } label: { Image(systemName: "paperclip") }
-                    .buttonStyle(.borderless).help("Adjuntar archivos (se envía su ruta)")
+                    .buttonStyle(.borderless).help("Attach files (their path is sent)")
                 Spacer()
                 Button { submit(id) } label: {
                     Image(systemName: "arrow.up").font(.system(size: 12, weight: .bold))
@@ -174,7 +174,7 @@ struct ChatPane: View {
     private func submit(_ id: String) {
         let text = draft
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || images > 0 else { return }
-        store.send(text.isEmpty ? tr("Mira la imagen.") : text, to: id)
+        store.send(text.isEmpty ? tr("Look at the image.") : text, to: id)
         draft = ""
         images = 0
     }
@@ -198,11 +198,11 @@ struct PromptCard: View {
         VStack(alignment: .leading, spacing: sp(8)) {
             HStack(spacing: sp(6)) {
                 Image(systemName: "questionmark.circle.fill").foregroundStyle(.orange)
-                Text(prompt.question.isEmpty ? tr("Claude te pregunta:") : prompt.question)
+                Text(prompt.question.isEmpty ? tr("Claude is asking:") : prompt.question)
                     .font(.system(size: fc(12.5), weight: .semibold))
                     .lineLimit(3)
                 Spacer()
-                Button("Ver en terminal") { showTerminal() }.buttonStyle(.link).font(.system(size: fc(11.5)))
+                Button("Show in terminal") { showTerminal() }.buttonStyle(.link).font(.system(size: fc(11.5)))
             }
             ForEach(prompt.options, id: \.key) { o in
                 Button { answer(o.key) } label: {

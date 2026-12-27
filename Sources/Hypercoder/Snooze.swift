@@ -32,13 +32,13 @@ struct SnoozeRule: Codable, Hashable {
     }
 
     @MainActor var label: String {
-        if let hours { return hours == 1 ? tr("Dentro de 1 hora") : tr("Dentro de \(hours) horas") }
+        if let hours { return hours == 1 ? tr("In 1 hour") : tr("In \(hours) hours") }
         let at = String(format: "%d:%02d", time / 60, time % 60)
-        if let weekday { return tr("El \(Calendar.current.weekdaySymbols[(weekday - 1) % 7]) de la semana que viene, \(at)") }
+        if let weekday { return tr("\(Calendar.current.weekdaySymbols[(weekday - 1) % 7]) next week, \(at)") }
         switch days ?? 0 {
-        case 0: return tr("Hoy a las \(at)")
-        case 1: return tr("Mañana a las \(at)")
-        default: return tr("En \(days ?? 0) días a las \(at)")
+        case 0: return tr("Today at \(at)")
+        case 1: return tr("Tomorrow at \(at)")
+        default: return tr("In \(days ?? 0) days at \(at)")
         }
     }
 }
@@ -101,11 +101,11 @@ struct SnoozePanel: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: sp(8)) {
                 Image(systemName: "clock.fill").foregroundStyle(.secondary)
-                Text("Posponer «\(target.title)»").font(.system(size: fs(14), weight: .semibold)).lineLimit(1).truncationMode(.tail)
+                Text("Snooze “\(target.title)”").font(.system(size: fs(14), weight: .semibold)).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: sp(12))
                 Button { close() } label: { Image(systemName: "xmark").font(.system(size: fs(11), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction).help("Cancelar (Esc)")
-                    .accessibilityLabel(Text("Cancelar (Esc)"))
+                    .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction).help("Cancel (Esc)")
+                    .accessibilityLabel(Text("Cancel (Esc)"))
             }
             .padding(.horizontal, sp(14)).padding(.vertical, sp(10))
             Divider()
@@ -135,9 +135,9 @@ struct SnoozePanel: View {
     private var most: some View {
         let top = SnoozeUse.top(DayStore.shared.uses, now: now)
         return VStack(alignment: .leading, spacing: sp(1)) {
-            heading("Más usadas")
+            heading("Most used")
             if top.isEmpty {
-                Text("Aquí saldrán las que más uses.").font(.system(size: fs(11))).foregroundStyle(.secondary)
+                Text("The ones you use most will appear here.").font(.system(size: fs(11))).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, sp(8))
             }
             ForEach(top, id: \.rule) { u in
@@ -155,7 +155,7 @@ struct SnoozePanel: View {
 
     private var moments: some View {
         VStack(alignment: .leading, spacing: sp(1)) {
-            heading("Cuándo vuelve")
+            heading("When it comes back")
             ForEach(SnoozeOption.allCases, id: \.self) { o in
                 let d = o.date(from: now)
                 SnoozeChoice(marked: option == o) { snooze(o.date(from: Date()), rule: o.rule) } label: {
@@ -168,13 +168,13 @@ struct SnoozePanel: View {
             }
             Divider().padding(.vertical, sp(6))
             HStack {
-                Text("Otro momento").font(.system(size: fs(12), weight: .medium))
+                Text("Another time").font(.system(size: fs(12), weight: .medium))
                 Spacer(minLength: sp(6))
                 DatePicker("", selection: Binding(get: { date }, set: { date = $0; option = nil }), displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden().datePickerStyle(.field).font(.system(size: fs(12)))
             }
             .padding(.horizontal, sp(8))
-            Button { snooze(date) } label: { Text("Posponer hasta \(snoozeText(date))").lineLimit(1).frame(maxWidth: .infinity) }
+            Button { snooze(date) } label: { Text("Snooze until \(snoozeText(date))").lineLimit(1).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(date <= now)
                 .padding(.horizontal, sp(8)).padding(.top, sp(6))
         }
@@ -214,7 +214,7 @@ struct SnoozePanel: View {
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { if !past { pick(d); snooze(date) } }
             .simultaneousGesture(TapGesture().onEnded { if !past { pick(d) } })
-            .help(busy ? tr("Ya hay sesiones que vuelven ese día") : "")
+            .help(busy ? tr("Some sessions already come back that day") : "")
             .accessibilityAddTraits(.isButton)
     }
 
@@ -299,24 +299,24 @@ struct ReturnedBanner: View {
             VStack(alignment: .leading, spacing: sp(6)) {
                 HStack(spacing: sp(7)) {
                     Image(systemName: "bell.fill").foregroundStyle(.orange)
-                    Text("Vuelve hoy: la pospusiste hasta \(snoozeText(r.at)). ¿Qué hacemos?").font(.system(size: fs(12.5), weight: .semibold))
+                    Text("Back today: you snoozed it until \(snoozeText(r.at)). What’s next?").font(.system(size: fs(12.5), weight: .semibold))
                     Spacer(minLength: 0)
                     Button { DayStore.shared.forgetReturned(id) } label: { Image(systemName: "xmark").font(.system(size: fs(10), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Quitar este aviso; la sesión no se toca")
-                        .accessibilityLabel(Text("Quitar este aviso; la sesión no se toca"))
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Dismiss this reminder; the session isn’t touched")
+                        .accessibilityLabel(Text("Dismiss this reminder; the session isn’t touched"))
                 }
-                if let you = last.you { line("Lo último que pediste:", you, 2) }
-                if let agent = last.agent { line("Lo último que hizo:", agent, 4) }
+                if let you = last.you { line("The last thing you asked:", you, 2) }
+                if let agent = last.agent { line("The last thing it did:", agent, 4) }
                 HStack(spacing: sp(8)) {
                     if store.recapAsked[id] != nil {
                         ProgressView().controlSize(.small)
-                        Text("Preguntando a la sesión…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                        Text("Asking the session…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
                     } else {
-                        Button("Que me lo resuma y me pregunte") { store.askRecap(id) }
-                            .help("Le escribe a la sesión que te recuerde lo último hecho y lo pendiente, y que te pregunte cómo seguir, sin hacer nada más")
+                        Button("Recap and ask me") { store.askRecap(id) }
+                            .help("Tells the session to remind you what was done last and what is pending, and to ask you how to go on, without doing anything else")
                     }
-                    Button("Posponer otra vez…") { store.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
-                    Button("Archivar") { store.archive(id) }
+                    Button("Snooze again…") { store.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
+                    Button("Archive") { store.archive(id) }
                 }
                 .controlSize(.small)
             }
@@ -360,7 +360,7 @@ extension AppStore {
                   t.view.getTerminal().bracketedPasteMode, TerminalPrompt.detect(in: t.view.getTerminal()) == nil else { continue }
             recapAsked[id] = nil
             guard !t.draft.hasDraft else { NSSound.beep(); continue }
-            send(tr("Recuérdame en pocas líneas qué fue lo último que hicimos y qué queda pendiente, y pregúntame qué hacemos ahora. No hagas nada más todavía."), to: id)
+            send(tr("Remind me in a few lines what we did last and what is still pending, and ask me what to do now. Don’t do anything else yet."), to: id)
         }
     }
 }
