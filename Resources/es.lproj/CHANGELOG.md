@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.20.0 · 2026-12-28
+
+- Si dejas el ratón quieto 4 segundos sobre un botón, una tarjeta explica lo que es. Haz clic en la tarjeta para leer más en el manual. El tiempo se cambia, o se quita, en Ajustes → Ayuda.
+- La app tiene un manual: la interrogación de la barra superior, o el menú Ayuda. Tiene índice, buscador y su propio tamaño de letra (A− y A+, o ⌘+ y ⌘− mientras está abierto).
+
 ## 0.19.6 · 2026-12-28
 
 - Al añadir un proyecto (⌘O) salen también, a la izquierda, los que más abres, con las veces que has abierto cada uno desde que Hypercoder lleva la cuenta.

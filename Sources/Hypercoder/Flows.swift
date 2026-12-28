@@ -476,7 +476,7 @@ final class FlowStore {
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     /// Shown in the center, instead of the session.
-    var panel: FlowPanel?
+    var panel: FlowPanel? { didSet { AppStore.shared.manualAt = nil } }
     var workflows: [Workflow] = [] { didSet { save(workflows, "workflows") } }
     var currentId: String? { didSet { defaults.set(currentId, forKey: "workflow") } }
     var swarm = SwarmSetup() { didSet { save(swarm, "swarm") } }

@@ -38,7 +38,7 @@ struct FlowButtons: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(help).explains(p == .swarms ? "swarms" : "workflows")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -63,7 +63,7 @@ struct FlowSessionMenu: View {
             Label { Text(verbatim: "Workflow") } icon: { Image(systemName: "point.3.connected.trianglepath.dotted") }.font(.system(size: fs(11)))
         }
         .menuStyle(.button).buttonStyle(.bordered).controlSize(.small).fixedSize()
-        .help("Runs this session's last answer through a workflow or a swarm")
+        .help("Runs this session's last answer through a workflow or a swarm").explains("workflow-button")
     }
 }
 

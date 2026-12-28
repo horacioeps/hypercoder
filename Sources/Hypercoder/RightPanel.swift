@@ -401,6 +401,10 @@ struct RightPanel: View {
 
     // MARK: Building blocks
 
+    /// Section of the manual about each card.
+    private static let topics = ["sesiones": "open-sessions", "tema": "theme", "faena": "faena", "fork": "fork",
+                                 "contexto": "context", "tokens": "tokens", "limites": "limits", "git": "git"]
+
     private func card<C: View>(_ name: String.LocalizationValue, key: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         let open = !store.collapsedCards.contains(key)
         let plain = store.style.separadores
@@ -418,12 +422,16 @@ struct RightPanel: View {
             }
             .frame(height: key == "sesiones" ? PanelRows.header : nil)
             .contentShape(Rectangle())
+            .explains(Self.topics[key] ?? "right-panel")
             .onTapGesture {
                 withAnimation(store.style.movimiento ? .easeInOut(duration: 0.18) : nil) {
                     if store.collapsedCards.contains(key) { store.collapsedCards.remove(key) } else { store.collapsedCards.insert(key) }
                 }
             }
-            if open { content() }
+            if open {
+                // Its data are explained too, but not each session of the list.
+                if key == "sesiones" { content() } else { VStack(alignment: .leading, spacing: sp(8)) { content() }.explains(Self.topics[key] ?? "right-panel") }
+            }
         }
         .padding(plain ? 0 : sp(12))
         .padding(.vertical, plain && key != "sesiones" ? sp(4) : 0)
@@ -481,7 +489,7 @@ struct FoldAllButton: View {
             .foregroundStyle(.secondary)
             Hint("⌥⌘P")
         }
-        .help(folded ? "Unfold every section of the panel" : "Fold every section of the panel")
+        .help(folded ? "Unfold every section of the panel" : "Fold every section of the panel").explains("fold")
     }
 }
 

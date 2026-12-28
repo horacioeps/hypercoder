@@ -149,7 +149,7 @@ extension AppStore {
                 Spacer(minLength: 0)
                 if let note { Text(verbatim: note).font(.system(size: fs(11.5))).foregroundStyle(.tertiary).lineLimit(1) }
             }
-            .padding(.horizontal, sp(14)).padding(.vertical, sp(9))
+            .padding(.horizontal, sp(14)).padding(.vertical, sp(9)).explains("project-lists")
             Divider()
             ScrollView {
                 LazyVStack(spacing: sp(1)) { rows }.padding(sp(6))
@@ -282,7 +282,7 @@ struct ProjectHistoryPanels: View {
             } else {
                 Button { discard(p) } label: { Image(systemName: "trash").frame(width: 24, height: 22).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Move the folder to the Trash")
+                    .help("Move the folder to the Trash").explains("project-lists")
                     .accessibilityLabel("Move the folder to the Trash")
             }
         }

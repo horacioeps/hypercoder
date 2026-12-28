@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.20.0 · 2026-12-28
+
+- Leave the mouse still on a button for 4 seconds and a card explains what it is. Click the card to read more in the manual. You can change the time or turn it off in Settings → Help.
+- The app has a manual: the question mark in the top bar, or the Help menu. It has contents, a search box and its own text size (A− and A+, or ⌘+ and ⌘− while it is open).
+
 ## 0.19.6 · 2026-12-28
 
 - Adding a project (⌘O) also shows, on the left, the ones you open most, with how many times you have opened each since Hypercoder keeps count.

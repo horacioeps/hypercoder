@@ -25,6 +25,13 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("Help") {
+                Toggle("Explain a button when the mouse rests on it", isOn: $s.explainsButtons)
+                Picker("After", selection: $s.explainAfter) {
+                    ForEach(Explainer.delays, id: \.self) { Text("\(Int($0)) seconds").tag($0) }
+                }
+                .disabled(!store.explainsButtons)
+            }
             Section("Memory") {
                 Picker("Put idle sessions to sleep", selection: $s.sleepMinutes) {
                     Text("After 15 minutes").tag(15.0)

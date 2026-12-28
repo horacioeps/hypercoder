@@ -239,7 +239,7 @@ struct RemoteFolderButton: View {
             .frame(width: sp(24), height: sp(20)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(opening)
-        .help(tr("Open this project’s folder on \(host) in the Finder"))
+        .help(tr("Open this project’s folder on \(host) in the Finder")).explains("remote-folder")
         .accessibilityLabel(tr("Open this project’s folder on \(host) in the Finder"))
     }
 }

@@ -101,6 +101,7 @@
 - **What's new:** click the version number at the foot of the right panel (or use the Help menu) to see what each version brought.
 - **Only the result:** a switch in Settings makes Claude sessions show your last message and the answer, without the steps in between.
 - **Light and dark** follow the system, Claude Code's theme in the terminal included. Style presets, Classic or Apple, with eleven parts you can toggle one by one.
+- **Help on every button:** leave the mouse still on one for 4 seconds and a card explains it; a click on the card opens the built-in manual at that section. The manual (the question mark in the top bar) has contents, search and its own text size.
 - **Every shortcut** is listed in a window (⌘/) and can be shown next to its button (⌃⌘K).
 - **English and Spanish** interface (Settings → Language).
 - **Restart notice:** when a newer build is installed over the running app, a strip offers to restart, and your sessions reopen.

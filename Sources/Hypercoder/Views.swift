@@ -12,7 +12,7 @@ struct RootView: View {
             if let p = store.currentProject {
                 ProjectView(project: p).id(p.path)
             } else {
-                EmptyProjects()
+                if let at = store.manualAt { ManualPane(at: at) } else { EmptyProjects() }
             }
         }
         .ignoresSafeArea(.container, edges: .top)
@@ -67,7 +67,7 @@ struct TabBar: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .help("Add project (⌘O)")
+                    .help("Add project (⌘O)").explains("add-project")
                     Hint("⌘O").padding(.trailing, sp(6))
                     if (2...4).contains(store.shownProjects.count) { // with more, the room is for their names
                         Hint("⌘W ⇧⌘W · ⌘1…9").help("Next / previous project · go to one")
@@ -99,11 +99,12 @@ struct TabBar: View {
             .foregroundStyle(store.showHints ? Color.primary : Color.secondary)
         }
         .buttonStyle(.plain)
-        .help(store.showHints ? "Hide the shortcuts next to the buttons (⌃⌘K)" : "Show the shortcuts next to the buttons (⌃⌘K)")
+        .help(store.showHints ? "Hide the shortcuts next to the buttons (⌃⌘K)" : "Show the shortcuts next to the buttons (⌃⌘K)").explains("hints")
         .padding(.trailing, sp(12))
-        ZoomButtons().padding(.trailing, sp(4))
+        ManualButton().padding(.trailing, sp(12))
+        ZoomButtons().explains("text-size").padding(.trailing, sp(4))
         Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Chat and terminal text")
-        PanelButtons().padding(.trailing, sp(10))
+        PanelButtons().explains("panels").padding(.trailing, sp(10))
     }
 }
 
@@ -116,7 +117,7 @@ struct WorkModeButton: View {
                 .foregroundStyle(.secondary).frame(width: 20, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(store.hidingPersonal ? "Work view (⌃⌘H)" : "Hide personal projects (⌃⌘H)")
+        .help(store.hidingPersonal ? "Work view (⌃⌘H)" : "Hide personal projects (⌃⌘H)").explains("work-view")
         .accessibilityLabel(Text("Work view (⌃⌘H)"))
     }
 }
@@ -135,7 +136,7 @@ struct MemoryButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Total memory: Hypercoder (\(formatMemory(store.memory.app))) + the sessions of the open projects")
+        .help("Total memory: Hypercoder (\(formatMemory(store.memory.app))) + the sessions of the open projects").explains("memory")
         .popover(isPresented: $s.showMemoryList, arrowEdge: .bottom) { MemoryList() }
     }
 }
@@ -269,7 +270,7 @@ struct RestartBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(store.restartPending ? "Waiting until no session would lose anything; click to cancel" : "Restarts Hypercoder and reopens your sessions")
+                .help(store.restartPending ? "Waiting until no session would lose anything; click to cancel" : "Restarts Hypercoder and reopens your sessions").explains("restart")
             }
             .padding(.vertical, sp(6)).padding(.horizontal, sp(12))
             .frame(maxWidth: .infinity)
@@ -370,7 +371,7 @@ struct ProjectList: View {
             Label("Add", systemImage: "plus").font(.system(size: fs(12))).lineLimit(1).contentShape(Rectangle())
         }
         .buttonStyle(.borderless).fixedSize()
-        .help("Add project (⌘O)")
+        .help("Add project (⌘O)").explains("add-project")
     }
 
     /// What the rows take; names on two lines make some taller.
@@ -386,8 +387,8 @@ struct ProjectList: View {
         let height = Self.height(content: content > 0 ? content : CGFloat(store.shownProjects.count) * row, row: row, dragged: store.projectsHeight, panel: panelHeight)
         VStack(spacing: 0) {
             HStack(spacing: sp(6)) {
-                Text("Projects").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
-                IfItFits { Hint("⌘W ⇧⌘W") }.help("Next / previous project (⌘1…⌘9: go to one)")
+                Text("Projects").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize().explains("projects")
+                IfItFits { Hint("⌘W ⇧⌘W") }.help("Next / previous project (⌘1…⌘9: go to one)").explains("projects")
                 Spacer(minLength: 0)
                 ViewThatFits(in: .horizontal) { addButton; addButton.labelStyle(.iconOnly) }
                     .layoutPriority(1)
@@ -534,7 +535,7 @@ struct ProjectView: View {
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
                 }
                 Group {
-                    if let panel = flows.panel { FlowPane(panel: panel, project: project) } else if store.showThreads { ThreadsPane(project: project) } else { SessionDetail(project: project) }
+                    if let at = store.manualAt { ManualPane(at: at) } else if let panel = flows.panel { FlowPane(panel: panel, project: project) } else if store.showThreads { ThreadsPane(project: project) } else { SessionDetail(project: project) }
                 }
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                 if store.showRightPanel {
@@ -661,15 +662,15 @@ struct SessionList: View {
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
             }
             HStack {
-                Text("Sessions").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
-                IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Next / previous session")
+                Text("Sessions").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize().explains("sessions")
+                IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Next / previous session").explains("sessions")
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     Button { openInFinder(project.path) } label: {
                         Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .help("Open the folder of \(project.name) in the Finder (⌥⌘O)")
+                    .help("Open the folder of \(project.name) in the Finder (⌥⌘O)").explains("project-finder")
                     ThreadsButton()
                 }
                 .layoutPriority(1)
@@ -685,7 +686,7 @@ struct SessionList: View {
                     newMenu(l[0]); newMenu(l[1]); newMenu(l[2]); newMenu(l[3])
                 }
                 .layoutPriority(1)
-                .help("New session in \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). Arrow: another agent or place")
+                .help("New session in \(project.name): \(whereText(store.newSessionAgent, host: store.newSessionHost(store.newSessionAgent))) (⌘N). Arrow: another agent or place").explains("new-session")
                 Spacer(minLength: 0)
                 IfItFits { Hint("⌘N") }
             }
@@ -789,7 +790,7 @@ struct PlaceTag: View {
         .background(Capsule().fill(Color.orange.opacity(0.18)))
         .overlay(Capsule().strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.5))
         .lineLimit(1).fixedSize()
-        .help("This session runs outside Hypercoder: \(place)")
+        .help("This session runs outside Hypercoder: \(place)").explains("outside")
     }
 }
 
@@ -955,6 +956,7 @@ struct WhereTag: View {
         .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.75)))
         .overlay(Capsule().strokeBorder(color.opacity(host == nil ? 0.35 : 0.9), lineWidth: 1))
         .lineLimit(1).fixedSize()
+        .explains("agent-place")
         .help(host == nil ? tr("Runs on this Mac") : host!.isEmpty ? tr("Runs in the cloud: it goes on even if you turn off the Mac")
               : tr("Runs on \(host!): it goes on even if you quit Hypercoder or close the Mac"))
     }
@@ -982,7 +984,7 @@ struct SessionBar<Trailing: View>: View {
                 Text(verbatim: title).font(.system(size: fs(15), weight: .bold)).truncationMode(.tail)
             }
             .lineLimit(1)
-            .help("\(project.name) › \(title)")
+            .help("\(project.name) › \(title)").explains("session-bar")
             Spacer(minLength: sp(12))
             HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host); trailing }.fixedSize()
         }
@@ -1187,7 +1189,7 @@ struct PanelFontButtons: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .help("Panel text (double-click the percentage: 100%)")
+        .help("Panel text (double-click the percentage: 100%)").explains("panel-text")
     }
 }
 

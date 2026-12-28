@@ -17,7 +17,7 @@ struct ModeSwitch: View {
         .labelsHidden()
         .fixedSize()
         .controlSize(.small)
-        .help("Switch between chat and terminal (⌘T)")
+        .help("Switch between chat and terminal (⌘T)").explains("chat-terminal")
     }
 }
 
@@ -147,7 +147,7 @@ struct ChatPane: View {
                 })
             HStack {
                 Button { attachFiles() } label: { Image(systemName: "paperclip") }
-                    .buttonStyle(.borderless).help("Attach files (their path is sent)")
+                    .buttonStyle(.borderless).help("Attach files (their path is sent)").explains("attach")
                 Spacer()
                 Button { submit(id) } label: {
                     Image(systemName: "arrow.up").font(.system(size: 12, weight: .bold))

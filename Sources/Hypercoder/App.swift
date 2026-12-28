@@ -35,11 +35,11 @@ struct HypercoderApp: App {
                 Button("Close Project") { AppStore.shared.closeCurrentProject() }
             }
             CommandGroup(after: .toolbar) {
-                Button("Larger Text") { AppStore.shared.zoom(1) }
+                Button("Larger Text") { AppStore.shared.zoomShown(1) }
                     .keyboardShortcut("+")
-                Button("Smaller Text") { AppStore.shared.zoom(-1) }
+                Button("Smaller Text") { AppStore.shared.zoomShown(-1) }
                     .keyboardShortcut("-")
-                Button("Actual Size") { AppStore.shared.zoom(0) }
+                Button("Actual Size") { AppStore.shared.zoomShown(0) }
                     .keyboardShortcut("0")
                 Divider()
                 Button("Show or Hide On-Screen Shortcuts") { MainActor.assumeIsolated { AppStore.shared.showHints.toggle() } }
@@ -70,6 +70,7 @@ struct HypercoderApp: App {
                 Button("Restart Hypercoder…") { AppStore.shared.requestRestart() }
             }
             CommandGroup(replacing: .help) {
+                ManualMenuItem()
                 ShortcutsMenuItem()
                 ChangelogMenuItem()
             }
@@ -120,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             c.delegate = self
             c.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         }
-        MainActor.assumeIsolated { _ = AppStore.shared }
+        MainActor.assumeIsolated { _ = AppStore.shared; Explainer.shared.start() }
         installShortcuts()
         BarHook.start()
         Handoff.start()

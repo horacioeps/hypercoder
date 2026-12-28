@@ -131,6 +131,6 @@ struct StyleMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("Style: Classic, Apple or each part on its own (⌃⌘E switches Classic ↔ Apple)")
+        .help("Style: Classic, Apple or each part on its own (⌃⌘E switches Classic ↔ Apple)").explains("style")
     }
 }

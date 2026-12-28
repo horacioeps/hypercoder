@@ -513,7 +513,7 @@ final class AppStore {
             t.lastUsed = Date()
             updateTurns(t)
         }
-        if ticks % 10 == 3 { DayStore.shared.sample(visible: showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
+        if ticks % 10 == 3 { DayStore.shared.sample(visible: manualAt != nil || showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
         if ticks % 600 == 4 { FaenaStore.shared.refresh() } // every 5 minutes
         if ticks % 20 == 15 { sleepIdleSessions() }
         if ticks % 6 == 3 { reopenCodexForTheme() }
@@ -902,6 +902,7 @@ final class AppStore {
             if ProjectOpens.counts(via: via) { opens.times[normPath(path), default: 0] += 1 }
         }
         currentPath = path
+        manualAt = nil
         if let id = selection[path] { attention.remove(id) }
         save()
         rescan(path)
@@ -965,10 +966,19 @@ final class AppStore {
 
     // MARK: Sessions
 
+    /// Section of the manual shown in the center, instead of the session; nil: closed.
+    var manualAt: String?
+    /// Where you left it.
+    var manualLast: String?
+    var manualScale = UserDefaults.standard.object(forKey: "manualScale") as? Double ?? 1 { didSet { defaults.set(manualScale, forKey: "manualScale") } }
+    /// The card that explains a button when the mouse rests on it, and after how many seconds.
+    var explainsButtons = UserDefaults.standard.object(forKey: "explainsButtons") as? Bool ?? true { didSet { defaults.set(explainsButtons, forKey: "explainsButtons") } }
+    var explainAfter = UserDefaults.standard.object(forKey: "explainAfter") as? Double ?? 4 { didSet { defaults.set(explainAfter, forKey: "explainAfter") } }
+
     /// The project's threads, in the center instead of the session.
     private(set) var showThreads = false
     func toggleThreads() {
-        showThreads = !showThreads || FlowStore.shared.panel != nil
+        showThreads = !showThreads || FlowStore.shared.panel != nil || manualAt != nil
         FlowStore.shared.panel = nil
     }
 
@@ -1264,6 +1274,7 @@ final class AppStore {
     /// `opening`: more arguments for a new Claude session (its first message, among them). They are not used again when it resumes.
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = []) {
         showThreads = false
+        manualAt = nil
         ActivityLog.write(resume ? "session-open" : "session-new", project: project, "id=\(id)", "agent=\(kind.rawValue)", "cwd=\(cwd)", "current=\(currentPath ?? "-")")
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
         t.command = commands[id]

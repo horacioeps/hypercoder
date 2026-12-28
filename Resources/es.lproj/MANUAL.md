@@ -1,0 +1,507 @@
+# Manual de Hypercoder
+
+## Para empezar {#start}
+
+Hypercoder reúne en una ventana tus sesiones de Claude Code, Codex y Cursor CLI, proyecto a proyecto. Ves cuáles trabajan y cuáles te esperan, y pasas de una a otra sin perder ninguna.
+
+No hace falta leerlo en orden. Usa el índice de la izquierda o el buscador que tiene encima. **A−** y **A+**, arriba, cambian el tamaño de esta letra; también ⌘+ y ⌘− mientras el manual está abierto. Esc lo cierra y te devuelve a la sesión.
+
+### Tu primera sesión {#first-session}
+
+Añade un proyecto, empieza en él una sesión y escribe lo que quieres. No necesitas más para empezar.
+
+1. Pulsa ⌘O y elige la carpeta de un proyecto. Mira [Añadir un proyecto](#add-project).
+2. Pulsa ⌘N. Se abre una sesión de Claude en esa carpeta, en este Mac.
+3. Escribe lo que quieres y pulsa Intro.
+4. Abre otra sesión con ⌘N, u otro proyecto con ⌘O. La primera sigue trabajando.
+5. Cuando una sesión termina o te necesita, recibes una notificación y su punto se pone naranja.
+
+Claude Code, Codex o Cursor CLI tienen que estar instalados y con la sesión iniciada. La pantalla de sesión nueva te lo dice: mira [Qué hay instalado](#installed).
+
+### Las partes de la ventana {#window}
+
+La ventana tiene una barra superior, un panel izquierdo con proyectos y sesiones, la sesión en el centro y un panel derecho con información.
+
+| Parte | Qué tiene |
+|---|---|
+| Barra superior | Workflows y Agentic Swarms, vista de trabajo, estilo, atajos, este manual, tamaño del texto y los botones que esconden los paneles |
+| Panel izquierdo | Tus proyectos y, debajo, las sesiones del seleccionado |
+| Centro | La sesión en la que estás, con su propia barra encima |
+| Panel derecho | Las sesiones abiertas de todos los proyectos y, después, los datos de la seleccionada |
+
+Puedes esconder los dos paneles y cambiar su ancho: mira [Mostrar y esconder los paneles](#panels).
+
+### Palabras que se usan aquí {#words}
+
+Unas pocas palabras salen en todos los apartados. Estas son las que conviene conocer.
+
+| Palabra | Qué quiere decir |
+|---|---|
+| Agente | El programa con el que hablas: Claude Code, Codex o Cursor CLI |
+| Sesión | Una conversación con un agente |
+| Proyecto | Una carpeta tuya; sus sesiones trabajan dentro de ella |
+| Contexto | Todo lo que el agente recuerda de una conversación |
+| Tokens | Los trozos de texto con los que se mide el gasto de un agente |
+| Fork | Una sesión nueva que sale de un punto de otra |
+
+## Proyectos {#projects}
+
+Un proyecto es una carpeta con sus sesiones. La lista muestra los que tienes abiertos: haz clic en uno para ir a él. Su punto está naranja si allí te espera una sesión, y verde si hay una trabajando.
+
+El último proyecto que abriste o en el que trabajaste sale el primero. Junto a cada nombre ves cuántas de sus sesiones te esperan y la memoria que ocupan. Con el ratón encima, en su lugar salen una carpeta y una cruz: abren su carpeta en el Finder y cierran el proyecto.
+
+- ⌘W va al proyecto siguiente y ⇧⌘W al anterior.
+- De ⌘1 a ⌘9 vas directo a uno, según su posición.
+- Arrastra la línea de debajo de la lista para darle más o menos sitio. Con doble clic queda el justo.
+
+Cerrar un proyecto no borra nada. Se cierran las sesiones que tenga aquí y, si hay alguna, Hypercoder pregunta antes.
+
+### Añadir un proyecto {#add-project}
+
+Abre un buscador para encontrar una carpeta y añadirla a tus proyectos. Su atajo es ⌘O.
+
+Escribe parte del nombre, muévete con ↑ y ↓ y pulsa Intro. La lista sale de los proyectos recientes de Cursor; eso se puede quitar en Ajustes. Si la carpeta no está, usa «Elegir otra carpeta…».
+
+### Las listas junto al buscador {#project-lists}
+
+Estas listas te ayudan a volver a un proyecto: los que más abres, los que has abierto hace poco y los que llevas más de 30 días sin abrir. Haz clic en cualquiera para abrirlo.
+
+- **Los más abiertos** cuenta las veces que has ido a cada uno en Hypercoder.
+- **Abiertos hace poco** tiene en cuenta Hypercoder, Cursor, Claude y Codex.
+- **Sin abrir en los últimos 30 días** dice cuándo se creó cada carpeta y cuándo se abrió por última vez. La papelera mueve la carpeta a la Papelera del Mac sin preguntar; «Deshacer» la devuelve a su sitio. Un proyecto con sesiones abiertas no se mueve.
+
+Lo que escribes en el buscador filtra también estas listas.
+
+### La carpeta de un proyecto {#project-finder}
+
+Abre la carpeta del proyecto en el Finder, para ver o arrastrar sus ficheros. Su atajo es ⌥⌘O.
+
+Si la quieres en una pestaña y no en otra ventana, eso depende del Finder: «Abrir carpetas en pestañas», en sus ajustes.
+
+### Nombre y tipo de un proyecto {#project-options}
+
+Haz clic derecho en un proyecto para cambiar el nombre que ves, decir si es personal o de trabajo, abrir su carpeta o cerrarlo.
+
+El nombre que le pones vale solo en Hypercoder: la carpeta no cambia. El tipo lo usa la [vista de trabajo](#work-view).
+
+### Vista de trabajo {#work-view}
+
+Oculta tus proyectos personales, con sus sesiones y sus notificaciones, y deja solo los de trabajo. Sirve para compartir la pantalla. Púlsalo otra vez para que vuelvan; su atajo es ⌃⌘H.
+
+Las sesiones ocultas siguen trabajando. Di antes qué proyectos son de trabajo: clic derecho en un proyecto → «Tipo de proyecto». Los que no tienen tipo también se ocultan.
+
+### Proyectos en la barra superior {#project-tabs}
+
+Si prefieres pestañas, elige Ajustes → Aspecto → Proyectos → «En la barra superior». El panel izquierdo queda entonces solo para las sesiones.
+
+Cuando los nombres no caben, se acortan los más largos, menos el seleccionado. Las pestañas salen también mientras el panel izquierdo está escondido.
+
+## Sesiones {#sessions}
+
+Son las conversaciones del proyecto seleccionado, la más reciente arriba. Un clic abre una y la retoma donde estaba. Con las flechas del teclado solo la lees; Intro la abre.
+
+Cada fila tiene un punto con su estado, su nombre y cuánto hace que se usó. Si no es una sesión de Claude en este Mac, unas etiquetas pequeñas dicen de qué agente es y dónde corre.
+
+- ⌃Tab y ⌃⇧Tab van a la sesión siguiente y a la anterior.
+- Las pospuestas y las archivadas están al final, en grupos que se despliegan.
+- Para todo lo demás, clic derecho: mira [Qué puedes hacer con una sesión](#session-actions).
+
+### Qué significan los colores {#states}
+
+El punto te dice cómo está una sesión sin abrirla: verde, trabajando; naranja, te espera; gris, en reposo; y una luna, dormida.
+
+| Marca | Estado |
+|---|---|
+| Verde | El agente está trabajando |
+| Naranja | Ha terminado y aún no lo has mirado, o te pregunta algo |
+| Gris | En reposo: ni trabaja ni te pide nada |
+| Luna | [Dormida](#sleep): no ocupa memoria y se retoma cuando vuelves a ella |
+| Campana | Estaba pospuesta y vuelve hoy |
+| Reloj | Pospuesta hasta otro momento |
+
+### Empezar una sesión {#new-session}
+
+Empieza una sesión en el proyecto seleccionado. El botón dice en qué proyecto y, si no es Claude en este Mac, con qué agente y dónde. Su atajo es ⌘N.
+
+La flecha de al lado muestra cada agente en cada sitio, como «Codex · labserver». Lo que eliges ahí se recuerda para ese proyecto, y ⌘N lo repite.
+
+### La pantalla de sesión nueva {#new-screen}
+
+Aquí eliges el agente y el sitio donde va a correr: este Mac, uno de tus servidores o la nube. Después pulsa el botón azul. Hypercoder recuerda la elección para este proyecto.
+
+Esta pantalla sale cuando no hay ninguna sesión seleccionada. Codex no se puede empezar en la nube desde aquí.
+
+### Qué hay instalado {#installed}
+
+Esta tabla muestra, para cada máquina, qué agentes hay instalados, su versión y si has iniciado sesión. Haz clic en una casilla para elegir ese agente allí. La flecha redonda lo comprueba otra vez.
+
+Una flecha naranja junto a una versión quiere decir que tienes otra más nueva en otra máquina. Hypercoder no instala ni actualiza los agentes: hazlo en una terminal, como diga cada uno.
+
+### Qué puedes hacer con una sesión {#session-actions}
+
+Haz clic derecho en una sesión para renombrarla, cerrarla, dormirla, posponerla, continuarla en otra máquina, archivarla o eliminarla.
+
+- **Renombrar** vale para las sesiones de Claude. El nombre nuevo sale también en `claude -r` y en Cursor.
+- **Archivar** la saca de la lista. Solo archivas tú, y si escribes en una archivada vuelve a la lista.
+- **Eliminar** mueve la conversación a la Papelera, después de preguntar. Se puede recuperar mientras no la vacíes.
+- **Cerrar sesión** termina su proceso. La conversación no se pierde.
+
+Las sesiones de Cursor CLI de este Mac no se pueden eliminar desde aquí.
+
+### Sesiones abiertas en otro sitio {#outside}
+
+Una etiqueta naranja quiere decir que la sesión corre fuera de Hypercoder: en Cursor, en otra terminal o en la app de Claude. Aquí la puedes leer, pero es más seguro no abrirla dos veces.
+
+Dos copias de la misma conversación pueden pisarse y perder mensajes. Ciérrala antes allí; si aun así la abres aquí, Hypercoder te avisa.
+
+## La barra de la sesión {#session-bar}
+
+Esta barra dice qué proyecto y qué sesión estás viendo y, con su punto, cómo está la sesión. A la derecha están los botones que valen solo para esta sesión.
+
+De izquierda a derecha puedes encontrar: el [agente y el sitio](#agent-place), la [carpeta del servidor](#remote-folder), el [tiempo](#time), [Workflow](#workflow-button) y [Chat o Terminal](#chat-terminal). Algunos salen solo cuando tienen sentido: por ejemplo, las sesiones de un servidor no tienen vista de chat.
+
+### Agente y sitio {#agent-place}
+
+Dice qué agente usa esta sesión y dónde corre. Es solo información: no se puede cambiar con la sesión abierta.
+
+- **Este Mac**: la sesión se para si sales de Hypercoder o apagas el Mac.
+- El nombre de un **servidor**: sigue aunque salgas de Hypercoder o cierres el Mac.
+- **Nube**: sigue aunque apagues el Mac.
+
+Para llevar una sesión a otro sitio, clic derecho en ella → «Continuar en…». Mira [Continuar en otro sitio](#continue-on).
+
+### Tiempo de hoy {#time}
+
+Cuenta los minutos que has tenido hoy esta sesión delante. Haz clic para posponerla hasta otro momento o para ponerle un tiempo máximo para hoy.
+
+Con un máximo, el botón muestra los dos números, como «12 / 30 min». Al llegar, el botón se pone rojo e Hypercoder te avisa. No se para nada. La cuenta empieza de cero cada día.
+
+### Posponer una sesión {#snooze}
+
+Quita de la vista una sesión hasta el momento que elijas. Hasta entonces sale de las listas y no envía notificaciones; ese día vuelve la primera, con una campana.
+
+El panel tiene tres columnas: las opciones que más usas, los momentos habituales y un calendario. Muévete con ↑ y ↓, acepta con Intro y cancela con Esc.
+
+Cuando vuelve, una franja sobre la sesión muestra lo último que pediste y lo último que hizo. Puedes elegir:
+
+- **Que me lo resuma y me pregunte**: la sesión te recuerda dónde estabas y te pregunta qué hacer, sin hacer nada más.
+- **Posponer otra vez…**
+- **Archivar**
+
+Posponer una sesión que está trabajando no la detiene.
+
+### El botón Workflow {#workflow-button}
+
+Pasa la última respuesta de esta sesión a otros agentes: para que la revisen, la critiquen o sigan con ella. Eliges el workflow y después puedes traer el resultado a esta sesión.
+
+Abre el panel de [workflows](#workflows) con la respuesta ya puesta. Nada se ejecuta hasta que pulsas «Ejecutar».
+
+### Chat o terminal {#chat-terminal}
+
+Son dos vistas de la misma sesión. El chat se lee mejor, con tablas y texto con formato. La terminal es el programa real del agente, con todos sus comandos. Cambia cuando quieras con ⌘T: no se interrumpe nada.
+
+Lo que escribes en el chat se teclea en la terminal que hay detrás. Si algo se ve raro en el chat, o un comando pregunta algo que ahí no sale, mira la terminal.
+
+La vista que eliges vale para todas las sesiones. Las de un servidor se ven siempre como terminal.
+
+### Carpeta del servidor {#remote-folder}
+
+Abre en el Finder la carpeta de este proyecto en el servidor donde corre la sesión, para copiar ficheros en los dos sentidos.
+
+Necesita que el disco de ese servidor esté montado en tu Mac, con rclone, sshfs o algo parecido. En Ajustes → Terminal dices en qué carpeta está y, si quieres, el comando que lo monta. Para copiar un solo fichero no necesitas nada de esto: mira [Ficheros en un servidor](#server-files).
+
+## Escribir y leer {#chat}
+
+Escribe en el cuadro de abajo y pulsa Intro para enviar. ⇧Intro empieza una línea nueva y Esc detiene al agente.
+
+Cuando Claude pide permiso u ofrece varias opciones, salen como botones sobre el cuadro. Debajo de cada respuesta ves cuándo terminó. Haz clic derecho en un mensaje tuyo para copiarlo o para hacer un [fork](#fork) desde él.
+
+### Imágenes y ficheros {#attach}
+
+Adjunta ficheros a tu mensaje. Las imágenes se ven sobre el texto, y el agente las ve también; de cualquier otro fichero se envía su ruta.
+
+Hay tres maneras: el botón del clip, arrastrarlos al cuadro o pegar una imagen con ⌘V. La cruz de una imagen la quita. En la vista de terminal, ⌘V y ⌃V también pegan imágenes.
+
+### Enlaces {#links}
+
+Las direcciones web y las rutas de ficheros que existen se abren con un clic, en el chat y en la terminal.
+
+Vale con rutas completas, con espacios, cortadas en varias líneas o relativas al proyecto, como `Sources/App.swift:12`. Los programas y los scripts nunca se ejecutan: se muestran en el Finder. En una sesión de un servidor, un clic en una ruta baja ese fichero.
+
+### Solo el resultado {#only-results}
+
+Hace que las sesiones de Claude muestren tu último mensaje y la respuesta, sin los pasos intermedios. Está en Ajustes → Aspecto y en el menú Vista.
+
+Las sesiones paradas cambian al momento; las ocupadas, la próxima vez que se abran. Dentro de una sesión, `/focus` vuelve a enseñar los pasos.
+
+## Dónde corren las sesiones {#places}
+
+Una sesión puede correr en este Mac, en un servidor tuyo o en la nube del agente. Lo eliges al empezarla.
+
+| | Este Mac | Tu servidor | Nube |
+|---|---|---|---|
+| Sigue si sales de Hypercoder | No | Sí | Sí |
+| Sigue con el Mac apagado | No | Sí | Sí |
+| Trabaja con tus ficheros | Sí | Su propia copia de la carpeta | Su copia de GitHub |
+| Vista de chat | Sí | No, terminal | En su página web |
+| Agentes | Los tres | Los tres | Claude y Cursor |
+
+### Servidores {#servers}
+
+Añade otra máquina donde pueden correr las sesiones. Tienes que poder entrar en ella por SSH sin contraseña. Con clic derecho en su nombre la quitas de la lista.
+
+Escríbela como detrás de `ssh`: `usuario@máquina`, o su nombre en `~/.ssh/config`. Tiene que ser Linux y tener `tmux` y los agentes instalados y con la sesión iniciada.
+
+Allí las sesiones corren en `~/hypercoder/<proyecto>`. Si se corta la conexión, o cierras el Mac, siguen, e Hypercoder vuelve a conectar solo. Si tu servidor necesita una VPN, actívala antes.
+
+Los ficheros de tu proyecto no se copian allí: pídele al agente que clone el repositorio, o copia lo que necesite.
+
+### Ficheros en un servidor {#server-files}
+
+En una sesión de un servidor puedes pegar o arrastrar imágenes y ficheros: Hypercoder los copia allí y escribe su ruta. Para traer un fichero, haz clic en su ruta en la terminal y se baja a Descargas.
+
+Con los ficheros grandes pregunta antes. Para mover muchos, usa el [botón de carpeta](#remote-folder).
+
+### La nube {#cloud}
+
+Las sesiones en la nube corren en las máquinas de Claude o de Cursor, aunque apagues el Mac. Se leen en su página web. A las de Claude también les puedes escribir desde aquí, y traerlas a este Mac.
+
+Trabajan con la copia de GitHub de tu proyecto. Con Claude, sube tus cambios antes de empezar; Cursor envía los que no has subido a una rama temporal. No tienen tus ajustes personales y gastan de tu plan.
+
+«Traer a este Mac» abre aquí una copia de la conversación y de su rama. El proyecto no puede tener cambios sin commit.
+
+### Continuar en otro sitio {#continue-on}
+
+Lleva una sesión de este Mac a un servidor o a la nube, para que siga cuando cierres el Mac. Clic derecho en la sesión → «Continuar en…».
+
+- Claude puede ir a tu servidor o a su nube.
+- Codex puede ir a tu servidor.
+- Cursor puede ir a su nube.
+
+La de este Mac se cierra, pero no se borra. Los ficheros del proyecto no se copian al servidor.
+
+## Varios agentes juntos {#several-agents}
+
+Hay trabajos que salen mejor con más de un agente: uno escribe y otro revisa. Hypercoder tiene dos maneras: los workflows, donde los pasos los decides tú, y los swarms, donde los decide un coordinador.
+
+Los dos corren en este Mac y gastan de los límites de tus planes. Los agentes solo leen tus ficheros, salvo que les dejes cambiarlos.
+
+### Workflows {#workflows}
+
+Pasa un prompt por varios agentes, en cadena o a la vez, según un dibujo de cajas y flechas. Úsalo cuando sabes qué pasos quieres. Su atajo es ⌥⌘W.
+
+Estos vienen hechos:
+
+- **Revisión en cadena**: uno contesta y los demás lo revisan por turno.
+- **Consenso de tres**: tres contestan por separado y uno escribe la mejor respuesta única.
+- **Revisar una respuesta**: dos critican un texto y uno lo corrige.
+- **Planear, hacer y revisar**: uno planea, otro lo hace y otro lo revisa.
+
+Para hacer el tuyo: «Nuevo workflow» y haz clic en una caja para cambiar su agente, su modelo o su instrucción. Arrastra desde el punto de su derecha hasta otra caja para pasarle la respuesta. Escribe el prompt y pulsa «Ejecutar» o ⌘Intro.
+
+Los resultados anteriores se guardan en «Resultados».
+
+### Agentic Swarms {#swarms}
+
+Escribes un objetivo y un coordinador lo reparte entre varios agentes. Recoge lo que entregan y decide si hace falta otra ronda. Úsalo cuando no sabes qué pasos hacen falta. Su atajo es ⌥⌘S.
+
+Tú pones cuántos agentes trabajan a la vez y cuántas rondas hay como mucho. Eso es también lo máximo que puede gastar. En «Ejemplos» hay objetivos para empezar.
+
+## Hilos y forks {#forks}
+
+Una conversación se puede ramificar: vuelves a un mensaje tuyo y empiezas otra sesión desde ahí. La original no cambia.
+
+Sirve para probar otro camino sin perder lo que tienes, o para preguntar algo aparte sin llenar el contexto.
+
+### Hilos {#threads}
+
+Dibuja las sesiones de Claude del proyecto como líneas, con un punto por cada mensaje tuyo. Ves qué sesiones salen de otras y desde qué punto. Su atajo es ⌥⌘T.
+
+Haz clic en un punto para leer ese mensaje. Desde ahí, «Nueva sesión hija desde aquí» empieza otra que recuerda todo hasta la respuesta a ese mensaje. «Solo las que tienen hijas» oculta las sesiones que nunca se ramificaron.
+
+### Fork {#fork}
+
+Empieza otra sesión que recuerda todo lo que sabe esta. La original no cambia. Vale para sesiones de Claude que ya tienen mensajes. Su atajo es ⌥⌘F.
+
+Este botón lo hace desde el final. Para empezar desde un punto anterior, usa los [hilos](#threads), o haz clic derecho en un mensaje tuyo del chat → «Hacer fork desde aquí».
+
+## El panel derecho {#right-panel}
+
+Muestra las sesiones abiertas de todos los proyectos y, debajo, los datos de la seleccionada. Haz clic en el título de una sección para plegarla.
+
+Se esconde con ⌥⌘I. Su ancho se cambia arrastrando el borde.
+
+### Sesiones abiertas {#open-sessions}
+
+Las sesiones abiertas de todos tus proyectos, agrupadas según cómo están. Haz clic en una para ir a ella, esté donde esté. ⌥⌘↓ y ⌥⌘↑ las recorren una a una.
+
+| Grupo | Qué hay en él |
+|---|---|
+| Vuelven hoy | Las habías pospuesto y ha llegado su día |
+| Se quedaron a medias | Trabajaban cuando se cerró Hypercoder o se apagó el Mac |
+| Trabajando | El agente está ocupado |
+| Te esperan | Han terminado o necesitan una respuesta |
+| En reposo | Abiertas, sin nada que hacer |
+| Dormidas | Cerradas para liberar memoria; se retoman cuando vuelves |
+| Pospuestas | Hasta el momento que elegiste |
+| Cerradas hace poco | Las que se cerraron en las últimas 24 horas |
+
+Haz clic en el título de un grupo para plegarlo. Con clic derecho en una sesión la archivas, la pospones o la eliminas.
+
+### Se quedaron a medias {#cut}
+
+Después de un corte de luz, un cuelgue o un reinicio, este grupo te recuerda las sesiones que estaban trabajando. Nada sigue por su cuenta: escribe en una para continuar.
+
+Cada sesión se queda ahí hasta que escribes en ella o la quitas con su cruz. Quitarla del aviso no toca la sesión.
+
+### Plegar las secciones {#fold}
+
+Pliega o despliega a la vez todas las secciones del panel derecho. Su atajo es ⌥⌘P. Para plegar solo una, haz clic en su título.
+
+### Tema de la terminal {#theme}
+
+Elige los colores de las terminales: claro, oscuro o el mismo que el Mac. Hay versiones para daltonismo y otras que usan los colores de la terminal.
+
+Con «Automático», las sesiones abiertas de Claude y Cursor cambian con el Mac al momento. Codex no puede cambiar abierto, así que Hypercoder lo reabre cuando está parado. Para las sesiones de un servidor sale un botón, «Aplicar a la sesión abierta»; no se pierde nada.
+
+### Tareas de Faena {#faena}
+
+Enlaza esta sesión con una tarea de Faena, un gestor de tareas en un servidor tuyo. Si no lo usas, deja vacía su dirección en Ajustes y no sale.
+
+Escribe para buscar una tarea y haz clic en ella. Una vez enlazadas, posponer la sesión hasta otro día pospone la tarea, y al revés.
+
+Con ⇧⌘N, o «Desde una tarea…», vas en el otro sentido: eliges una tarea y se abre en su proyecto una sesión de Claude con el texto escrito y sin enviar.
+
+### Contexto de la sesión {#context}
+
+Lo llena que está la memoria de esta conversación. Cuando se acerca al final, el agente olvida detalles y gasta más. Desde el 70 % la barra se pone naranja: es buen momento para escribir /compact.
+
+`/compact` resume la conversación y sigue con el resumen. Otra manera es empezar una sesión nueva para el tema siguiente. Cursor CLI no da este dato.
+
+### Tokens {#tokens}
+
+Lo que ha gastado esta sesión y lo que han gastado hoy todas las del mismo agente. Te ayuda a ver qué conversaciones salen caras.
+
+Cuenta lo que el agente lee además de lo que escribe. En una conversación larga el agente la vuelve a leer entera en cada paso, y por eso las sesiones largas gastan mucho más. Cursor CLI no da este dato.
+
+### Límites del plan {#limits}
+
+Cuánto has gastado de tu plan y cuándo se renueva. Claude y Codex tienen un límite de unas horas y otro de la semana. Al llegar al 100 %, el agente se para hasta la hora que se indica.
+
+Los datos de Claude se leen cada 10 minutos. Los de Codex son los que dio en su última respuesta. Cursor CLI no los da.
+
+### Git {#git}
+
+El estado del repositorio del proyecto: la rama, los ficheros sin commit y lo que queda por subir o por bajar.
+
+«Sincronizar» baja los cambios del remoto (`git pull --rebase`) y sube los tuyos (`git push`), después de preguntar. Los cambios sin commit no se tocan. El botón solo sale si la rama tiene un remoto.
+
+### Versión {#version}
+
+La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una.
+
+## Memoria {#memory}
+
+La memoria que ocupan Hypercoder y las sesiones de tus proyectos abiertos. Haz clic para ver cada proyecto y cada sesión, de mayor a menor.
+
+Cada sesión abierta es un programa aparte, y muchas juntas suman. Si el Mac va lento, cierra las que no necesites o deja que se [duerman](#sleep). Estas cifras se pueden quitar en Ajustes → Aspecto.
+
+### Sesiones dormidas {#sleep}
+
+Una sesión de Claude que no usas en 30 minutos se duerme: su programa se cierra para liberar memoria. Sigue en las listas con una luna y se retoma cuando vuelves a ella.
+
+No pierdes nada. Estas sesiones nunca se duermen solas:
+
+- Las que trabajan o te esperan.
+- Las que tienen texto sin enviar.
+- Las que tienen en marcha un comando o un temporizador.
+
+El tiempo se elige en Ajustes → Memoria, o «Nunca». Para hacerlo ya, clic derecho en una sesión → «Dormir ahora».
+
+## El aspecto {#looks}
+
+Puedes cambiar el tamaño del texto, el estilo y lo que está a la vista. Todo se recuerda.
+
+El claro y el oscuro siguen al Mac.
+
+### Tamaño del texto del chat y la terminal {#text-size}
+
+Agranda o reduce el texto del chat y de la terminal. Los atajos son ⌘+ y ⌘−; con ⌘0, o con doble clic en el porcentaje, vuelve al tamaño normal.
+
+Los paneles tienen [su propio tamaño](#panel-text), y este manual otro. En Ajustes → Terminal puedes cambiar además el tamaño de letra de la terminal, su interlineado y su ancho máximo.
+
+### Tamaño del texto de los paneles {#panel-text}
+
+Agranda o reduce el texto de los paneles laterales, sin cambiar el chat. Los atajos son ⌥⌘+ y ⌥⌘−. Con doble clic en el porcentaje vuelve al tamaño normal.
+
+### Mostrar y esconder los paneles {#panels}
+
+Estos dos botones esconden o muestran el panel izquierdo, con tus proyectos y sesiones, y el derecho, con la información. Al esconderlos queda más sitio para la sesión.
+
+Los atajos son ⌃⌘S para el izquierdo y ⌥⌘I para el derecho. Arrastra el borde de un panel para cambiar su ancho.
+
+### Estilo {#style}
+
+Cambia el aspecto de toda la app. Hay dos estilos hechos, Clásico y Apple, y once detalles que puedes activar uno a uno. ⌃⌘E alterna entre los dos.
+
+Son detalles como el tamaño de lectura del chat, una letra serif para las respuestas o el espacio entre cajas. En Ajustes → Estilo se dice qué hace cada uno.
+
+### Atajos en los botones {#hints}
+
+Muestra u oculta el atajo de teclado junto a cada botón. Es una buena manera de aprenderlos. El suyo es ⌃⌘K.
+
+Están todos en Ayuda → Atajos de teclado (⌘/).
+
+## Conviene saber {#good-to-know}
+
+Qué hace Hypercoder cuando se actualiza y cuando te avisa de algo, y dónde guarda sus datos.
+
+### Reiniciar para usar una versión nueva {#restart}
+
+Hay una versión nueva de Hypercoder en este Mac, y empieza a funcionar cuando reinicias. El botón cierra la app y la vuelve a abrir con tus sesiones.
+
+Si alguna sesión perdería algo, porque trabaja o tiene texto sin enviar, Hypercoder pregunta antes. «Reiniciar cuando acaben» las espera a todas; pulsa «Cancelar» en la franja si cambias de idea. Las conversaciones no se pierden nunca. Las tareas programadas dentro de una sesión, sí.
+
+### Notificaciones {#notifications}
+
+Recibes una notificación cuando una sesión termina o te necesita, salvo que sea la que estás viendo. El número del icono del Dock dice cuántas te esperan.
+
+Si no salen, mira Ajustes del Sistema → Notificaciones → Hypercoder. Las sesiones pospuestas y los proyectos ocultos no avisan.
+
+### Ajustes {#settings}
+
+Los ajustes se abren con ⌘, y tienen lo que no cabe en la ventana: idioma, memoria, aspecto, terminal, servidores, Cursor, Faena y ayuda.
+
+El cambio de idioma se aplica al reiniciar. Todo se guarda en `~/Library/Preferences/com.horacio.hypercoder.plist`.
+
+### Ayuda en los botones {#help}
+
+Deja el ratón quieto 4 segundos sobre un botón y una tarjeta explica lo que es. Haz clic en la tarjeta para abrir este manual por ese apartado. La interrogación de la barra superior también abre el manual.
+
+La tarjeta se va cuando sacas el ratón del botón, haces clic o pulsas una tecla. En Ajustes → Ayuda puedes cambiar el tiempo o quitarla.
+
+### Dónde se guardan las cosas {#data}
+
+Tus conversaciones se quedan donde las guarda cada agente. Hypercoder lee esos ficheros y no hace una copia propia.
+
+| Qué | Dónde |
+|---|---|
+| Conversaciones de Claude | `~/.claude/projects` |
+| Conversaciones de Codex | `~/.codex/sessions` |
+| Conversaciones de Cursor CLI | `~/.cursor/chats` |
+| Registro de los proyectos y sesiones que abres | `~/Library/Logs/Hypercoder/activity.log` |
+
+El registro se queda en este Mac y no contiene conversaciones.
+
+### Si algo va mal {#problems}
+
+Los problemas más habituales y qué hacer.
+
+| Qué pasa | Qué hacer |
+|---|---|
+| «No encuentro claude» | Instálalo e inicia sesión en una terminal. Si está en un sitio poco común, escribe su ruta en Ajustes → Terminal |
+| Una sesión de un servidor no conecta | Comprueba la conexión y si el servidor necesita VPN. Hypercoder lo intenta otra vez cada 5 segundos |
+| El chat no muestra nada nuevo | Mira la terminal con ⌘T: puede que el agente pregunte algo |
+| Falta un proyecto | Puede estar oculto: pulsa el botón de la [vista de trabajo](#work-view) |
+| Falta una sesión | Mira en «Pospuestas» y «Archivadas», al final de la lista |
+| «Esta sesión está abierta en otro sitio» | Ciérrala antes allí |

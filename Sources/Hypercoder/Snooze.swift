@@ -107,7 +107,7 @@ struct SnoozePanel: View {
                     .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction).help("Cancel (Esc)")
                     .accessibilityLabel(Text("Cancel (Esc)"))
             }
-            .padding(.horizontal, sp(14)).padding(.vertical, sp(10))
+            .padding(.horizontal, sp(14)).padding(.vertical, sp(10)).explains("snooze")
             Divider()
             HStack(alignment: .top, spacing: 0) {
                 most.frame(width: 200 * scale)
@@ -318,7 +318,7 @@ struct ReturnedBanner: View {
                     Button("Snooze again…") { store.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
                     Button("Archive") { store.archive(id) }
                 }
-                .controlSize(.small)
+                .controlSize(.small).explains("snooze")
             }
             .padding(.horizontal, sp(14)).padding(.vertical, sp(9))
             .frame(maxWidth: .infinity, alignment: .leading)

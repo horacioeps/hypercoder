@@ -140,8 +140,8 @@ struct NewSessionPane: View {
                     }
                     VStack(spacing: sp(8)) {
                         Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("New Session in \($0.name)  ⌘N") } ?? tr("New Session  ⌘N")) }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
-                        if FaenaStore.shared.isOn { Button("From a task…  ⇧⌘N") { store.openTasks() }.controlSize(.large) }
+                            .buttonStyle(.borderedProminent).controlSize(.large).explains("new-session")
+                        if FaenaStore.shared.isOn { Button("From a task…  ⇧⌘N") { store.openTasks() }.controlSize(.large).explains("faena") }
                         WhereTag(kind: agent, host: place.host)
                         if let warning { Text(verbatim: warning).font(.system(size: fs(12))).foregroundStyle(.orange).multilineTextAlignment(.center) }
                     }
@@ -185,6 +185,7 @@ struct NewSessionPane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .explains("new-screen")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -198,7 +199,7 @@ struct NewSessionPane: View {
             Button("Type another…") { askMachine() }
         } label: { Label("Another machine", systemImage: "plus").font(.system(size: fs(12))) }
             .menuStyle(.button).buttonStyle(.borderless).fixedSize()
-            .help("Adds a machine you reach over SSH without a password. Right-click it to remove it")
+            .help("Adds a machine you reach over SSH without a password. Right-click it to remove it").explains("servers")
     }
 
     private func add(_ h: String) {
@@ -243,7 +244,7 @@ struct NewSessionPane: View {
                         Text(verbatim: at.formatted(date: .omitted, time: .shortened)).font(.system(size: fs(11))).foregroundStyle(.tertiary)
                     }
                     Button { check.refresh(places, force: true) } label: { Image(systemName: "arrow.clockwise") }
-                        .buttonStyle(.borderless).help("Check again")
+                        .buttonStyle(.borderless).help("Check again").explains("installed")
                 } else {
                     ProgressView().controlSize(.small)
                 }

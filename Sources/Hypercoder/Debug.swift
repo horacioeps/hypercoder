@@ -222,6 +222,14 @@ enum DebugSnapshot {
                         case "cut": try? (s.shownCut.map { "\($0.info.sessionId) \($0.title) \($0.at)" } + ["ORDER"] + s.activityOrder().map(\.sessionId)).joined(separator: "\n").write(toFile: path + ".cut.txt", atomically: true, encoding: .utf8)
                         case "memory": s.showMemoryList.toggle()
                         case "theme": if w.count > 1 { s.claudeTheme = w[1]; s.reopenForTheme() }
+                        case "rest": // leaves the mouse still there, only for the cards that explain buttons
+                            if w.count > 2, let x = Double(w[1]), let y = Double(w[2]), let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {
+                                Explainer.shared.testMouse = win.convertPoint(toScreen: NSPoint(x: x, y: win.frame.height - y))
+                            }
+                        case "card": try? (Explainer.shared.shown ?? "-").write(toFile: path + ".card.txt", atomically: true, encoding: .utf8)
+                        case "card-click": Explainer.shared.openManual()
+                        case "manual": if w.count > 1 { s.openManual(w[1]) } else { s.closeManual() }
+                        case "manual-zoom": if w.count > 1, let n = Int(w[1]) { s.zoomShown(n) }
                         case "settings":
                             if let m = NSApp.mainMenu?.items.first?.submenu, let i = m.items.firstIndex(where: { $0.keyEquivalent == "," }) { m.performActionForItem(at: i) }
                         case "restart": s.requestRestart()

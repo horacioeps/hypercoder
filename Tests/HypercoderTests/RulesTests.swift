@@ -757,3 +757,67 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(en.allSatisfy { !$0.changes.isEmpty && $0.date.count == 10 })
     }
 }
+
+@Suite struct ManualTests {
+    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    private static func book(_ language: String) throws -> ManualBook {
+        ManualBook(try String(contentsOf: root.appendingPathComponent("Resources/\(language).lproj/MANUAL.md"), encoding: .utf8))
+    }
+
+    @Test func bothLanguagesHaveTheSameSections() throws {
+        let en = try Self.book("en"), es = try Self.book("es")
+        #expect(en.sections.count > 40)
+        #expect(en.sections.map(\.id) == es.sections.map(\.id))
+        #expect(en.sections.map(\.isChapter) == es.sections.map(\.isChapter))
+        #expect(Set(en.sections.map(\.id)).count == en.sections.count)
+        // The same paragraphs, items and rows in each.
+        func shape(_ s: ManualBook.Section) -> [String] { s.blocks.map { if case .table(_, let rows) = $0 { "table \(rows.count)" } else { String(String(describing: $0).prefix(6)) } } }
+        for (a, b) in zip(en.sections, es.sections) { #expect(shape(a) == shape(b), "\(a.id)") }
+    }
+    /// The first paragraph is shown on its own, as plain text, in the card over a button.
+    @Test func everySectionStartsWithAnExplanationThatFitsInACard() throws {
+        for l in ["en", "es"] {
+            for s in try Self.book(l).sections {
+                #expect((20...340).contains(s.summary.count), "\(l) \(s.id): \(s.summary.count)")
+                #expect(!s.summary.contains { "*`[]#".contains($0) }, "\(l) \(s.id)")
+            }
+        }
+    }
+    @Test func linksAndButtonsLeadToASection() throws {
+        let ids = Set(try Self.book("en").sections.map(\.id))
+        for l in ["en", "es"] {
+            for m in try Self.book(l).sections.map(\.text).joined().matches(of: #/\]\(#([^)]*)\)/#) { #expect(ids.contains(String(m.1)), "\(l) \(m.1)") }
+        }
+        var used = 0
+        for f in try FileManager.default.contentsOfDirectory(at: Self.root.appendingPathComponent("Sources/Hypercoder"), includingPropertiesForKeys: nil) where f.pathExtension == "swift" {
+            for line in try String(contentsOf: f, encoding: .utf8).split(separator: "\n") where !line.contains("///") {
+                for call in line.matches(of: #/\.explains\(([^)]*)\)/#) {
+                    for name in call.1.matches(of: #/"([a-z-]+)"/#) { used += 1; #expect(ids.contains(String(name.1)), "\(f.lastPathComponent): \(name.1)") }
+                }
+            }
+        }
+        #expect(used > 30)
+    }
+    @Test func searchIgnoresAccentsAndCapitals() throws {
+        let es = try Self.book("es")
+        #expect(es.search("SESION dormida").contains { $0.id == "sleep" })
+        #expect(es.search("   ").isEmpty)
+    }
+    @Test func theCardWaitsForAStillMouse() {
+        var m = StillMouse()
+        let steps: [(x: Double, now: Double)] = [(10, 0), (11, 3.9), (10, 4), (10, 5), (10, 9), (40, 10), (40, 14)]
+        let out = steps.map { m.rested(at: CGPoint(x: $0.x, y: 10), now: $0.now, for: 4) }
+        #expect(out == [false, false, true, true, false, false, true])
+        m.cancel()
+        let after = m.rested(at: CGPoint(x: 40, y: 10), now: 14.5, for: 4)
+        #expect(!after)
+    }
+    @Test func theCardStaysOnTheScreen() {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 700), size = CGSize(width: 320, height: 120)
+        for b in [CGRect(x: 960, y: 670, width: 30, height: 20), CGRect(x: 5, y: 5, width: 30, height: 20), CGRect(x: 700, y: 0, width: 290, height: 700)] {
+            let f = CGRect(origin: Explainer.place(size, by: b, mouse: CGPoint(x: b.midX, y: b.midY), in: screen), size: size)
+            #expect(screen.contains(f))
+            #expect(!f.contains(CGPoint(x: b.midX, y: b.midY)))
+        }
+    }
+}

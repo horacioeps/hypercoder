@@ -82,6 +82,6 @@ struct VersionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("See what’s new in each version")
+        .help("See what’s new in each version").explains("version")
     }
 }

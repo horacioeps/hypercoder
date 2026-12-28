@@ -672,3 +672,13 @@
 "Most opened" = "Los más abiertos";
 "since %@" = "desde el %@";
 "How many times you have opened each one in Hypercoder" = "Cuántas veces has abierto cada uno en Hypercoder";
+"Hypercoder Manual" = "Manual de Hypercoder";
+"Close the manual (Esc)" = "Cerrar el manual (Esc)";
+"Search the manual" = "Buscar en el manual";
+"Not in the manual" = "No está en el manual";
+"The manual is missing from this copy of the app." = "Falta el manual en esta copia de la app.";
+"Read more in the manual ›" = "Leer más en el manual ›";
+"Help" = "Ayuda";
+"Explain a button when the mouse rests on it" = "Explicar un botón al dejar el ratón quieto encima";
+"After" = "A los";
+"%lld seconds" = "%lld segundos";

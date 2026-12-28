@@ -130,7 +130,7 @@ struct ThreadsButton: View {
                 .frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help("Threads: your sessions and the ones that come out of them (⌥⌘T)")
+        .help("Threads: your sessions and the ones that come out of them (⌥⌘T)").explains("threads")
     }
 }
 

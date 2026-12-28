@@ -152,7 +152,7 @@ struct CloudPane: View {
                             .help("Opens a copy of the conversation and its branch here. The project can't have uncommitted changes")
                     }
                 }
-                .controlSize(.large)
+                .controlSize(.large).explains("cloud")
                 if session.kind == .claude {
                     VStack(alignment: .leading, spacing: sp(8)) {
                         Text("Send it a message").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)

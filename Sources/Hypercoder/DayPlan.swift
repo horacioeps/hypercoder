@@ -234,6 +234,6 @@ struct DayMenu: View {
         .controlSize(.small).fixedSize()
         .tint(p.isOver(id) ? .red : nil)
         .foregroundStyle(p.isOver(id) ? Color.red : Color.primary)
-        .help("Today's time with this session in front of you. Snooze it or set a maximum here")
+        .help("Today's time with this session in front of you. Snooze it or set a maximum here").explains("time")
     }
 }
