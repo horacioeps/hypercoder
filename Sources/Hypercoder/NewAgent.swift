@@ -15,9 +15,9 @@ enum AgentProgram {
         return (c.path, args + (c.noDaemon ? ["--no-daemon"] : []))
     }
 
-    /// Cursor's program is dark unless told otherwise. nil if you chose a theme in its settings, which is kept.
-    static func cursorTheme(light: Bool, settings: String) -> String? {
-        settings.range(of: "(?m)^[ \\t]*theme[ \\t]*=", options: .regularExpression) != nil ? nil : light ? "grokday" : "groknight"
+    /// Cursor's program is dark unless told otherwise; without `light` it follows the system. nil if you chose a theme in its settings, which is kept.
+    static func cursorTheme(light: Bool?, settings: String) -> String? {
+        settings.range(of: "(?m)^[ \\t]*theme[ \\t]*=", options: .regularExpression) != nil ? nil : light.map { $0 ? "grokday" : "groknight" } ?? "auto"
     }
 
     /// The Codex in your PATH may be much older than the one inside the ChatGPT app or the Cursor extension,

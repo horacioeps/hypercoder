@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.19.5 · 2026-12-28
+
+- Las sesiones abiertas de Claude y Cursor cambian con el Mac entre claro y oscuro al momento, también mientras trabajan. Antes se quedaban con los colores con los que se abrieron.
+- Codex no puede cambiar abierto: se reabre solo cuando está parado y sin nada a medio escribir.
+
 ## 0.19.4 · 2026-12-28
 
 - Vuelve a poderse pegar imágenes en la vista de chat, con ⌘V o ⌃V, y arrastrarlas desde una web u otra app. Salen encima de lo que escribes, cada una con su ✕, y van con el mensaje.

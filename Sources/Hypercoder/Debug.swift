@@ -154,6 +154,9 @@ enum DebugSnapshot {
                                                                 context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: c) { win.sendEvent(e) }
                                 }
                             }
+                        case "system": // as if the Mac changed
+                            s.systemIsDark = w.last == "dark"
+                            try? (["\(s.claudeTheme) \(s.terminalIsLight)"] + s.terminals.values.map { "\($0.kind) light=\($0.isLight) reopen=\($0.needsTheme(light: s.terminalIsLight)) background=\($0.view.layer?.backgroundColor?.components ?? [])" }).joined(separator: "\n").write(toFile: path + ".system.txt", atomically: true, encoding: .utf8)
                         case "press": // a shortcut (command|control and a letter), as if typed: it goes through the app's queue
                             if w.count > 2, let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
                                let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: w[1] == "control" ? .control : .command, timestamp: ProcessInfo.processInfo.systemUptime,
@@ -182,6 +185,10 @@ enum DebugSnapshot {
                         case "only-results": s.onlyResults.toggle()
                         case "screen": if w.count > 1, let t = s.terminals[w[1]]?.view.getTerminal() {
                             try? ("mouse \(t.mouseMode)\n" + (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }.joined(separator: "\n")).write(toFile: path + ".screen.txt", atomically: true, encoding: .utf8) }
+                        case "colors": if w.count > 1, let t = s.terminals[w[1]]?.view.getTerminal() { // of the text on screen, most used first
+                            var n: [String: Int] = [:]
+                            for r in 0..<t.rows { for c in 0..<t.cols { if let d = t.getCharData(col: c, row: r), d.getCharacter() != " ", d.getCharacter() != "\0" { n["\(d.attribute.fg) on \(d.attribute.bg)", default: 0] += 1 } } }
+                            try? n.sorted { $0.value > $1.value }.prefix(6).map { "\($0.value) \($0.key)" }.joined(separator: "\n").write(toFile: path + ".colors.txt", atomically: true, encoding: .utf8) }
                         case "memory-dump": // what the list shows for each session, and the process it measures
                             try? s.live.map { "\($0.sessionId) \($0.agent) \($0.pid) \(s.memory.perSession[$0.sessionId] ?? 0)" }.joined(separator: "\n").write(toFile: path + ".memory.txt", atomically: true, encoding: .utf8)
                         case "wrap": s.wrapLines.toggle()

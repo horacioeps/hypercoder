@@ -130,9 +130,12 @@ final class AppStore {
     var tintTabs = true { didSet { defaults.set(tintTabs, forKey: "tintTabs") } }
     /// Claude Code theme in the terminal: "auto" follows the system light/dark mode.
     static let claudeThemes = ["auto", "dark", "light", "dark-daltonized", "light-daltonized", "dark-ansi", "light-ansi"]
-    var claudeTheme = "auto" { didSet { defaults.set(claudeTheme, forKey: "claudeTheme") } }
-    var systemIsDark = true
+    var claudeTheme = "auto" { didSet { defaults.set(claudeTheme, forKey: "claudeTheme"); followTheme() } }
+    var systemIsDark = true { didSet { if oldValue != systemIsDark { followTheme() } } }
     var resolvedClaudeTheme: String { claudeTheme == "auto" ? (systemIsDark ? "dark" : "light") : claudeTheme }
+    /// What Claude is started with: plain light and dark go as «auto», which takes them from the terminal and can change while open.
+    var openingTheme: String { ["auto", "light", "dark"].contains(claudeTheme) ? "auto" : claudeTheme }
+    private func followTheme() { for t in terminals.values { t.follow(light: terminalIsLight) } }
     var terminalIsLight: Bool { resolvedClaudeTheme.hasPrefix("light") }
 
     /// Style, part by part (brush menu, Settings, ⌃⌘E).
@@ -511,6 +514,7 @@ final class AppStore {
         if ticks % 10 == 3 { DayStore.shared.sample(visible: showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
         if ticks % 600 == 4 { FaenaStore.shared.refresh() } // every 5 minutes
         if ticks % 20 == 15 { sleepIdleSessions() }
+        if ticks % 6 == 3 { reopenCodexForTheme() }
         if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
         refreshPreviewIfNeeded()
@@ -1786,6 +1790,17 @@ final class AppStore {
     func reopenForTheme() {
         for t in terminals.values where t.needsTheme(light: terminalIsLight) && !t.unidentified && state(of: t.sessionId) != .working {
             if let r = remotes[t.sessionId] { reopenThere(t, r) } else { reopen(t) }
+        }
+    }
+
+    /// Codex only looks at the terminal's colors when it starts. It resumes in a moment and without asking anything,
+    /// so it is reopened by itself as soon as it has nothing to lose.
+    private func reopenCodexForTheme() {
+        let list = terminals.values.filter { $0.kind == .codex && $0.remote == nil && !$0.unidentified && $0.needsTheme(light: terminalIsLight) && state(of: $0.sessionId) != .working }
+        guard !list.isEmpty else { return }
+        inspect(Array(list)) { found in
+            let s = AppStore.shared
+            for (t, info) in found where t.needsTheme(light: s.terminalIsLight) && s.blockers(t, info).allSatisfy({ $0 == .noHistory }) { s.reopen(t) }
         }
     }
 

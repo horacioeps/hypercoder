@@ -388,8 +388,19 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
                         promptedAt: promptedAt, statusUpdatedAt: statusAt, agent: kind, host: remote?.host)
     }
 
-    /// Color theme of this terminal (fixed when it opens).
+    /// Color theme of this terminal.
     private(set) var isLight = false
+    /// Its program can go from light to dark while open: Claude with its «auto» theme asks the terminal for its background
+    /// when told that it changed, and Cursor watches the system's by itself.
+    private var followsTheme = false
+
+    /// Changes to light or dark without reopening, if the program can.
+    func follow(light: Bool) {
+        guard running, isLight != light, followsTheme, kind != .cursor || AppStore.shared.claudeTheme == "auto" else { return }
+        isLight = light
+        applyColors()
+        if kind == .claude { view.send(txt: "\u{1b}[?997;\(light ? 2 : 1)n") }
+    }
     /// It has to be reopened to take the current theme. A cloud session only shows how it was created.
     func needsTheme(light: Bool) -> Bool { running && remote?.isCloud != true && isLight != light }
 
@@ -437,8 +448,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         view.lineSpacing = 1.22 // more space between lines and paragraphs (adjustable in Settings)
         view.caretColor = NSColor.systemOrange
-        // Light or dark according to the theme the session opens with (it doesn't change while open,
-        // because Claude colors its text according to its own theme).
+        // Light or dark according to the theme the session opens with. It only changes while open together with
+        // the program (`follow`), which colors its text according to its own theme.
         isLight = remote?.light ?? MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
         applyColors()
     }
@@ -480,7 +491,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         } else if kind == .claude {
             exe = AppStore.shared.claudeProgram
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
-            let theme = MainActor.assumeIsolated { AppStore.shared.resolvedClaudeTheme }
+            let theme = MainActor.assumeIsolated { AppStore.shared.openingTheme }
+            followsTheme = theme == "auto"
             onlyResults = MainActor.assumeIsolated { AppStore.shared.onlyResults }
             args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)] + opening
         } else {
@@ -490,7 +502,9 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             args = cmd?.args ?? []
             if kind == .cursor, env["GROK_THEME"] == nil {
                 let settings = try? String(contentsOf: Paths.home.appendingPathComponent(".grok/config.toml"), encoding: .utf8)
-                env["GROK_THEME"] = AgentProgram.cursorTheme(light: isLight, settings: settings ?? "")
+                followsTheme = MainActor.assumeIsolated { AppStore.shared.claudeTheme == "auto" }
+                env["GROK_THEME"] = AgentProgram.cursorTheme(light: followsTheme ? nil : isLight, settings: settings ?? "")
+                if env["GROK_THEME"] == nil { followsTheme = false }
             }
         }
         // Claude stops using the saved setting after a few sessions cut short; this one it always follows.

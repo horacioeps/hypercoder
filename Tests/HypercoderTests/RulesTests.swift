@@ -258,6 +258,7 @@ private func live(name: String?, source: String?) -> LiveInfo {
     @Test func cursorFollowsTheThemeUnlessYouChoseOne() {
         #expect(AgentProgram.cursorTheme(light: true, settings: "[ui]\npermission_mode = \"x\"\nauto_light_theme = \"y\"") == "grokday")
         #expect(AgentProgram.cursorTheme(light: false, settings: "") == "groknight")
+        #expect(AgentProgram.cursorTheme(light: nil, settings: "") == "auto")
         #expect(AgentProgram.cursorTheme(light: true, settings: "[ui]\n theme = \"tokyonight\"") == nil)
     }
     @Test func controlVInEveryEncoding() {
