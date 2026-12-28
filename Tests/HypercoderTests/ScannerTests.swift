@@ -192,6 +192,16 @@ func append(_ records: [[String: Any]], to f: URL) throws {
         #expect(SessionInspection.lastWrite(of: f) > Date().addingTimeInterval(-60))
     }
 
+    @Test func codexMessagesWithAnImageAreShown() throws {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("codex-\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: f) }
+        func said(_ content: [[String: Any]]) -> [String: Any] { ["type": "response_item", "payload": ["type": "message", "role": "user", "content": content]] }
+        func text(_ t: String) -> [String: Any] { ["type": "input_text", "text": t] }
+        try jsonl([said([text("<environment_context>…")]),
+                   said([text("<image name=[Image #1]>"), ["type": "input_image", "image_url": "data:"], text("</image>"), text("[Image #1] What is this?")])]).write(to: f)
+        #expect(CodexSessions.preview(file: f).map(\.text) == ["[Image #1] What is this?"])
+    }
+
     @Test func codexCountsItsTokensAndLimits() throws {
         let home = try FakeHome(), now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
         let dir = CodexSessions.root.appendingPathComponent("2026/01/01")

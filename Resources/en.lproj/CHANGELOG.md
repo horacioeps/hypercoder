@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.19.4 · 2026-12-28
+
+- Images can be pasted in the chat view again, with ⌘V or ⌃V, and dragged from a web page or another app. They are shown above what you write, each with its ✕, and go with the message.
+- On opening the chat view, the cursor is already in the box.
+- Codex messages that carry an image are shown in the chat.
+
 ## 0.19.3 · 2026-12-28
 
 - The texts inside the code are now written in English too, and Spanish is the translation. Nothing changes on screen, except that «New» in Workflows now says «New workflow».

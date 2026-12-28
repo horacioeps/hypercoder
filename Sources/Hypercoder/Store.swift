@@ -1556,6 +1556,17 @@ final class AppStore {
         "vim", "keybindings", "privacy-settings", "upgrade", "release-notes", "changelog", "todos", "tasks", "fork"]
 
     /// Types the message into the session, as if typed in the terminal, and sends it.
+    /// `images`: pasted one by one as paths, which the agents turn into attached images; it takes them a moment.
+    func send(_ text: String, images: [URL], to id: String) {
+        guard !images.isEmpty else { return send(text, to: id) }
+        guard let t = terminals[id], t.running else { return }
+        let pastes = t.view.getTerminal().bracketedPasteMode
+        for (n, f) in images.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(n)) { t.view.send(txt: pastes ? "\u{1b}[200~" + f.path + "\u{1b}[201~ " : f.path + " ") }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(images.count) + 0.4) { [weak self] in self?.send(text, to: id) }
+    }
+
     func send(_ text: String, to id: String) {
         guard let t = terminals[id], t.running else { return }
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1577,9 +1588,6 @@ final class AppStore {
 
     /// Esc: interrupts whatever Claude is doing.
     func interrupt(_ id: String) { terminals[id]?.view.send([0x1b]) }
-
-    /// Pastes the clipboard image into Claude (Ctrl+V), which attaches it to the next message.
-    func pasteImage(into id: String) { terminals[id]?.view.send([0x16]) }
 
     /// Answers a terminal question with options by pressing its number.
     func answer(_ id: String, option: String) {

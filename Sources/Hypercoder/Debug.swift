@@ -154,6 +154,10 @@ enum DebugSnapshot {
                                                                 context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: c) { win.sendEvent(e) }
                                 }
                             }
+                        case "press": // a shortcut (command|control and a letter), as if typed: it goes through the app's queue
+                            if w.count > 2, let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+                               let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: w[1] == "control" ? .control : .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: win.windowNumber, context: nil, characters: w[2], charactersIgnoringModifiers: w[2], isARepeat: false, keyCode: 9) { NSApp.postEvent(e, atStart: false) }
                         case "plan": try? (String(decoding: (try? JSONEncoder().encode(DayStore.shared.plan)) ?? Data(), as: UTF8.self) + "\n" + String(describing: s.snoozeTarget)).write(toFile: path + ".plan.txt", atomically: true, encoding: .utf8)
                         case "limit": if w.count > 2 { DayStore.shared.setLimit(Int(w[2]), for: w[1]) }
                         case "count-time": DayStore.shared.assumeFront = true

@@ -41,7 +41,7 @@ struct ChatPane: View {
     let session: TerminalSession
     let project: Project
     @State private var draft = ""
-    @State private var images = 0
+    @State private var images: [URL] = []
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -105,7 +105,6 @@ struct ChatPane: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
         .padding(TerminalHost.Frame.outer)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear { focused = true }
         .opensLinks(from: session.cwd)
     }
 
@@ -119,10 +118,7 @@ struct ChatPane: View {
 
     private func composer(id: String, working: Bool) -> some View {
         VStack(alignment: .leading, spacing: sp(6)) {
-            if images > 0 {
-                Label(images == 1 ? tr("1 image attached") : tr("\(images) images attached"), systemImage: "photo")
-                    .font(.system(size: fc(11.5))).foregroundStyle(.secondary)
-            }
+            if !images.isEmpty { ChatImages(images: $images) }
             TextField("Message Claude…  (Return sends · ⇧Return new line · ⌘V pastes images)", text: $draft, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: fc(13.5)))
@@ -140,10 +136,15 @@ struct ChatPane: View {
                     if working { store.interrupt(id); return .handled }
                     return .ignored
                 }
-                .onPasteCommand(of: [.png, .tiff, .image]) { _ in
-                    store.pasteImage(into: id)
-                    images += 1
-                }
+                .background(PasteCatcher(active: focused, focus: {
+                    focused = false
+                    DispatchQueue.main.async { focused = true }
+                }) {
+                    let files = ChatClip.files(HCTerminalView.board)
+                    add(files)
+                    if !files.isEmpty { focused = true }
+                    return !files.isEmpty
+                })
             HStack {
                 Button { attachFiles() } label: { Image(systemName: "paperclip") }
                     .buttonStyle(.borderless).help("Attach files (their path is sent)")
@@ -151,20 +152,26 @@ struct ChatPane: View {
                 Button { submit(id) } label: {
                     Image(systemName: "arrow.up").font(.system(size: 12, weight: .bold))
                         .frame(width: 24, height: 24)
-                        .background(Circle().fill(draft.isEmpty && images == 0 ? Color.secondary.opacity(0.3) : Color.accentColor))
+                        .background(Circle().fill(draft.isEmpty && images.isEmpty ? Color.secondary.opacity(0.3) : Color.accentColor))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                .disabled(draft.isEmpty && images == 0)
+                .disabled(draft.isEmpty && images.isEmpty)
             }
         }
         .padding(.horizontal, sp(14)).padding(.vertical, sp(10))
         .background(RoundedRectangle(cornerRadius: rad(12), style: .continuous).fill(Color.primary.opacity(0.035)))
         .overlay(RoundedRectangle(cornerRadius: rad(12)).stroke(Color.primary.opacity(focused ? 0.18 : 0.08)))
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+        .onDrop(of: [.fileURL, .image], isTargeted: nil) { providers in
             for p in providers {
-                _ = p.loadObject(ofClass: URL.self) { url, _ in
-                    if let url { DispatchQueue.main.async { draft += (draft.isEmpty ? "" : " ") + url.path } }
+                if p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                    _ = p.loadObject(ofClass: URL.self) { url, _ in
+                        if let url { DispatchQueue.main.async { add([url]) } }
+                    }
+                } else { // an image dragged from a web page or another app
+                    _ = p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                        if let f = data.flatMap(ChatClip.save(image:)) { DispatchQueue.main.async { add([f]) } }
+                    }
                 }
             }
             return true
@@ -173,10 +180,17 @@ struct ChatPane: View {
 
     private func submit(_ id: String) {
         let text = draft
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || images > 0 else { return }
-        store.send(text.isEmpty ? tr("Look at the image.") : text, to: id)
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty else { return }
+        store.send(text.isEmpty ? tr("Look at the image.") : text, images: images, to: id)
         draft = ""
-        images = 0
+        images = []
+    }
+
+    /// Images are shown above the text; of any other file, its path is written.
+    private func add(_ files: [URL]) {
+        images += files.filter { ChatClip.isImage($0) && !images.contains($0) }
+        let paths = files.filter { !ChatClip.isImage($0) }.map(\.path)
+        if !paths.isEmpty { draft += (draft.isEmpty ? "" : " ") + paths.joined(separator: " ") }
     }
 
     private func attachFiles() {
@@ -184,7 +198,7 @@ struct ChatPane: View {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         guard panel.runModal() == .OK else { return }
-        draft += (draft.isEmpty ? "" : " ") + panel.urls.map(\.path).joined(separator: " ")
+        add(panel.urls)
     }
 }
 

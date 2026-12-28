@@ -100,7 +100,10 @@ enum CodexSessions {
             if type.hasSuffix("call") { tools += 1; continue }
             guard type == "message", let role = p["role"] as? String, role == "user" || role == "assistant",
                   let content = p["content"] as? [[String: Any]] else { continue }
-            let text = content.compactMap { $0["text"] as? String }.joined(separator: "\n")
+            // An attached image comes wrapped in texts of its own: «<image name=…>» and «</image>».
+            let images = content.contains { $0["type"] as? String == "input_image" }
+            let text = content.compactMap { $0["text"] as? String }
+                .filter { !images || !($0.hasPrefix("<image") || $0 == "</image>") }.joined(separator: "\n")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             // What Codex adds by itself at the start (instructions, environment) isn't yours.

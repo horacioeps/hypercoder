@@ -25,8 +25,7 @@
 "Type below to start." = "Escribe abajo para empezar.";
 "Claude is working…" = "Claude está trabajando…";
 "Stop (Esc)" = "Detener (Esc)";
-"1 image attached" = "1 imagen adjunta";
-"%lld images attached" = "%lld imágenes adjuntas";
+"Remove image" = "Quitar la imagen";
 "Message Claude…  (Return sends · ⇧Return new line · ⌘V pastes images)" = "Escribe a Claude…  (Intro envía · ⇧Intro nueva línea · ⌘V pega imágenes)";
 "Show less" = "Ver menos";
 "Show all" = "Ver todo";
