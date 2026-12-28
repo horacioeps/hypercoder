@@ -20,6 +20,11 @@ enum ActivityLog {
         append(line(event, project: project, details), to: file, limit: limit)
     }
 
+    /// Everything it still has, oldest first.
+    static func text() -> String {
+        [file.appendingPathExtension("1"), file].map { (try? String(contentsOf: $0, encoding: .utf8)) ?? "" }.joined()
+    }
+
     static func append(_ text: String, to file: URL, limit: Int) {
         let fm = FileManager.default
         if let size = (try? fm.attributesOfItem(atPath: file.path))?[.size] as? Int, size > limit {

@@ -132,71 +132,134 @@ extension AppStore {
     }
 }
 
-/// The two lists beside the picker. `matches` applies what you type there.
-struct ProjectHistoryPanels: View {
-    @Environment(AppStore.self) private var store
+/// A list of the ⌘O window, with its title and how many it has.
+@MainActor private struct HistoryCard<Rows: View>: View {
+    let title: LocalizedStringKey
+    var note: String?
+    /// Nil while it is being read.
+    let count: Int?
     let height: CGFloat
-    let matches: (String) -> Bool
-    let choose: (String) -> Void
-    @State private var history: ProjectHistory?
-    /// Rows stay in their place once in the Trash, so the next click can't fall on another project.
-    @State private var trashed: [String: TrashedProject] = [:]
+    @ViewBuilder let rows: Rows
 
     var body: some View {
-        VStack(spacing: sp(10)) {
-            panel("Recently opened", count: shown(history?.recent).count, height: height * 0.42) {
-                ForEach(shown(history?.recent)) { p in recentRow(p) }
-            }
-            panel("Not opened in the last 30 days", count: shown(history?.unused).filter { trashed[$0.path]?.place == nil }.count, height: height * 0.58) {
-                ForEach(shown(history?.unused)) { p in unusedRow(p) }
-            }
-        }
-        .task {
-            let open = store.projects.map(\.path), use = store.lastUse, cursor = store.useCursorRecents
-            history = await Task.detached(priority: .userInitiated) { ProjectHistory.load(open: open, lastUse: use, cursorRecents: cursor) }.value
-        }
-    }
-
-    private func shown(_ list: [KnownProject]?) -> [KnownProject] { (list ?? []).filter { !store.isHidden($0.path) && matches($0.path) } }
-
-    private func panel(_ title: LocalizedStringKey, count: Int, height: CGFloat, @ViewBuilder rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(title).font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
-                if history == nil { ProgressView().controlSize(.mini) } else { Text(verbatim: "\(count)").font(.system(size: fs(12))).foregroundStyle(.tertiary) }
+                if let count { Text(verbatim: "\(count)").font(.system(size: fs(12))).foregroundStyle(.tertiary) } else { ProgressView().controlSize(.mini) }
                 Spacer(minLength: 0)
+                if let note { Text(verbatim: note).font(.system(size: fs(11.5))).foregroundStyle(.tertiary).lineLimit(1) }
             }
             .padding(.horizontal, sp(14)).padding(.vertical, sp(9))
             Divider()
             ScrollView {
-                LazyVStack(spacing: sp(1)) { rows() }.padding(sp(6))
+                LazyVStack(spacing: sp(1)) { rows }.padding(sp(6))
             }
         }
-        .frame(height: height - sp(5))
+        .frame(height: height)
         .pickerCard()
     }
+}
 
-    private func title(_ p: KnownProject, struck: Bool = false) -> some View {
-        let parent = ((p.path as NSString).deletingLastPathComponent as NSString).lastPathComponent
-        return HStack(spacing: sp(8)) {
-            Text(ProjectNames.shown(p.path)).font(.system(size: fs(13))).strikethrough(struck).lineLimit(1).layoutPriority(1)
-            Text(parent).font(.system(size: fs(11.5))).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
-        }
+@MainActor private func historyTitle(_ p: KnownProject, struck: Bool = false, parent shown: Bool = true) -> some View {
+    let parent = ((p.path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+    return HStack(spacing: sp(8)) {
+        Text(ProjectNames.shown(p.path)).font(.system(size: fs(13))).strikethrough(struck).lineLimit(1).layoutPriority(1)
+        if shown { Text(parent).font(.system(size: fs(11.5))).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle) }
     }
+}
 
-    private func recentRow(_ p: KnownProject) -> some View {
-        Button { choose(p.path) } label: {
+/// A project that opens with a click, with something about it on the right.
+private struct HistoryRow: View {
+    let project: KnownProject
+    let note: String?
+    /// The folder it is in, after the name.
+    var parent = true
+    let choose: (String) -> Void
+
+    var body: some View {
+        Button { choose(project.path) } label: {
             HStack(spacing: sp(8)) {
-                title(p)
+                historyTitle(project, parent: parent)
                 Spacer(minLength: 0)
-                if let at = p.opened { Text(verbatim: compactAge(at)).font(.system(size: fs(11.5))).foregroundStyle(.secondary).fixedSize() }
+                if let note { Text(verbatim: note).font(.system(size: fs(11.5))).foregroundStyle(.secondary).fixedSize() }
             }
             .padding(.horizontal, sp(8)).padding(.vertical, sp(5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: p.path))
+        .help(Text(verbatim: project.path))
     }
+}
+
+/// How many times each project has been opened here. The activity log says it too, but it drops its oldest part.
+struct ProjectOpens: Codable, Equatable {
+    var since: Date
+    var times: [String: Int] = [:]
+
+    /// Going through the projects one by one isn't opening them, nor is what is left on screen when another is closed.
+    static func counts(via: String) -> Bool { !["next-project", "closed", "hidden"].contains(via) }
+
+    /// Most opened first; the same times, by name.
+    var ranking: [(path: String, times: Int)] {
+        times.map { (path: $0.key, times: $0.value) }.sorted { $0.times == $1.times ? $0.path < $1.path : $0.times > $1.times }
+    }
+
+    /// What the activity log remembers from before there was a count.
+    static func fromLog(_ text: String, now: Date = Date()) -> ProjectOpens {
+        let time = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        var out = ProjectOpens(since: now)
+        for l in text.split(separator: "\n") {
+            let c = l.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard c.count > 3, let at = try? time.parse(c[0]) else { continue }
+            out.since = min(out.since, at)
+            if c[1] == "project", c[2].hasPrefix("/"), c[3].hasPrefix("via="), counts(via: String(c[3].dropFirst(4))) { out.times[normPath(c[2]), default: 0] += 1 }
+        }
+        return out
+    }
+}
+
+/// The projects opened most times, to the left of the picker.
+struct MostOpened: View {
+    let opens: ProjectOpens
+    let height: CGFloat
+    let matches: (String) -> Bool
+    let choose: (String) -> Void
+    @Environment(AppStore.self) private var store
+    /// Without the folders that are no longer there.
+    @State private var all: [(path: String, times: Int)] = []
+
+    var body: some View {
+        let shown = all.filter { !store.isHidden($0.path) && matches($0.path) }
+        HistoryCard(title: "Most opened", note: tr("since \(opens.since.formatted(.dateTime.day().month(.abbreviated)))"), count: shown.count, height: height) {
+            ForEach(shown, id: \.path) { p in HistoryRow(project: KnownProject(path: p.path), note: "\(p.times)×", parent: false, choose: choose) }
+        }
+        .onAppear { all = opens.ranking.filter { FileManager.default.fileExists(atPath: $0.path) } }
+        .help("How many times you have opened each one in Hypercoder")
+    }
+}
+
+/// The two lists beside the picker. `matches` applies what you type there.
+struct ProjectHistoryPanels: View {
+    @Environment(AppStore.self) private var store
+    let history: ProjectHistory?
+    let height: CGFloat
+    let matches: (String) -> Bool
+    let choose: (String) -> Void
+    /// Rows stay in their place once in the Trash, so the next click can't fall on another project.
+    @State private var trashed: [String: TrashedProject] = [:]
+
+    var body: some View {
+        VStack(spacing: sp(10)) {
+            HistoryCard(title: "Recently opened", count: history.map { shown($0.recent).count }, height: height * 0.42 - sp(5)) {
+                ForEach(shown(history?.recent)) { p in HistoryRow(project: p, note: p.opened.map { compactAge($0) }, choose: choose) }
+            }
+            HistoryCard(title: "Not opened in the last 30 days", count: history.map { shown($0.unused).filter { trashed[$0.path]?.place == nil }.count }, height: height * 0.58 - sp(5)) {
+                ForEach(shown(history?.unused)) { p in unusedRow(p) }
+            }
+        }
+    }
+
+    private func shown(_ list: [KnownProject]?) -> [KnownProject] { (list ?? []).filter { !store.isHidden($0.path) && matches($0.path) } }
 
     private func unusedRow(_ p: KnownProject) -> some View {
         let gone = trashed[p.path]
@@ -204,7 +267,7 @@ struct ProjectHistoryPanels: View {
         return HStack(spacing: sp(8)) {
             Button { choose(p.path) } label: {
                 VStack(alignment: .leading, spacing: sp(1)) {
-                    title(p, struck: inTrash)
+                    historyTitle(p, struck: inTrash)
                     if let e = gone?.error { Text(verbatim: e).font(.system(size: fs(11.5))).foregroundStyle(.orange) }
                     else { Text(verbatim: inTrash ? tr("In the Trash") : detail(p)).font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(2) }
                 }

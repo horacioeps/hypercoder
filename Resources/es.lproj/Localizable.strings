@@ -669,3 +669,6 @@
 "Tells the session to remind you what was done last and what is pending, and to ask you how to go on, without doing anything else" = "Le escribe a la sesión que te recuerde lo último hecho y lo pendiente, y que te pregunte cómo seguir, sin hacer nada más";
 "Snooze again…" = "Posponer otra vez…";
 "Remind me in a few lines what we did last and what is still pending, and ask me what to do now. Don’t do anything else yet." = "Recuérdame en pocas líneas qué fue lo último que hicimos y qué queda pendiente, y pregúntame qué hacemos ahora. No hagas nada más todavía.";
+"Most opened" = "Los más abiertos";
+"since %@" = "desde el %@";
+"How many times you have opened each one in Hypercoder" = "Cuántas veces has abierto cada uno en Hypercoder";

@@ -686,6 +686,14 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(h.unused[1].opened == nil)
     }
 
+    @Test func timesOpenedStartFromTheLog() {
+        func l(_ event: String, _ p: String, _ via: String, day: Int) -> String { "2026-12-\(day)T10:00:00.000+01:00\t\(event)\t\(p)\t\(via)\tfrom=-\n" }
+        let o = ProjectOpens.fromLog(l("session-open", "/a", "id=1", day: 20) + l("project", "/b", "via=jump", day: 21) + l("project", "/a", "via=click", day: 21) + l("project", "/b", "via=picker", day: 22)
+            + l("project", "/a", "via=closed", day: 22) + l("project", "/a", "via=next-project", day: 23) + l("project", "-", "via=hidden", day: 23) + "cut\tline\n")
+        #expect(o.ranking.map(\.path) == ["/b", "/a"] && o.ranking.map(\.times) == [2, 1])
+        #expect(o.since == (try? Date.ISO8601FormatStyle().parse("2026-12-20T09:00:00Z")))
+    }
+
     @Test func windowsClosedTogetherKeepCursorsOrder() {
         #expect(build(["/a", "/b"], [("/b", ago(2).addingTimeInterval(20)), ("/a", ago(2))]).recent.map(\.path) == ["/a", "/b"])
     }

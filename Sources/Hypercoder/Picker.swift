@@ -111,8 +111,8 @@ extension AppStore {
     }
 }
 
-/// Cursor-style project picker: type to filter, ↑↓ to move, Return to open. Beside it, the projects
-/// opened lately and the ones nobody opens any more.
+/// Cursor-style project picker: type to filter, ↑↓ to move, Return to open. On its left, the projects
+/// opened most times; on its right, the ones opened lately and the ones nobody opens any more.
 struct ProjectPicker: View {
     /// Size of the window it opens in.
     let space: CGSize
@@ -120,6 +120,7 @@ struct ProjectPicker: View {
     @State private var query = ""
     @State private var recents: [String] = []
     @State private var index = 0
+    @State private var history: ProjectHistory?
     @FocusState private var focused: Bool
 
     private var filtered: [String] { recents.filter { !store.isHidden($0) && matches($0) } }
@@ -133,16 +134,29 @@ struct ProjectPicker: View {
     }
 
     var body: some View {
-        let width = min(space.width - 40, 1200), side = min(max(width * 0.44, 340), 520)
+        let gap = sp(10), all = min(space.width - 40, 1560)
+        // In a small window there is no room for three columns: the usual two.
+        let left: CGFloat = all < 940 ? 0 : min(max(all * 0.23, 230), 340) + gap
+        let width = min(all - left, 1200), side = min(max(width * 0.44, 300), 520)
         let height = min(space.height - 44 - 24, 680)
-        HStack(alignment: .top, spacing: sp(10)) {
-            search.frame(width: min(width - side - sp(10), 720), height: height).pickerCard()
-            ProjectHistoryPanels(height: height, matches: matches) { path in
-                store.showPicker = false
-                store.addProject(path, via: "picker-history")
+        HStack(alignment: .top, spacing: gap) {
+            if left > 0 {
+                MostOpened(opens: store.opens, height: height, matches: matches, choose: open)
+                    .frame(width: left - gap)
             }
-            .frame(width: side)
+            search.frame(width: min(width - side - gap, 720), height: height).pickerCard()
+            ProjectHistoryPanels(history: history, height: height, matches: matches, choose: open)
+                .frame(width: side)
         }
+        .task {
+            let open = store.projects.map(\.path), use = store.lastUse, cursor = store.useCursorRecents
+            history = await Task.detached(priority: .userInitiated) { ProjectHistory.load(open: open, lastUse: use, cursorRecents: cursor) }.value
+        }
+    }
+
+    private func open(_ path: String) {
+        store.showPicker = false
+        store.addProject(path, via: "picker-history")
     }
 
     private var search: some View {

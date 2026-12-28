@@ -251,6 +251,7 @@ final class AppStore {
         tabColors = defaults.dictionary(forKey: "tabColors") as? [String: Int] ?? [:]
         assignTabColors()
         lastUse = defaults.dictionary(forKey: "projectLastUse") as? [String: Double] ?? [:]
+        opens = defaults.data(forKey: "projectOpens").flatMap { try? JSONDecoder().decode(ProjectOpens.self, from: $0) } ?? .fromLog(ActivityLog.text())
         currentPath = defaults.string(forKey: "currentPath") ?? projects.first?.path
         if let p = currentPath, !projects.contains(where: { $0.path == p }) { currentPath = projects.first?.path }
         selection = defaults.dictionary(forKey: "selection") as? [String: String] ?? [:]
@@ -408,6 +409,7 @@ final class AppStore {
 
     /// When each project was last opened here or had activity in its sessions.
     @ObservationIgnored private(set) var lastUse: [String: Double] = [:]
+    @ObservationIgnored private(set) var opens = ProjectOpens(since: Date()) { didSet { defaults.set(try? JSONEncoder().encode(opens), forKey: "projectOpens") } }
     @ObservationIgnored private var visit: (project: String, since: Date, counted: Bool)?
     /// With the mouse over them the projects stay still, so none moves away from under a click.
     @ObservationIgnored var pointingAtProjects = false
@@ -895,7 +897,10 @@ final class AppStore {
     /// `via`: what took you there, for the activity log.
     func select(project path: String, via: String) {
         guard !isHidden(path) else { ActivityLog.write("project-hidden", project: path, "via=\(via)"); return }
-        if path != currentPath { ActivityLog.write("project", project: path, "via=\(via)", "from=\(currentPath ?? "-")") }
+        if path != currentPath {
+            ActivityLog.write("project", project: path, "via=\(via)", "from=\(currentPath ?? "-")")
+            if ProjectOpens.counts(via: via) { opens.times[normPath(path), default: 0] += 1 }
+        }
         currentPath = path
         if let id = selection[path] { attention.remove(id) }
         save()

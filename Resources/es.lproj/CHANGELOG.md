@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.19.6 · 2026-12-28
+
+- Al añadir un proyecto (⌘O) salen también, a la izquierda, los que más abres, con las veces que has abierto cada uno desde que Hypercoder lleva la cuenta.
+
 ## 0.19.5 · 2026-12-28
 
 - Las sesiones abiertas de Claude y Cursor cambian con el Mac entre claro y oscuro al momento, también mientras trabajan. Antes se quedaban con los colores con los que se abrieron.
