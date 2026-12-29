@@ -1086,3 +1086,20 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(try String(contentsOfFile: f + "/my-projects.md", encoding: .utf8).hasSuffix("## Garden\n\n`/w/Garden`\n\n- Water\n"))
     }
 }
+
+@Suite struct ContinueTests {
+    private func info(_ id: String, prompted: Double = 0) -> LiveInfo {
+        LiveInfo(pid: 1, sessionId: id, cwd: "/w", status: "idle", kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: prompted, statusUpdatedAt: 0)
+    }
+    @Test func onlyWhatWasCutThisTimeAndOpenHereGoesOn() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func cut(_ id: String, _ ago: Double) -> CutSession { CutSession(info: info(id), title: id, at: now.addingTimeInterval(-ago)) }
+        let all = [cut("a", 60), cut("old", 60), cut("elsewhere", 60), cut("yesterday", 90_000), cut("loop", 60), cut("later", 60)]
+        let c = ContinueRules.chosen(all, before: [cut("old", 60)], openHere: ["a", "old", "yesterday", "loop", "later"],
+                                     continued: ["loop": 999_800.0, "later": 996_000.0], now: now)
+        #expect(c.map(\.info.sessionId) == ["a", "later"])
+    }
+    @Test func theMarkGoesWhenYouWrite() {
+        #expect(ContinueRules.marked(["a": 1000, "b": 1000, "c": 1000], live: [info("a", prompted: 1_003_000), info("b", prompted: 1_090_000)]) == ["a", "c"])
+    }
+}

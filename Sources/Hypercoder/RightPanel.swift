@@ -384,6 +384,7 @@ struct RightPanel: View {
                 VStack(alignment: .leading, spacing: sp(1)) {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
+                        ContinuedMark(id: id)
                         if store.toReview.contains(id) { ReviewTag() }
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }
                         if let place { PlaceTag(place: place) }

@@ -505,7 +505,13 @@ Click the title of a group to fold it. Right-click a session to archive it, snoo
 
 ### Left halfway {#cut}
 
-After a power cut, a crash or a restart, this group reminds you of the sessions that were working. Nothing goes on by itself: write in one to continue.
+After a power cut, a crash or a restart, the sessions that were working go on by themselves. The rest wait in this group until you write in them.
+
+- The ones that went on carry a round arrow beside their name until you write in them. A click on it also takes it off.
+- Only the sessions that were open in Hypercoder go on, if they stopped less than 24 hours ago. One that is cut again within 10 minutes waits for you.
+- If a session asks something on opening, it waits for your answer first.
+
+In Settings → After a restart you can turn this off or change what they are told.
 
 Each session stays there until you write in it or remove it with its cross. Removing it from the reminder does not touch the session.
 

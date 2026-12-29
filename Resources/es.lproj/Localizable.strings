@@ -971,7 +971,6 @@
 "No change says that" = "Ningún cambio dice eso";
 "Read it in the manual" = "Leerlo en el manual";
 "Manual" = "Manual";
-<<<<<<< HEAD
 "The server did not accept your key or password." = "El servidor no ha aceptado tu clave o contraseña.";
 "The server's identity is not the one this Mac knows. Check it before connecting." = "La identidad del servidor no es la que conoce este Mac. Compruébala antes de conectar.";
 "The server's address was not found: there is no network, or it needs a VPN." = "No se encuentra la dirección del servidor: no hay red, o necesita una VPN.";
@@ -1008,7 +1007,6 @@
 "It is not working now." = "Ahora no está trabajando.";
 "The connection was cut and you were restarted. Check what was left half done and go on from there, without repeating what is already done." = "Se cortó la conexión y te han vuelto a abrir. Mira qué quedó a medias y sigue desde ahí, sin repetir lo que ya está hecho.";
 "OK" = "OK";
-=======
 "Only in sessions on this Mac" = "Solo en sesiones de este Mac";
 "While it is on, several agents answer each message and you see where they agree and differ" = "Mientras está activo, varios agentes contestan cada mensaje y ves en qué coinciden y en qué difieren";
 "Who answers (two at least)" = "Quién contesta (dos como mínimo)";
@@ -1026,4 +1024,11 @@
 "Send Without Comparing" = "Enviar sin comparar";
 "Compare Now" = "Comparar ya";
 "Their answers:" = "Sus respuestas:";
->>>>>>> 627619e (0.35.0: Quick Chat and Consensus: several agents answer and you see where they agree and differ)
+"Hypercoder was restarted while you were working, and this message is sent automatically. Go on from where you were: first check what was already done, so as not to repeat it. If you were waiting for an answer from me, ask me again. Write in the language of our conversation." = "Hypercoder se ha reiniciado mientras trabajabas, y este mensaje se envía solo. Sigue por donde ibas: primero comprueba lo que ya estaba hecho, para no repetirlo. Si esperabas una respuesta mía, pregúntame otra vez. Escribe en el idioma de nuestra conversación.";
+"It went on by itself after a restart. The mark goes when you write in it, or with a click." = "Siguió sola después de un reinicio. La marca se va cuando escribes en ella, o con un clic.";
+"It went on by itself after a restart" = "Siguió sola después de un reinicio";
+"After a restart" = "Después de un reinicio";
+"Tell the sessions that were working to go on" = "Decir a las sesiones que estaban trabajando que sigan";
+"What they are told" = "Lo que se les dice";
+"Put back the usual one" = "Volver al de siempre";
+"Only the ones that were open here and stopped less than 24 hours ago. They carry a round arrow until you write in them. If you turn it off, they are only listed under “Left halfway”." = "Solo las que estaban abiertas aquí y se pararon hace menos de 24 horas. Llevan una flecha redonda hasta que escribes en ellas. Si lo quitas, solo salen en «Se quedaron a medias».";

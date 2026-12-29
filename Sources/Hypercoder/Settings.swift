@@ -32,6 +32,22 @@ struct SettingsView: View {
                 }
                 .disabled(!store.explainsButtons)
             }
+            Section("After a restart") {
+                Toggle("Tell the sessions that were working to go on", isOn: Binding(get: { AutoContinue.shared.isOn }, set: { AutoContinue.shared.isOn = $0 }))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("What they are told")
+                        Spacer()
+                        if AutoContinue.shared.ownText != nil { Button("Put back the usual one") { AutoContinue.shared.ownText = nil }.controlSize(.small) }
+                    }
+                    TextEditor(text: Binding(get: { AutoContinue.shared.ownText ?? ContinueRules.usual }, set: { AutoContinue.shared.ownText = $0 }))
+                        .font(.system(size: 12)).frame(height: 72).scrollContentBackground(.hidden)
+                        .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+                }
+                .disabled(!AutoContinue.shared.isOn)
+                Text("Only the ones that were open here and stopped less than 24 hours ago. They carry a round arrow until you write in them. If you turn it off, they are only listed under “Left halfway”.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Memory") {
                 Picker("Put idle sessions to sleep", selection: $s.sleepMinutes) {
                     Text("After 15 minutes").tag(15.0)

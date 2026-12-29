@@ -505,7 +505,13 @@ Haz clic en el título de un grupo para plegarlo. Con clic derecho en una sesió
 
 ### Se quedaron a medias {#cut}
 
-Después de un corte de luz, un cuelgue o un reinicio, este grupo te recuerda las sesiones que estaban trabajando. Nada sigue por su cuenta: escribe en una para continuar.
+Después de un corte de luz, un cuelgue o un reinicio, las sesiones que estaban trabajando siguen solas. Las demás esperan en este grupo hasta que escribes en ellas.
+
+- Las que siguieron llevan una flecha redonda junto al nombre hasta que escribes en ellas. Un clic en la flecha también la quita.
+- Solo siguen las sesiones que estaban abiertas en Hypercoder, si se pararon hace menos de 24 horas. Una que se corta otra vez en 10 minutos te espera.
+- Si una sesión pregunta algo al abrirse, espera antes tu respuesta.
+
+En Ajustes → Después de un reinicio puedes quitarlo o cambiar lo que se les dice.
 
 Cada sesión se queda ahí hasta que escribes en ella o la quitas con su cruz. Quitarla del aviso no toca la sesión.
 

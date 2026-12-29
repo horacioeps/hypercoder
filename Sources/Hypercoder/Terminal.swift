@@ -361,6 +361,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     /// What is written in the agent's box, as its terminal shows it.
     var boxText: String { Suggest.written(in: screenRows) }
+    var hasBox: Bool { Suggest.boxRow(in: screenRows) != nil }
     /// From the top of that box to the bottom of the terminal.
     var boxHeight: CGFloat {
         let rows = screenRows

@@ -212,6 +212,8 @@ final class AppStore {
     }
     /// They were working when Hypercoder or the Mac stopped, and nobody has written in them since.
     var cutSessions: [CutSession] = []
+    /// Those already pending from another time, when it was launched.
+    @ObservationIgnored private var cutBefore: [CutSession] = []
     @ObservationIgnored private var workRecord: WorkRecord?
     @ObservationIgnored private var workWritten = Date.distantPast
     @ObservationIgnored private let workQueue = DispatchQueue(label: "hypercoder.work-record", qos: .utility)
@@ -510,7 +512,8 @@ final class AppStore {
         }
         if ticks % 20 == 9 { saveOpenSessions() }
         if ticks % 10 == 7 { RemoteLinks.shared.tick() }
-        if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch() }
+        if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch(); AutoContinue.shared.plan(before: cutBefore) }
+        if ticks > 8, ticks % 4 == 2 { AutoContinue.shared.tick() }
         if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
         if ticks > 5, ticks % 4 == 1, NSApp.modalWindow == nil { orderProjects() }
         if ticks % 10 == 2, showMemory {
@@ -564,6 +567,7 @@ final class AppStore {
     private func remindCut() {
         let saved = WorkRecord.read(WorkRecord.file)
         cutSessions = saved.cutNow(live: live)
+        cutBefore = saved.cut
         workRecord = saved
         guard cutSessions.contains(where: { !saved.cut.contains($0) }) else { return }
         for c in cutSessions { ActivityLog.write("session-cut", project: c.info.cwd, "id=\(c.info.sessionId)") }

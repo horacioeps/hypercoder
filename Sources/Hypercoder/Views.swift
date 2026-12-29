@@ -937,10 +937,11 @@ struct SessionRowView: View {
 
     private var hasTags: Bool {
         if case .elsewhere = row.state { return true }
-        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id)
+        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id) || AutoContinue.shared.marked.contains(row.id)
     }
 
     @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
+        ContinuedMark(id: row.id)
         if store.toReview.contains(row.id) { ReviewTag() }
         if MacAccess.shared.count(row.id) > 0 { NoticeCount(n: MacAccess.shared.count(row.id)) }
         if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
