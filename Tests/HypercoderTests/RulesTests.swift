@@ -866,3 +866,15 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(NoteState.note("Garden.md", tasks: 1, links: []).isPoor && !NoteState.note("Garden.md", tasks: 2, links: []).isPoor)
     }
 }
+
+@Suite struct ProjectTasksTests {
+    @Test func theChosenNoteDecidesOverTheNames() throws {
+        func task(_ id: String, _ path: String) throws -> FaenaTask {
+            try JSONDecoder().decode(FaenaTask.self, from: Data(#"{"id":"\#(id)","path":"\#(path)","line":1,"raw":"","text":"x"}"#.utf8))
+        }
+        let tasks = [try task("a", "Work/Roses.md"), try task("b", "Garden.md"), try task("c", "Other.md")]
+        let n = ProjectTasks.count(["/Users/x/Garden", "/Users/x/Kitchen", "/Users/x/Boat"], tasks: tasks, known: ["a": "/Users/x/Kitchen", "b": "/Users/x/Garden"],
+                                   notes: ["/Users/x/Garden": "Work/Roses.md"], inNotes: ["/Users/x/Boat": 4])
+        #expect(n == ["/Users/x/Garden": 2, "/Users/x/Kitchen": 0, "/Users/x/Boat": 4])
+    }
+}

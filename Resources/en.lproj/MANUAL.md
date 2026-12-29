@@ -70,6 +70,8 @@ These lists help you find a project again: the ones you open most, the ones you 
 - **Recently opened** counts Hypercoder, Cursor, Claude and Codex.
 - **Not opened in the last 30 days** says when each folder was created and last opened. The bin moves the folder to the Mac's Trash without asking; “Undo” puts it back. A project with open sessions is not moved.
 
+Each project also says how many open tasks it has, from [its note](#project-note) and from [Faena](#faena), so you can see which ones are alive.
+
 What you type in the search box also filters these lists.
 
 ### The folder of a project {#project-finder}

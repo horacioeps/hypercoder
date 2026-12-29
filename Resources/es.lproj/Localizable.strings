@@ -694,6 +694,7 @@
 "The note has to be a new one inside your vault" = "La nota tiene que ser nueva y estar dentro de tu bóveda";
 "Tasks" = "Tareas";
 "1 task" = "1 tarea";
+"no tasks" = "sin tareas";
 "%lld tasks" = "%lld tareas";
 "Opens the project's note in Obsidian. In red because it has fewer than 2 open tasks." = "Abre la nota del proyecto en Obsidian. En rojo porque tiene menos de 2 tareas abiertas.";
 "Opens the project's note in Obsidian" = "Abre la nota del proyecto en Obsidian";

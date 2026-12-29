@@ -121,6 +121,7 @@ struct ProjectPicker: View {
     @State private var recents: [String] = []
     @State private var index = 0
     @State private var history: ProjectHistory?
+    @State private var tasks: [String: Int]?
     @FocusState private var focused: Bool
 
     private var filtered: [String] { recents.filter { !store.isHidden($0) && matches($0) } }
@@ -141,17 +142,26 @@ struct ProjectPicker: View {
         let height = min(space.height - 44 - 24, 680)
         HStack(alignment: .top, spacing: gap) {
             if left > 0 {
-                MostOpened(opens: store.opens, height: height, matches: matches, choose: open)
+                MostOpened(opens: store.opens, tasks: tasks, height: height, matches: matches, choose: open)
                     .frame(width: left - gap)
             }
             search.frame(width: min(width - side - gap, 720), height: height).pickerCard()
-            ProjectHistoryPanels(history: history, height: height, matches: matches, choose: open)
+            ProjectHistoryPanels(history: history, tasks: tasks, height: height, matches: matches, choose: open)
                 .frame(width: side)
         }
         .task {
             let open = store.projects.map(\.path), use = store.lastUse, cursor = store.useCursorRecents
             history = await Task.detached(priority: .userInitiated) { ProjectHistory.load(open: open, lastUse: use, cursorRecents: cursor) }.value
+            FaenaStore.shared.refresh()
+            await countTasks()
         }
+        .onChange(of: FaenaStore.shared.tasks) { Task { await countTasks() } }
+    }
+
+    private func countTasks() async {
+        guard let history else { return }
+        let all = Set((history.recent + history.unused).map(\.path) + store.opens.times.keys)
+        if let t = await ProjectTasks.load(all.sorted()) { tasks = t }
     }
 
     private func open(_ path: String) {

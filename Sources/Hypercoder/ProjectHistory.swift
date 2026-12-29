@@ -168,10 +168,39 @@ extension AppStore {
     }
 }
 
+/// How many open tasks each project has: those of its note and the ones Faena has for it.
+enum ProjectTasks {
+    /// `notes`: the note of each project, as Faena writes its path. `inNotes`: tasks counted in those notes.
+    static func count(_ paths: [String], tasks: [FaenaTask], known: [String: String], notes: [String: String], inNotes: [String: Int]) -> [String: Int] {
+        let projectOf = Dictionary(notes.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+        var n: [String: Int] = [:]
+        // The note you chose decides over what a name suggests.
+        for t in tasks { if let p = projectOf[t.path] ?? known[t.id].map(normPath) { n[p, default: 0] += 1 } }
+        return Dictionary(paths.map { p in (p, max(n[normPath(p)] ?? 0, inNotes[normPath(p)] ?? 0)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    static func label(_ n: Int?) -> String? { n.map { $0 == 0 ? tr("no tasks") : $0 == 1 ? tr("1 task") : tr("\($0) tasks") } }
+
+    /// Reads the notes and compares thousands of tasks, so off the main thread. Nil without Faena or Obsidian.
+    @MainActor static func load(_ paths: [String]) async -> [String: Int]? {
+        let faena = FaenaStore.shared, notes = ProjectNotes.shared
+        guard faena.loaded || notes.isOn else { return nil }
+        let tasks = faena.tasks, given = notes.given, vault = notes.vault
+        let names = paths.map { (path: $0, names: [ProjectNames.shown($0), ($0 as NSString).lastPathComponent]) }
+        return await Task.detached(priority: .userInitiated) {
+            let known = TaskMatch.know(tasks, among: names.map { TaskMatch.Candidate(path: $0.path, names: $0.names) }).project
+            let inNotes = given.compactMapValues { n in vault.flatMap { try? String(contentsOfFile: $0 + "/" + n, encoding: .utf8) }.map(NoteRules.openTasks) }
+            return count(paths, tasks: tasks, known: known, notes: given, inNotes: inNotes)
+        }.value
+    }
+}
+
 /// A project that opens with a click, with something about it on the right.
 private struct HistoryRow: View {
     let project: KnownProject
     let note: String?
+    /// Its open tasks; nil: not known.
+    var tasks: Int?
     /// The folder it is in, after the name.
     var parent = true
     let choose: (String) -> Void
@@ -181,7 +210,9 @@ private struct HistoryRow: View {
             HStack(spacing: sp(8)) {
                 historyTitle(project, parent: parent)
                 Spacer(minLength: 0)
-                if let note { Text(verbatim: note).font(.system(size: fs(11.5))).foregroundStyle(.secondary).fixedSize() }
+                if let t = ProjectTasks.label(tasks) { Text(verbatim: t).font(.system(size: fs(11.5))).foregroundStyle(tasks == 0 ? .tertiary : .secondary).fixedSize() }
+                // In a column of its own, so the tasks line up.
+                if let note { Text(verbatim: note).font(.system(size: fs(11.5)).monospacedDigit()).foregroundStyle(.secondary).fixedSize().frame(minWidth: fs(30), alignment: .trailing) }
             }
             .padding(.horizontal, sp(8)).padding(.vertical, sp(5))
             .contentShape(Rectangle())
@@ -221,6 +252,7 @@ struct ProjectOpens: Codable, Equatable {
 /// The projects opened most times, to the left of the picker.
 struct MostOpened: View {
     let opens: ProjectOpens
+    let tasks: [String: Int]?
     let height: CGFloat
     let matches: (String) -> Bool
     let choose: (String) -> Void
@@ -231,7 +263,7 @@ struct MostOpened: View {
     var body: some View {
         let shown = all.filter { !store.isHidden($0.path) && matches($0.path) }
         HistoryCard(title: "Most opened", note: tr("since \(opens.since.formatted(.dateTime.day().month(.abbreviated)))"), count: shown.count, height: height) {
-            ForEach(shown, id: \.path) { p in HistoryRow(project: KnownProject(path: p.path), note: "\(p.times)×", parent: false, choose: choose) }
+            ForEach(shown, id: \.path) { p in HistoryRow(project: KnownProject(path: p.path), note: "\(p.times)×", tasks: tasks?[p.path], parent: false, choose: choose) }
         }
         .onAppear { all = opens.ranking.filter { FileManager.default.fileExists(atPath: $0.path) } }
         .help("How many times you have opened each one in Hypercoder")
@@ -242,6 +274,7 @@ struct MostOpened: View {
 struct ProjectHistoryPanels: View {
     @Environment(AppStore.self) private var store
     let history: ProjectHistory?
+    let tasks: [String: Int]?
     let height: CGFloat
     let matches: (String) -> Bool
     let choose: (String) -> Void
@@ -251,7 +284,7 @@ struct ProjectHistoryPanels: View {
     var body: some View {
         VStack(spacing: sp(10)) {
             HistoryCard(title: "Recently opened", count: history.map { shown($0.recent).count }, height: height * 0.42 - sp(5)) {
-                ForEach(shown(history?.recent)) { p in HistoryRow(project: p, note: p.opened.map { compactAge($0) }, choose: choose) }
+                ForEach(shown(history?.recent)) { p in HistoryRow(project: p, note: p.opened.map { compactAge($0) }, tasks: tasks?[p.path], choose: choose) }
             }
             HistoryCard(title: "Not opened in the last 30 days", count: history.map { shown($0.unused).filter { trashed[$0.path]?.place == nil }.count }, height: height * 0.58 - sp(5)) {
                 ForEach(shown(history?.unused)) { p in unusedRow(p) }
@@ -295,6 +328,7 @@ struct ProjectHistoryPanels: View {
         var parts: [String] = []
         if let c = p.created { parts.append(tr("Created \(day(c))")) }
         parts.append(p.opened.map { tr("last opened \(day($0))") } ?? tr("no record of being opened"))
+        if let t = tasks?[p.path], t > 0, let l = ProjectTasks.label(t) { parts.append(l) }
         // Not opened, yet something writes there: worth knowing before throwing it away.
         if let c = p.changed, c > Date().addingTimeInterval(-Double(ProjectHistory.quietDays) * 86_400) { parts.append(tr("changed \(day(c))")) }
         if let w = p.partOf { parts.append(tr("inside “\(ProjectNames.shown(w))”, which you do use")) }

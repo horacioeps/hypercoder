@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.22.1 · 2026-12-29
+
+- The lists of projects in ⌘O also say how many open tasks each one has, from its Obsidian note and from Faena, so you see which ones are alive.
+
 ## 0.22.0 · 2026-12-29
 
 - Each project has its Obsidian note: under “Project”, over the sessions, a click opens it and you see how many tasks are open. Hypercoder proposes the note that looks most like the project, and you confirm it, choose another or create it.

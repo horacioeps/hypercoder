@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.22.1 · 2026-12-29
+
+- Las listas de proyectos de ⌘O dicen también cuántas tareas abiertas tiene cada uno, de su nota de Obsidian y de Faena, para ver cuáles están vivos.
+
 ## 0.22.0 · 2026-12-29
 
 - Cada proyecto tiene su nota de Obsidian: en «Proyecto», encima de las sesiones, un clic la abre y ves cuántas tareas hay abiertas. Hypercoder propone la nota que más se parece al proyecto, y tú la confirmas, eliges otra o la creas.

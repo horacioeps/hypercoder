@@ -70,6 +70,8 @@ Estas listas te ayudan a volver a un proyecto: los que más abres, los que has a
 - **Abiertos hace poco** tiene en cuenta Hypercoder, Cursor, Claude y Codex.
 - **Sin abrir en los últimos 30 días** dice cuándo se creó cada carpeta y cuándo se abrió por última vez. La papelera mueve la carpeta a la Papelera del Mac sin preguntar; «Deshacer» la devuelve a su sitio. Un proyecto con sesiones abiertas no se mueve.
 
+Cada proyecto dice también cuántas tareas abiertas tiene, de [su nota](#project-note) y de [Faena](#faena), para que veas cuáles están vivos.
+
 Lo que escribes en el buscador filtra también estas listas.
 
 ### La carpeta de un proyecto {#project-finder}
