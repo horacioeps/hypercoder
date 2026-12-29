@@ -504,7 +504,7 @@ final class FlowRun: Identifiable {
 
 // MARK: Store
 
-enum FlowPanel: String { case goals, workflows, swarms, helpers, night, plan, usage, changelog }
+enum FlowPanel: String { case goals, workflows, swarms, helpers, night, plan, usage, changelog, summary }
 
 @MainActor @Observable
 final class FlowStore {
@@ -528,10 +528,10 @@ final class FlowStore {
     var shownSwarmRun: String?
     var shownGoalRun: String?
     func shown(_ p: FlowPanel) -> String? {
-        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .night, .plan, .usage, .changelog: nil }
+        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .night, .plan, .usage, .changelog, .summary: nil }
     }
     func setShown(_ id: String?, _ p: FlowPanel) {
-        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .night, .plan, .usage, .changelog: break }
+        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .night, .plan, .usage, .changelog, .summary: break }
     }
     var pastSteps: [StepResult] { runs.prefix(20).flatMap { $0.data.results.values } }
 
@@ -607,7 +607,7 @@ final class FlowStore {
     func start(_ p: FlowPanel, project: String) {
         let run: FlowRun
         switch p {
-        case .goals, .helpers, .night, .plan, .usage, .changelog: return // a goal starts when you choose an option
+        case .goals, .helpers, .night, .plan, .usage, .changelog, .summary: return // a goal starts when you choose an option
         case .workflows:
             guard let w = current, !w.steps.isEmpty else { return }
             run = FlowRun(w, prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)

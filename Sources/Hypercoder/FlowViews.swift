@@ -61,6 +61,7 @@ struct CenterPane: View {
         case .plan: PlanPane(project: project)
         case .usage: UsagePane()
         case .changelog: ChangelogView()
+        case .summary: SummaryPane(project: project)
         case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)
         }
     }

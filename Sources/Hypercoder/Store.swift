@@ -851,6 +851,7 @@ final class AppStore {
                 s.toReview.remove(id)
                 s.recentlyEnded.removeAll { $0.info.sessionId == id }
                 s.forgetCut(id)
+                SessionNotes.shared.forget(id)
                 s.attention.remove(id)
                 for (p, sel) in s.selection where sel == id { s.selection[p] = nil }
                 for p in s.scanned.keys { s.scanned[p]?.removeAll { $0.id == id } }

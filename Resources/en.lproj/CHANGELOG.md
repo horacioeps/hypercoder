@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.43.0 · 2026-12-29
+
+- Summary (⌥⌘Y, or the button over the session): what you asked for and what was done, at four depths. One line, the main points, each request with its result, or the whole conversation. Click any line to go one level further only there. {#summary}
+- The summaries of all the sessions of a project can be read together, copied or saved as one Markdown note. {#summary}
+- Claude writes a summary when you ask for it, and next time it only reads what is new. {#summary}
+
 ## 0.42.0 · 2026-12-29
 
 - Plan (⌥⌘K): the open tasks of a project as a tree or a calendar, with what can be done now and what waits for something else. It is the same plan in Faena and in Obsidian. {#plan}

@@ -84,7 +84,7 @@ enum ThreadReader {
     }
 
     /// One written by you: neither a tool's result nor something Claude Code adds.
-    private static func message(_ line: Data, offset: Int) -> ThreadMessage? {
+    static func message(_ line: Data, offset: Int) -> ThreadMessage? {
         guard fastFirst(Data("\"type\":\"user\"".utf8), in: line, from: line.startIndex) != nil,
               fastFirst(Data("\"tool_use_id\"".utf8), in: line, from: line.startIndex) == nil,
               let o = try? JSONSerialization.jsonObject(with: line) as? [String: Any], o["type"] as? String == "user",
@@ -110,7 +110,7 @@ enum ThreadReader {
     }
 
     /// Until `body` gives false.
-    private static func eachLine(_ data: Data, from: Int, _ body: (Data, Int) -> Bool) {
+    static func eachLine(_ data: Data, from: Int, _ body: (Data, Int) -> Bool) {
         var i = from
         let newline = Data([10])
         while i < data.endIndex {

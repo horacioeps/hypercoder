@@ -1056,6 +1056,7 @@ struct SessionDetail: View {
                             RemoteFolderButton(host: r.host, folder: r.dir)
                         }
                         if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd) }
+                        if !t.unidentified, t.remote == nil { SummaryButton() }
                         if !t.unidentified, t.remote?.isCloud != true {
                             FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), kind: t.kind, project: project.path)
                         }
@@ -1111,6 +1112,7 @@ struct SessionPreview: View {
         VStack(alignment: .leading, spacing: sp(0)) {
             SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
                 DayMenu(id: row.id, title: row.title, cwd: row.cwd)
+                if row.host == nil, row.file != nil { SummaryButton() }
                 if row.host == nil, row.file != nil { FlowSessionMenu(id: row.id, title: row.title, kind: row.kind, project: project.path) }
                 Button("Rename…") { store.rename(row) }
                 Button { store.open(row, project: project.path) } label: {

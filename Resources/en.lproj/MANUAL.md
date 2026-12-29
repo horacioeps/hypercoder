@@ -239,6 +239,21 @@ Hands the last answer of this session to other agents: to review it, to criticiz
 
 It opens the [workflows](#workflows) panel with the answer already there. Nothing runs until you press “Run”.
 
+### Summary {#summary}
+
+The note of a session: what you asked for and what was done, from one line to the whole conversation. You choose how deep to go, and you can open any line only where you want more. Its shortcut is ⌥⌘Y.
+
+- **One line** says what the session was for and where it got to.
+- **Main points** adds its subjects, with the result of each, and what is left to do.
+- **Each request** adds what you asked for, one by one, with its result and its date.
+- **Everything** adds the conversation itself, as it was.
+
+Claude writes the note when you press “Write the Summary”. It reads your messages and the end of each answer, also in Codex and Cursor sessions, and it counts towards the limits of your plan. A very long session needs several questions. Later, “Bring It Up to Date” only reads what is new.
+
+“Project” shows together the notes of all the sessions of the project. Choose some to write the ones that are missing, or to take out only those. “Take It Out” copies what you see, or saves it as a Markdown note, for example in Obsidian.
+
+Sessions on a server or in the cloud have no summary, because their conversation is not on this Mac.
+
 ### Chat or terminal {#chat-terminal}
 
 Two views of the same session. Chat is easy to read, with tables and formatted text. Terminal is the agent's real program, with all its commands. Switch when you like with ⌘T: nothing is interrupted.

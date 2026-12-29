@@ -164,6 +164,17 @@ enum DebugSnapshot {
                             default: break
                             }
                             try? "\(p.asking != nil) \(p.message ?? "-") \(f.problem ?? "-")\nPROPOSAL \(p.proposal.map { q in q.idea.links.map { "\(byID[$0.task]!.title) < \(byID[$0.before]!.title): \($0.why)" }.joined(separator: "\n") + " \(q.idea.days.values.sorted())" } ?? "-")\nTREE\n\(tree.rows.map { String(repeating: "  ", count: $0.depth) + (byID[$0.id]?.title ?? "?") + " \($0.kind) also \($0.also.count)" }.joined(separator: "\n"))\nLOOSE \(tree.loose.count)".write(toFile: path + ".tree.txt", atomically: true, encoding: .utf8)
+                        case "summary": // «write», «level» and a number, «project», «flip» and a row; writes its state
+                            let n = SessionNotes.shared
+                            FlowStore.shared.panel = .summary
+                            switch w.count > 1 ? w[1] : "" {
+                            case "write": n.write(s.currentPath.flatMap { s.selection[$0] }.map { [$0] } ?? [])
+                            case "all": n.write((s.scanned[s.currentPath ?? ""] ?? []).map(\.id))
+                            case "level": n.level = NoteLevel(rawValue: Int(w[2])!)!
+                            case "project": n.ofProject.toggle()
+                            default: break
+                            }
+                            try? ("WORK \(n.work.map { "\($0.done)/\($0.total)" } ?? "-") \(n.queue.count) \(n.problems)\n" + n.notes.values.map { NoteText.markdown($0, title: s.title(forSession: $0.id, liveName: nil), turns: n.turns[$0.id] ?? [], level: n.level) }.joined(separator: "\n---\n")).write(toFile: path + ".summary.txt", atomically: true, encoding: .utf8)
                         case "night": // «search», «add» all that was found, «start», «stop», «last», «most» and a %, «on»; always writes its state
                             let n = NightStore.shared
                             FlowStore.shared.panel = .night

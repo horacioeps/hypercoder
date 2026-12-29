@@ -239,6 +239,21 @@ Pasa la última respuesta de esta sesión a otros agentes: para que la revisen, 
 
 Abre el panel de [workflows](#workflows) con la respuesta ya puesta. Nada se ejecuta hasta que pulsas «Ejecutar».
 
+### Resumen {#summary}
+
+La nota de una sesión: lo que pediste y lo que se hizo, desde una línea hasta la conversación entera. Tú eliges cuánto detalle quieres, y puedes abrir una línea solo donde te interese. Su atajo es ⌥⌘Y.
+
+- **Una línea** dice para qué era la sesión y hasta dónde llegó.
+- **Puntos principales** añade sus temas, con el resultado de cada uno, y lo que queda por hacer.
+- **Cada petición** añade lo que pediste, de una en una, con su resultado y su fecha.
+- **Todo** añade la propia conversación, tal como fue.
+
+Claude escribe la nota cuando pulsas «Escribir el resumen». Lee tus mensajes y el final de cada respuesta, también en las sesiones de Codex y Cursor, y cuenta para los límites de tu plan. Una sesión muy larga necesita varias preguntas. Más tarde, «Ponerlo al día» solo lee lo nuevo.
+
+«Proyecto» enseña juntas las notas de todas las sesiones del proyecto. Elige algunas para escribir las que faltan o para llevarte solo esas. «Llevárselo» copia lo que ves o lo guarda como una nota de Markdown, por ejemplo en Obsidian.
+
+Las sesiones de un servidor o de la nube no tienen resumen, porque su conversación no está en este Mac.
+
 ### Chat o terminal {#chat-terminal}
 
 Son dos vistas de la misma sesión. El chat se lee mejor, con tablas y texto con formato. La terminal es el programa real del agente, con todos sus comandos. Cambia cuando quieras con ⌘T: no se interrumpe nada.
