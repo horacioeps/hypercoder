@@ -78,6 +78,16 @@ Abre la carpeta del proyecto en el Finder, para ver o arrastrar sus ficheros. Su
 
 Si la quieres en una pestaña y no en otra ventana, eso depende del Finder: «Abrir carpetas en pestañas», en sus ajustes.
 
+### La nota de Obsidian de un proyecto {#project-note}
+
+Cada proyecto puede tener una nota en tu bóveda de Obsidian, con sus tareas. Está encima de las sesiones, en «Proyecto»: un clic la abre en Obsidian, y junto a su nombre ves cuántas tareas hay abiertas.
+
+- Hypercoder propone la nota cuyo nombre se parece más al del proyecto. Di que sí, elige otra o créala.
+- Un proyecto sin nota, o con menos de 2 tareas abiertas en ella, sale marcado en rojo también en la lista.
+- Clic derecho en la nota para abrir las notas que enlaza, cambiarla o desvincularla.
+
+La bóveda es la que tienes abierta en Obsidian. Si está en Documentos, en el Escritorio o en iCloud, escribe su carpeta en Ajustes → Obsidian. Ahí se quitan también las marcas rojas. Sin Obsidian no aparece nada de esto.
+
 ### Nombre y tipo de un proyecto {#project-options}
 
 Haz clic derecho en un proyecto para cambiar el nombre que ves, decir si es personal o de trabajo, abrir su carpeta o cerrarlo.

@@ -137,6 +137,13 @@ struct SettingsView: View {
                 Text("Links Claude sessions to tasks. The file has a line FAENA_TOKEN=…").font(.caption).foregroundStyle(.secondary)
             }
             Section {
+                @Bindable var notes = ProjectNotes.shared
+                TextField("Folder of your vault (empty = the one open in Obsidian)", text: $notes.folder)
+                Toggle("Mark in red the projects without a note, or with fewer than 2 open tasks in it", isOn: $notes.marks)
+            } header: { Text(verbatim: "Obsidian") } footer: {
+                Text(verbatim: ProjectNotes.shared.vault.map { tr("In use: \(($0 as NSString).abbreviatingWithTildeInPath)") } ?? tr("No vault found.")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 HStack {
                     Text("Settings file").foregroundStyle(.secondary)
                     Spacer()

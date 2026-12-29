@@ -515,6 +515,7 @@ final class AppStore {
         }
         if ticks % 10 == 3 { DayStore.shared.sample(visible: manualAt != nil || showThreads || FlowStore.shared.panel != nil ? nil : visibleSession) }
         if ticks % 600 == 4 { FaenaStore.shared.refresh() } // every 5 minutes
+        if ticks % 60 == 6 { ProjectNotes.shared.refresh(all: ticks % 1200 == 6) }
         if ticks % 20 == 15 { sleepIdleSessions() }
         if ticks % 6 == 3 { reopenCodexForTheme() }
         if restartPending, ticks % 6 == 0 { restartIfReady() }

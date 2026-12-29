@@ -78,6 +78,16 @@ Opens the project's folder in the Finder, to see or drag its files. Its shortcut
 
 If you want it in a tab instead of a new window, that is up to the Finder: “Open folders in tabs” in its settings.
 
+### The Obsidian note of a project {#project-note}
+
+Each project can have a note in your Obsidian vault, with its tasks. It is at the top of the sessions, under “Project”: a click opens it in Obsidian, and next to its name you see how many tasks are open.
+
+- Hypercoder proposes the note whose name looks most like the project's. Say yes, choose another one or create it.
+- A project without a note, or with fewer than 2 open tasks in it, is marked in red in the list too.
+- Right-click the note to open the notes it links to, change it or unlink it.
+
+The vault is the one you have open in Obsidian. If it is in Documents, on the Desktop or in iCloud, write its folder in Settings → Obsidian. The red marks can be turned off there. Without Obsidian none of this appears.
+
 ### Name and type of a project {#project-options}
 
 Right-click a project to change the name you see, say whether it is personal or for work, open its folder or close it.

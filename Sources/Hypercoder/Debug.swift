@@ -196,6 +196,12 @@ enum DebugSnapshot {
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }
                         case "to-host": if w.count > 1, let x = s.scannedSession(w[1]), let h = s.remoteHosts.first { s.continueOnHost(x, host: h, ask: false) }
+                        case "note": // its state; with text, as if you chose that note
+                            if let p = s.currentPath {
+                                let n = ProjectNotes.shared, text = w.dropFirst().joined(separator: " ")
+                                if text == "open" { if case .note(let x, _, _) = n.state(p) { n.open(x) } } else if !text.isEmpty { n.set(text, for: p) }
+                                try? "\(n.vault ?? "-") \(n.notes.count) \(s.projects.map { "\($0.name): \(n.state($0.path).map { "\($0)" } ?? "-")" }.joined(separator: "\n"))".write(toFile: path + ".note.txt", atomically: true, encoding: .utf8)
+                            }
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }

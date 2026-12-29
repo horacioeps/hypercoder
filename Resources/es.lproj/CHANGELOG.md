@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.22.0 · 2026-12-29
+
+- Cada proyecto tiene su nota de Obsidian: en «Proyecto», encima de las sesiones, un clic la abre y ves cuántas tareas hay abiertas. Hypercoder propone la nota que más se parece al proyecto, y tú la confirmas, eliges otra o la creas.
+- Un proyecto sin nota, o con menos de 2 tareas abiertas en ella, sale marcado en rojo. Se puede quitar en Ajustes → Obsidian.
+
 ## 0.21.0 · 2026-12-29
 
 - Sigue una sesión en otro agente: clic derecho → «Continuar con…» y elige Claude, Codex o Cursor. La sesión nueva recibe lo último que pediste, la última respuesta y dónde está la conversación entera, te dice qué falta y espera. La primera se queda como estaba.

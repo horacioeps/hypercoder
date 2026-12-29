@@ -342,6 +342,7 @@ struct ProjectActions: View {
     let project: Project
     var body: some View {
         Button("Open in Finder") { openInFinder(project.path) }
+        if case .note(let n, _, _) = ProjectNotes.shared.state(project.path) { Button("Open its Note in Obsidian") { ProjectNotes.shared.open(n) } }
         Picker("Project type", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
             ForEach(ProjectKind.allCases, id: \.self) { Text(verbatim: $0.label).tag(ProjectKind?.some($0)) }
         }
@@ -441,6 +442,10 @@ struct ProjectRow: View {
             Text(project.name).font(.system(size: fs(selected ? 14 : 13), weight: selected ? .bold : .regular))
                 .lineLimit(store.wrapLines ? 2 : 1).truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true).padding(.vertical, sp(3))
+            if ProjectNotes.shared.needsNote(project.path) {
+                Image(systemName: "doc.text").font(.system(size: fs(10), weight: .semibold)).foregroundStyle(.red)
+                    .help("Without an Obsidian note, or with fewer than 2 open tasks in it").explains("project-note")
+            }
             Spacer(minLength: 0)
             // Both take their room all the time, or a name could change its lines under the mouse.
             ZStack(alignment: .trailing) {
@@ -482,6 +487,7 @@ struct ProjectRow: View {
 
     private func fill(_ selected: Bool) -> Color {
         if selected { return store.tintTabs ? store.tint(for: project).opacity(scheme == .dark ? 0.55 : 0.40) : Color.primary.opacity(0.10) }
+        if ProjectNotes.shared.needsNote(project.path) { return Color.red.opacity(hover ? 0.14 : 0.08) }
         return hover ? Color.primary.opacity(0.06) : .clear
     }
 }
@@ -622,6 +628,14 @@ struct SessionList: View {
         return [([full] + what).joined(separator: " · "), ([tr("New")] + what).joined(separator: " · "), what.joined(separator: " · "), ""]
     }
 
+    private var finderButton: some View {
+        Button { openInFinder(project.path) } label: {
+            Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help("Open the folder of \(project.name) in the Finder (⌥⌘O)").explains("project-finder")
+    }
+
     /// On top, level with the right panel's first group; at the bottom when the projects are above.
     private var fontButtons: some View {
         HStack { Spacer(); PanelFontButtons() }
@@ -651,6 +665,7 @@ struct SessionList: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .help(project.path)
                 Spacer(minLength: 0)
+                ProjectNoteRow(project: project, compact: true).id(project.path).fixedSize()
                 if store.showMemory, let bytes = store.memory.perProject[project.path], bytes > 0 {
                     Text(formatMemory(bytes))
                         .font(.system(size: fs(12)).monospacedDigit())
@@ -661,16 +676,23 @@ struct SessionList: View {
                 .frame(minHeight: PanelRows.title)
                 .padding(.horizontal, sp(12)).padding(.top, PanelRows.top)
             }
+            // What belongs to the project itself, apart from its sessions.
+            if !store.projectsInBar {
+                HStack {
+                    Text("Project").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize()
+                    Spacer(minLength: 0)
+                    finderButton
+                }
+                .frame(height: PanelRows.header)
+                .padding(.horizontal, sp(12)).padding(.top, sp(8))
+                ProjectNoteRow(project: project).id(project.path).padding(.horizontal, sp(12)).padding(.top, sp(3))
+            }
             HStack {
                 Text("Sessions").font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary).fixedSize().explains("sessions")
                 IfItFits { Hint("⌃⇥ ⌃⇧⇥") }.help("Next / previous session").explains("sessions")
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
-                    Button { openInFinder(project.path) } label: {
-                        Image(systemName: "folder").font(.system(size: fs(12))).frame(width: sp(22), height: PanelRows.header).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Open the folder of \(project.name) in the Finder (⌥⌘O)").explains("project-finder")
+                    if store.projectsInBar { finderButton }
                     ThreadsButton()
                 }
                 .layoutPriority(1)

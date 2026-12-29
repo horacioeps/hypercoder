@@ -687,3 +687,34 @@
 "Explain a button when the mouse rests on it" = "Explicar un botón al dejar el ratón quieto encima";
 "After" = "A los";
 "%lld seconds" = "%lld segundos";
+
+/* Obsidian note of each project */
+"Project" = "Proyecto";
+"New note for %@, inside your vault" = "Nota nueva para %@, dentro de tu bóveda";
+"The note has to be a new one inside your vault" = "La nota tiene que ser nueva y estar dentro de tu bóveda";
+"Tasks" = "Tareas";
+"1 task" = "1 tarea";
+"%lld tasks" = "%lld tareas";
+"Opens the project's note in Obsidian. In red because it has fewer than 2 open tasks." = "Abre la nota del proyecto en Obsidian. En rojo porque tiene menos de 2 tareas abiertas.";
+"Opens the project's note in Obsidian" = "Abre la nota del proyecto en Obsidian";
+"“%@” is no longer there" = "«%@» ya no está";
+"Choose…" = "Elegir…";
+"Is “%@” its note?" = "¿Su nota es «%@»?";
+"Yes" = "Sí";
+"Other…" = "Otra…";
+"Choose its Obsidian note…" = "Elige su nota de Obsidian…";
+"This project has no Obsidian note yet" = "Este proyecto todavía no tiene nota de Obsidian";
+"Open in Obsidian" = "Abrir en Obsidian";
+"Notes it links to" = "Notas que enlaza";
+"Choose Another Note…" = "Elegir otra nota…";
+"Create a Note…" = "Crear una nota…";
+"Unlink the Note" = "Desvincular la nota";
+"Type to search your notes" = "Escribe para buscar en tus notas";
+"No note looks like this project. Type to search them all, or create one." = "Ninguna nota se parece a este proyecto. Escribe para buscar en todas, o crea una.";
+"No note matches." = "Ninguna nota coincide.";
+"Without an Obsidian note, or with fewer than 2 open tasks in it" = "Sin nota de Obsidian, o con menos de 2 tareas abiertas en ella";
+"Open its Note in Obsidian" = "Abrir su nota en Obsidian";
+"Folder of your vault (empty = the one open in Obsidian)" = "Carpeta de tu bóveda (vacío = la que Obsidian tiene abierta)";
+"Mark in red the projects without a note, or with fewer than 2 open tasks in it" = "Marcar en rojo los proyectos sin nota, o con menos de 2 tareas abiertas en ella";
+"In use: %@" = "En uso: %@";
+"No vault found." = "No se ha encontrado ninguna bóveda.";

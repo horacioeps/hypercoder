@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.22.0 · 2026-12-29
+
+- Each project has its Obsidian note: under “Project”, over the sessions, a click opens it and you see how many tasks are open. Hypercoder proposes the note that looks most like the project, and you confirm it, choose another or create it.
+- A project without a note, or with fewer than 2 open tasks in it, is marked in red. You can turn it off in Settings → Obsidian.
+
 ## 0.21.0 · 2026-12-29
 
 - Go on with a session in another agent: right-click it → “Continue With…” and choose Claude, Codex or Cursor. The new session gets the last things you asked for, the last answer and where the whole conversation is, tells you what is left, and waits. The first one stays as it was.

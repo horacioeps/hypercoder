@@ -836,3 +836,33 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(!HandOver.text(title: "Garden", from: .cursor, messages: [], file: URL(fileURLWithPath: "/Users/x/store.db")).contains("store.db"))
     }
 }
+
+@Suite struct ProjectNoteTests {
+    @Test func countsOnlyOpenTasks() {
+        #expect(NoteRules.openTasks(in: "# Tasks\n- [ ] Water\n\t- [ ] Roses\n- [x] Prune\n* [ ] Dig\n- [ ]\ntext - [ ] no\n> - [ ] Quoted") == 4)
+    }
+    @Test func theNoteMostLikeTheProjectGoesFirst() {
+        let notes = ["Ideas/Garden plan for 2027.md", "Work/Projects/Garden.md", "Garden.md", "Work/Kitchen.md"]
+        #expect(NoteRules.candidates(notes, names: ["Garden"]) == ["Garden.md", "Work/Projects/Garden.md", "Ideas/Garden plan for 2027.md"])
+        #expect(NoteRules.candidates(["Labserver.md"], names: ["lab-server"]) == ["Labserver.md"])
+        #expect(NoteRules.candidates(notes, names: ["Boat"]).isEmpty)
+        #expect(NoteRules.guess(["Garden tools.md", "Garden MASTER.md"], names: ["Garden"]) == "Garden MASTER.md")
+        #expect(NoteRules.guess(["How I would like to plan the garden some day.md", "Garden and kitchen shopping list.md"], names: ["Garden"]) == nil)
+        // A short name inside another says nothing.
+        #expect(NoteRules.likeness("The art of war", "art") == 0)
+    }
+    @Test func linksAreReadWithoutAliasesNorDays() {
+        #expect(NoteRules.links(in: "[[Roses|the roses]] [[2026-12-23]] [[Soil#Acid]] [[roses]] [[Days/2026-12-24]]") == ["Roses", "Soil"])
+    }
+    @Test func theOpenVaultIsUsedUnlessMacOSProtectsIt() {
+        func json(_ s: String) -> Data { Data("{\"vaults\":{\(s)}}".utf8) }
+        let a = #""a":{"path":"/Users/x/Notes","ts":1}"#, b = #""b":{"path":"/Users/x/Vault","ts":5}"#, c = #""c":{"path":"/Users/x/Documents/V","ts":9,"open":true}"#
+        #expect(NoteRules.vault(inSettings: json([a, b, c].joined(separator: ",")), home: "/Users/x") == "/Users/x/Vault")
+        #expect(NoteRules.vault(inSettings: json(c), home: "/Users/x") == nil)
+        #expect(NoteRules.vault(inSettings: Data("no".utf8), home: "/Users/x") == nil)
+    }
+    @Test func fewTasksAreMarked() {
+        #expect(NoteState.none(guess: "Garden.md").isPoor && NoteState.lost("Garden.md").isPoor)
+        #expect(NoteState.note("Garden.md", tasks: 1, links: []).isPoor && !NoteState.note("Garden.md", tasks: 2, links: []).isPoor)
+    }
+}
