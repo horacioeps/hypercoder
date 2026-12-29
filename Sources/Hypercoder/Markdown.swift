@@ -300,6 +300,36 @@ let readingSurface = Color(nsColor: NSColor(name: nil) { a in
 })
 
 /// A preview message, styled like the Claude Code panel in Cursor.
+/// One of the tools of a group; with a click, what it was asked and what it gave.
+struct ToolRow: View {
+    let tool: ToolUse
+    @State private var open = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: sp(5)) {
+            Button { open.toggle() } label: {
+                HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: fc(8), weight: .semibold)).foregroundStyle(.tertiary).frame(width: sp(9))
+                    Text(verbatim: tool.name).fontWeight(.medium)
+                    Text(verbatim: tool.what).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                }
+                .font(.system(size: fc(12))).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                VStack(alignment: .leading, spacing: sp(8)) {
+                    if !tool.detail.isEmpty { Text(verbatim: tool.detail) }
+                    if !tool.output.isEmpty { Divider(); Text(verbatim: tool.output).foregroundStyle(.secondary) }
+                }
+                .font(.system(size: fc(11), design: .monospaced)).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(sp(9))
+                .background(RoundedRectangle(cornerRadius: rad(7)).fill(Color.primary.opacity(0.05)))
+                .padding(.leading, sp(15))
+            }
+        }
+    }
+}
+
 struct PreviewItemView: View {
     @Environment(\.linkFolder) private var folder
     @Environment(AppStore.self) private var store
@@ -332,6 +362,7 @@ struct PreviewItemView: View {
                             .buttonStyle(.link).font(.system(size: fc(11)))
                     }
                     if !answers.isEmpty { ConsensusAnswers(answers: answers) }
+                    if item.unread { Text("Sent: the agent will read it when it finishes what it is doing.").font(.system(size: fc(11))).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: ChatLayout.gutter)
             }
@@ -359,10 +390,17 @@ struct PreviewItemView: View {
                 }
             }
         case .tools:
-            HStack(spacing: sp(7)) {
-                Circle().fill(Color.green).frame(width: 6, height: 6)
-                Text(item.text).font(.system(size: likeTerminal ? em : fc(12.5), design: likeTerminal ? .monospaced : .default)).foregroundStyle(.secondary)
-                Image(systemName: "chevron.right").font(.system(size: fc(9), weight: .semibold)).foregroundStyle(.tertiary)
+            VStack(alignment: .leading, spacing: sp(6)) {
+                Button { expanded.toggle() } label: {
+                    HStack(spacing: sp(7)) {
+                        Circle().fill(Color.green).frame(width: 6, height: 6)
+                        Text(item.text).font(.system(size: likeTerminal ? em : fc(12.5), design: likeTerminal ? .monospaced : .default)).foregroundStyle(.secondary)
+                        if !item.tools.isEmpty { Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.system(size: fc(9), weight: .semibold)).foregroundStyle(.tertiary) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(item.tools.isEmpty).help("What it used, one by one")
+                if expanded { ForEach(Array(item.tools.enumerated()), id: \.offset) { ToolRow(tool: $0.element) }.padding(.leading, sp(13)) }
             }
             .padding(.vertical, sp(2))
         }

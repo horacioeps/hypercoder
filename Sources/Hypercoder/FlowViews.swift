@@ -31,6 +31,7 @@ struct FlowButtons: View {
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
             button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
             button(.usage, "Usage", "chart.bar.xaxis", tr("Usage: the tokens of each agent, by day, model, project and session"))
+            button(.daily, "Daily Summary", "sun.horizon", tr("Daily Summary: what was done each day in all your projects (⇧⌘Y)"))
             button(.changelog, "Changelog", "list.bullet.clipboard", tr("What each version of Hypercoder brought"), about: "version")
             ManualButton()
         }
@@ -62,6 +63,7 @@ struct CenterPane: View {
         case .usage: UsagePane()
         case .changelog: ChangelogView()
         case .summary: SummaryPane(project: project)
+        case .daily: DailyPane()
         case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)
         }
     }

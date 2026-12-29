@@ -543,15 +543,20 @@ private func live(name: String?, source: String?) -> LiveInfo {
     private let trust = ["", "────────────────", " Trust this folder?", " /w/Garden", " Files here can run code without asking.", "",
                          " ❯ No, continue without its permissions", "   Yes, I trust this folder", "", " enter to confirm · esc to cancel", "", ""]
     @Test func readsAQuestionWithoutNumbers() throws {
-        let p = try #require(TerminalPrompt.opening(in: trust))
+        let p = try #require(TerminalPrompt.menu(in: trust))
         #expect(p.question == "Trust this folder?" && p.detail == "/w/Garden\nFiles here can run code without asking.")
         #expect(p.options.map(\.label) == ["No, continue without its permissions", "Yes, I trust this folder"] && p.chosen == 0)
         var moved = trust; moved[6] = "   No, continue without its permissions"; moved[7] = " ❯ Yes, I trust this folder"
-        #expect(TerminalPrompt.opening(in: moved)?.chosen == 1)
+        #expect(TerminalPrompt.menu(in: moved)?.chosen == 1)
+    }
+    @Test func readsTheOneOfComputerUse() throws {
+        let p = try #require(TerminalPrompt.menu(in: ["❯ Look at the app", "", "────────", "  Computer use needs macOS permissions", "", "   Accessibility: ✘ not granted", "",
+                                                      "   ❯ Open System Settings → Accessibility", "     Try again", "", "  enter to confirm · esc to cancel"]))
+        #expect(p.question == "Computer use needs macOS permissions" && p.options.map(\.label) == ["Open System Settings → Accessibility", "Try again"] && p.chosen == 0)
     }
     @Test func theBoxIsNotAQuestion() {
-        #expect(TerminalPrompt.opening(in: ["────", "❯ Try something", "────", " auto mode on"]) == nil)
-        #expect(TerminalPrompt.opening(in: ["────", " Servers", "", "❯ [x] one", "  [ ] two", "", "enter to confirm"]) == nil)
+        #expect(TerminalPrompt.menu(in: ["────", "❯ Try something", "────", " auto mode on"]) == nil)
+        #expect(TerminalPrompt.menu(in: ["────", " Servers", "", "❯ [x] one", "  [ ] two", "", "enter to confirm"]) == nil)
     }
 }
 

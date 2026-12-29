@@ -25,6 +25,8 @@ struct MacNotice: Identifiable, Equatable {
     /// The file or, in `run`, the command.
     var path: String
     var why = ""
+    /// In `run`: `path` is the command to the letter and short enough to be read whole, so it can be allowed once.
+    var whole = false
     var count = 1
     var at = Date()
     var id: String { kind == .off ? "off" : kind.rawValue + ":" + path }
@@ -68,7 +70,8 @@ struct MacFiles {
 
     func answer(_ q: MacRequest, body: Data = Data(), rule: MacAccessRule) throws -> Answer {
         for s in [q.path, q.text] where s?.contains("\0") == true { throw Failure(text: "bad request") }
-        if rule.level == .off { throw Denied(kind: .off, path: q.path ?? q.text ?? "") }
+        // Reading would not be enough for a command: it is asked for as what it is.
+        if rule.level == .off, q.op != "run" { throw Denied(kind: .off, path: q.path ?? q.text ?? "") }
         func need(_ s: String?) throws -> String {
             guard let s, !s.trimmingCharacters(in: .whitespaces).isEmpty else { throw Failure(text: "nothing to look for") }
             return s
@@ -400,6 +403,8 @@ final class MacAccessCore: @unchecked Sendable {
     private var hosts: [String: String] = [:]
     private var notices: [String: [MacNotice]] = [:]
     private var ignored: Set<String> = []
+    /// Commands each session may run one time. Never saved.
+    private var once: [String: Set<String>] = [:]
     let files: MacFiles
     let log: String?
     /// A session has a new notice (or an old one once more).
@@ -415,6 +420,14 @@ final class MacAccessCore: @unchecked Sendable {
         lock.withLock { _ = ignored.insert(session + n.id) }
     }
 
+    func allowOnce(_ session: String, _ command: String) { lock.withLock { _ = once[session, default: []].insert(command) } }
+    func forgetOnce(_ session: String) { lock.withLock { once[session] = nil } }
+    /// Uses up the permission, if there is one for that very command.
+    private func takeOnce(_ q: MacRequest) -> Bool {
+        guard q.op == "run", let c = q.text else { return false }
+        return lock.withLock { once[q.session]?.remove(c) != nil }
+    }
+
     struct Head: Encodable { var ok = false, unknown = false, path = "", size = 0, code: Int32 = 0, error = "" }
 
     /// `host`: the machine whose tunnel it came through; a session is only answered through its own.
@@ -422,19 +435,21 @@ final class MacAccessCore: @unchecked Sendable {
         let (known, rule) = lock.withLock { (hosts[q.session] == host, rules[q.session] ?? MacAccessRule()) }
         guard known else { return (Head(unknown: true, error: "this session is not open in Hypercoder"), Data()) }
         do {
-            let a = try files.answer(q, body: body, rule: rule)
-            note(q, "\(a.data.count) bytes" + (a.code == 0 ? "" : ", exit \(a.code)"))
+            let once = rule.level != .full && takeOnce(q)
+            let a = try files.answer(q, body: body, rule: once ? MacAccessRule(level: .full) : rule)
+            note(q, (once ? "allowed once: " : "") + "\(a.data.count) bytes" + (a.code == 0 ? "" : ", exit \(a.code)"))
             return (Head(ok: true, path: a.path.precomposedStringWithCanonicalMapping, size: a.data.count, code: a.code), a.data)
         } catch let d as MacFiles.Denied {
             note(q, "not given: \(d.kind.rawValue) \(d.path)")
-            add(MacNotice(kind: d.kind, path: Self.clean(d.path), why: Self.clean(d.why)), to: q.session)
+            let shown = Self.clean(d.path)
+            add(MacNotice(kind: d.kind, path: shown, why: Self.clean(d.why), whole: d.kind == .run && shown.utf8.elementsEqual(d.path.utf8) && shown.count <= 400), to: q.session)
             let said = " The user has been told in Hypercoder, next to this session. Tell them too what you need and why, and don't look for another way."
             switch d.kind {
             case .off: return (Head(error: "access to the Mac is off for this session." + said), Data())
             case .blocked: return (Head(error: "not given: keys, accounts, app data or outside the user's folder." + said), Data())
             case .system: return (Head(error: "macOS itself doesn't let Hypercoder read that." + said), Data())
             case .write: return (Head(error: "this session may not write there; nothing was changed." + said), Data())
-            case .run: return (Head(error: "this session may not run commands on the Mac." + said), Data())
+            case .run: return (Head(error: "this session may not run commands on the Mac." + said + " They can allow it once: then run exactly the same command."), Data())
             }
         } catch {
             let t = (error as? MacFiles.Failure)?.text ?? "failed"

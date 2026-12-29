@@ -254,6 +254,20 @@ Claude writes the note when you press “Write the Summary”. It reads your mes
 
 Sessions on a server or in the cloud have no summary, because their conversation is not on this Mac.
 
+### Daily Summary {#daily}
+
+What was done in a day in all your projects, together and as text, to see the day in perspective. First the day as a whole, then each project with its results and what is left to do. Its shortcut is ⇧⌘Y.
+
+Choose a day on the left: the last 14 with work, and any other that has a summary. Before it is written you already see the projects and sessions of that day, with how many requests each had.
+
+Claude writes the summary when you press “Write the Summary”. It reads what you asked for that day and the end of each answer, and it counts towards the limits of your plan. If you go on working, “Bring It Up to Date” only reads what is new.
+
+- **Write each day by itself:** once a day is over, Claude writes its summary without being asked. Hypercoder has to be open. It comes switched off.
+- **Take It Out** copies the text, or saves it as a Markdown note, for example in Obsidian.
+- **The time** next to each project is the one in “Your days”: with Hypercoder in front and you using the Mac.
+
+Cursor does not say when each message was sent: its sessions only count if they began and ended that day. Sessions on a server or in the cloud are not read, because their conversation is not on this Mac.
+
 ### Chat or terminal {#chat-terminal}
 
 Two views of the same session. Chat is easy to read, with tables and formatted text. Terminal is the agent's real program, with all its commands. Switch when you like with ⌘T: nothing is interrupted.
@@ -409,6 +423,8 @@ Lets a session on a server use the files of this Mac without copying them there 
 | Same as local | Everything a session here can: read it all, write, delete and run commands |
 
 The table compares it with a session on this Mac. Below it come the **notices**: what the session asked for and was not given. “Allow” gives it only that file; the arrow beside it, its whole folder. Their number is also over the session and in the lists.
+
+The latest one is also shown over the conversation. If it is a command, “Allow once” lets it run that one, to the letter and one time; a command that is very long or has several lines can't be allowed this way. What you allow there is written in the prompt of the session: press Return to send it. “Continue on This Mac” brings the conversation to a session here, which doesn't need the permission.
 
 “Same as local” asks first, and ends when you turn it off, close the session or quit Hypercoder. While it lasts, any program running as you on that server, or whoever administers it, could use it too.
 

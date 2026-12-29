@@ -518,6 +518,7 @@ final class AppStore {
         if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch(); AutoContinue.shared.plan(before: cutBefore) }
         if ticks > 8, ticks % 4 == 2 { AutoContinue.shared.tick() }
         if ticks > 16, ticks % 10 == 6 { NightStore.shared.tick() }
+        if ticks > 120, ticks % 60 == 26 { DailyNotes.shared.tick() }
         if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
         if ticks > 5, ticks % 4 == 1, NSApp.modalWindow == nil { orderProjects() }
         if ticks % 10 == 2, showMemory {
@@ -1760,14 +1761,14 @@ final class AppStore {
         guard let t = terminals[id] else { return }
         if let shown = prompts[id], shown.chosen != nil {
             // Only if it is still asking the same.
-            guard let now = t.openingPrompt, now.question == shown.question, now.options.map(\.label) == shown.options.map(\.label),
+            guard let now = t.menuPrompt, now.question == shown.question, now.options.map(\.label) == shown.options.map(\.label),
                   let from = now.chosen, let to = now.options.firstIndex(where: { $0.key == option }) else { return }
             for n in 0..<abs(to - from) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.08 * Double(n)) { t.view.send(txt: to > from ? "\u{1b}[B" : "\u{1b}[A") }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08 * Double(abs(to - from)) + 0.15) {
                 // It is about permissions: Enter only on the one you pressed.
-                if t.openingPrompt?.chosen == to { t.view.sendReturn() }
+                if t.menuPrompt?.chosen == to { t.view.sendReturn() }
                 t.clearDraft()
             }
             prompts[id] = nil
@@ -1780,7 +1781,9 @@ final class AppStore {
 
     private func updatePrompts() {
         guard let p = currentPath, let id = selection[p], let t = terminals[id], t.running else { return }
-        let found = t.openingPrompt ?? TerminalPrompt.detect(in: t.view.getTerminal())
+        let found = t.menuPrompt ?? TerminalPrompt.detect(in: t.view.getTerminal())
+            // It waits for something that can't be read here: at least, say so.
+            ?? (t.saysItWaits ? TerminalPrompt(question: tr("Claude is asking for something that can only be answered in the terminal."), options: []) : nil)
         if prompts[id] != found { prompts[id] = found }
     }
 

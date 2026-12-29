@@ -50,11 +50,11 @@ enum TurnReader {
     }
     private static func object(_ line: Data) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] }
 
-    /// Codex and Cursor give no name to each message: its place and its beginning.
+    /// Codex and Cursor give no name to each message, and Cursor no date: its place and its beginning.
     static func others(_ messages: [PreviewMessage]) -> [SessionTurn] {
         var out: [SessionTurn] = []
         for m in messages {
-            if m.kind == .user { out.append(SessionTurn(key: "\(out.count)-" + String(m.text.prefix(40)), asked: m.text, date: nil)) }
+            if m.kind == .user { out.append(SessionTurn(key: "\(out.count)-" + String(m.text.prefix(40)), asked: m.text, date: m.at)) }
             else if m.kind == .assistant, !out.isEmpty { out[out.count - 1].said.append(m.text) }
         }
         return out
@@ -143,11 +143,11 @@ enum NoteWriter {
         "Title: \(title)\n\n" + note.requests.enumerated().map { "\($0 + 1). [\($1.state.rawValue)] \($1.asked) → \($1.done)" }.joined(separator: "\n")
     }
 
-    private static func object(_ text: String) -> [String: Any]? {
+    static func object(_ text: String) -> [String: Any]? {
         guard let a = text.firstIndex(of: "{"), let b = text.lastIndex(of: "}"), a < b else { return nil }
         return (try? JSONSerialization.jsonObject(with: Data(text[a...b].utf8))) as? [String: Any]
     }
-    private static func line(_ v: Any?) -> String { (v as? String ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+    static func line(_ v: Any?) -> String { (v as? String ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 
     static func read(_ text: String, for turns: [SessionTurn]) -> [SessionNote.Request]? {
         guard let list = object(text)?["requests"] as? [[String: Any]] else { return nil }

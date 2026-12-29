@@ -144,6 +144,35 @@ func append(_ records: [[String: Any]], to f: URL) throws {
         #expect(home.scanner.preview(file: f).map(\.kind) == [.user, .tools, .assistant])
     }
 
+    @Test func previewTellsWhatEachToolDid() throws {
+        let use: [String: Any] = ["type": "assistant", "message": ["content": [["type": "tool_use", "id": "t1", "name": "Bash", "input": ["command": "ls -la", "description": "List the garden"]]]]]
+        let result: [String: Any] = ["type": "user", "message": ["content": [["type": "tool_result", "tool_use_id": "t1", "content": "roses"]]]]
+        let f = try home.session("a", folder: "p", [user("hola", cwd: "/w/p", at: "2026-01-01T10:00:00.000Z"), use, result])
+        let t = try #require(home.scanner.preview(file: f).last?.tools.first)
+        #expect(t.name == "Bash" && t.what == "List the garden" && t.detail == "ls -la" && t.output == "roses")
+        #expect(ToolUse("shell", input: "{\"cmd\":\"pwd\"}").detail == "pwd" && ToolUse("mcp__maps__find", input: nil).name == "maps · find")
+    }
+
+    @Test func whatYouSendWhileItWorksIsSeen() throws {
+        func queue(_ op: String, _ text: String? = nil) -> [String: Any] {
+            var o: [String: Any] = ["type": "queue-operation", "operation": op]; o["content"] = text; return o
+        }
+        func read(_ text: String, _ mode: String = "prompt") -> [String: Any] {
+            ["type": "attachment", "attachment": ["type": "queued_command", "commandMode": mode, "prompt": [["type": "text", "text": text]]]]
+        }
+        let first = user("hola", cwd: "/w/p", at: "2026-01-01T10:00:00.000Z"), tool: [String: Any] = ["type": "assistant", "message": ["content": [["type": "tool_use", "name": "Bash"]]]]
+        func seen(_ rest: [[String: Any]]) throws -> [String] {
+            home.scanner.preview(file: try home.session("a", folder: "p", [first, tool] + rest)).filter { $0.kind == .user }.map { ($0.unread ? "?" : "") + $0.text }
+        }
+        #expect(try seen([queue("enqueue", "and this")]) == ["hola", "?and this"])
+        #expect(try seen([queue("enqueue", "and this"), queue("remove", "and this"), read("and this"), tool]) == ["hola", "and this"])
+        #expect(try seen([queue("enqueue", "<task-notification>x"), read("<task-notification>x", "task-notification")]) == ["hola"])
+        let next = user("one", cwd: "/w/p", at: "2026-01-01T10:01:00.000Z")
+        #expect(try seen([queue("enqueue", "one"), queue("enqueue", "two"), queue("dequeue"), next]) == ["hola", "one", "?two"])
+        // The session was closed with something in its queue.
+        #expect(try seen([queue("enqueue", "lost"), next]) == ["hola", "one"])
+    }
+
     // MARK: Delete
 
     @Test func deletingTakesTheConversationAndItsFolderOnly() throws {

@@ -80,6 +80,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("j", modifiers: [.option, .command])
                 Button("Session Summary") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .summary ? nil : .summary } }
                     .keyboardShortcut("y", modifiers: [.option, .command])
+                Button("Daily Summary") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .daily ? nil : .daily } }
+                    .keyboardShortcut("y", modifiers: [.shift, .command])
                 Button("Review with Another Model…") { ReviewStore.shared.open() }
                     .keyboardShortcut("r", modifiers: [.option, .command])
                 Divider()

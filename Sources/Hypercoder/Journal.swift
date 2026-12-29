@@ -232,6 +232,7 @@ final class Journal {
 
     @ObservationIgnored private var today: (day: String, record: DayRecord)?
     @ObservationIgnored private var written = Date.distantPast
+    @ObservationIgnored private var waiting: [@MainActor () -> Void] = []
 
     nonisolated static var folder: URL {
         // A copy under test must not write in your days.
@@ -272,7 +273,9 @@ final class Journal {
         load()
     }
 
-    func load() {
+    /// `then`: once it is up to date; if it was being read already, when that ends.
+    func load(then: (@MainActor () -> Void)? = nil) {
+        if let then { waiting.append(then) }
         guard progress == nil else { return }
         progress = 0
         save()
@@ -288,6 +291,8 @@ final class Journal {
             }.value
             days = result
             progress = nil
+            let w = waiting; waiting = []
+            w.forEach { $0() }
             name()
         }
     }
@@ -341,7 +346,7 @@ final class Journal {
             if let k = known[cwd] { return k }
             let c = normPath(cwd)
             // Work of scripts and of other apps, not yours.
-            let p: String? = c.isEmpty || c.hasPrefix("/private/tmp/") || c.hasPrefix("/tmp/") || c.contains("/var/folders/") ? nil
+            let p: String? = c.isEmpty || c.hasPrefix("/private/tmp/") || c.hasPrefix("/tmp/") || c.contains("/var/folders/") || c.contains("/Library/Caches/") ? nil
                 : projects.map(normPath).filter { isInside(c, $0) }.max { $0.count < $1.count } ?? repoFolder(c)
             known[cwd] = p
             return p

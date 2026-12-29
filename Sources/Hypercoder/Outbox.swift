@@ -1,6 +1,7 @@
 import SwiftUI
 
 // What you send while the agent is still starting waits here: typed before its box appears, it would be lost.
+// Also while it asks something with a menu: Return would choose an option.
 
 @MainActor @Observable
 final class Outbox {
@@ -12,7 +13,7 @@ final class Outbox {
     /// True if it keeps it for later.
     func takes(_ text: String, images: [URL] = [], for t: TerminalSession) -> Bool {
         // Behind what was already waiting, to keep the order.
-        guard waiting(t) || !isReady(t) else { return false }
+        guard waiting(t) || !isReady(t) || t.menuPrompt != nil else { return false }
         letters.append(Letter(session: t, text: text, images: images))
         watch()
         return true
@@ -37,7 +38,7 @@ final class Outbox {
             while !letters.isEmpty {
                 try? await Task.sleep(for: .milliseconds(300))
                 var seen = Set<ObjectIdentifier>()
-                for l in letters where seen.insert(ObjectIdentifier(l.session)).inserted && l.session.running && isReady(l.session) {
+                for l in letters where seen.insert(ObjectIdentifier(l.session)).inserted && l.session.running && isReady(l.session) && l.session.menuPrompt == nil {
                     remove(l)
                     AppStore.shared.send(now: l.text, images: l.images, to: l.session)
                 }
@@ -68,7 +69,8 @@ struct OutboxCard: View {
                 VStack(alignment: .leading, spacing: sp(2)) {
                     Text(verbatim: l.text).lineLimit(3)
                     Group {
-                        if session.running { Text("\(session.kind.short) is starting: this is sent as soon as it is ready.") } else { Text("The session closed before this could be sent.") }
+                        if session.running, session.menuPrompt != nil { Text("\(session.kind.short) is asking something: this is sent once you answer.") }
+                        else if session.running { Text("\(session.kind.short) is starting: this is sent as soon as it is ready.") } else { Text("The session closed before this could be sent.") }
                     }
                     .font(.system(size: fc(11))).foregroundStyle(.secondary)
                 }

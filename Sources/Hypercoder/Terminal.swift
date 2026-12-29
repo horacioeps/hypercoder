@@ -429,7 +429,17 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     /// What it asks before starting, if it is on screen.
     var openingPrompt: TerminalPrompt? {
         guard running, !published, kind == .claude, remote == nil, command == nil else { return nil }
-        return TerminalPrompt.opening(in: screenRows)
+        return TerminalPrompt.menu(in: screenRows)
+    }
+    /// A question whose options have no numbers: before starting, or later (computer use, for example) while Claude says it waits.
+    var menuPrompt: TerminalPrompt? {
+        if let p = openingPrompt { return p }
+        return saysItWaits ? TerminalPrompt.menu(in: screenRows) : nil
+    }
+    /// Claude publishes that it is waiting for an answer.
+    var saysItWaits: Bool {
+        guard running, kind == .claude, remote == nil, command == nil else { return false }
+        return AppStore.shared.live.first { $0.pid == pid }?.status == AgentStatus.waiting.rawValue
     }
     nonisolated static func isStuckOpening(published: Bool, seconds: Double) -> Bool { !published && seconds >= 10 }
 
@@ -711,9 +721,9 @@ struct TerminalPrompt: Equatable {
     /// Without numbers, it is answered with the arrows: the option that is chosen now.
     var chosen: Int?
 
-    /// Claude's questions before starting (trust this folder…), whose options have no numbers:
+    /// Claude's questions whose options have no numbers (trust this folder, permissions for computer use…):
     /// a heading under a line, an explanation, the options and «enter to confirm».
-    static func opening(in rows: [String]) -> TerminalPrompt? {
+    static func menu(in rows: [String]) -> TerminalPrompt? {
         let lines = rows.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " │|╭╮╰╯")) }
         func isRule(_ l: String) -> Bool { l.count > 3 && l.allSatisfy { "─━▔".contains($0) } }
         guard let end = lines.lastIndex(where: { $0.lowercased().contains("enter to confirm") }),

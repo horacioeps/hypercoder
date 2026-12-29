@@ -1063,6 +1063,7 @@ struct SessionDetail: View {
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
                     LinkBanner(session: t)
+                    if t.running, let r = t.remote, !r.isCloud { MacNoticeBanner(session: r) }
                     ReviewBanner(id: id)
                     ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd)
                     if !t.running {

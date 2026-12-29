@@ -12,6 +12,11 @@ import AppKit
     /// Sessions that could be told that what they may do has changed.
     private(set) var changed: Set<String> = []
 
+    /// The command allowed once that the session has not been told about.
+    private var onceGiven: [String: String] = [:]
+    /// Notices closed over the session, as they were then: they stay in the right panel.
+    private var closed: [String: MacNotice] = [:]
+
     @ObservationIgnored let core = MacAccessCore()
     @ObservationIgnored private var bridges: [String: MacBridge] = [:]
     @ObservationIgnored private var given: [String: String] = [:]
@@ -33,6 +38,7 @@ import AppKit
         // The full access ends with the session; what was allowed to one that no longer exists, too.
         for (id, r) in rules where !ids.contains(id) || (r.level == .full && !openIds.contains(id)) { set(id) { $0 = ids.contains(id) ? $0.saved : MacAccessRule() } }
         for id in notices.keys where !ids.contains(id) { core.drop(id); notices[id] = nil }
+        for id in given.keys where !openIds.contains(id) { core.forgetOnce(id); onceGiven[id] = nil; closed[id] = nil }
         let hosts = Dictionary(uniqueKeysWithValues: there.filter { openIds.contains($0.id) }.map { ($0.id, $0.host) })
         if hosts != given { given = hosts; core.update(rules: rules, hosts: hosts) }
         let wanted = Set(hosts.values)
@@ -102,6 +108,8 @@ import AppKit
             guard a.runModal() == .alertSecondButtonReturn else { return }
         }
         set(id) { $0.level = level }
+        if level == .off { core.forgetOnce(id) }
+        onceGiven[id] = nil
         changed.insert(id)
         // What it asked for and now has. What macOS blocks stays blocked.
         forget(id) { n in level == .full ? n.kind == .system : level == .read ? n.kind != .off : true }
@@ -115,6 +123,22 @@ import AppKit
         changed.insert(id)
         forget(id) { !($0.kind == n.kind && MacFiles.isIn($0.path, p)) }
     }
+    /// That command, one time; the session's level doesn't change.
+    func allowOnce(_ n: MacNotice, for id: String) {
+        guard n.kind == .run, n.whole else { return }
+        core.allowOnce(id, n.path)
+        onceGiven[id] = n.path
+        changed.insert(id)
+        forget(id) { $0.id != n.id }
+    }
+
+    /// The notice to show over the session.
+    func top(_ id: String) -> MacNotice? { notices[id]?.first.flatMap { $0 == closed[id] ? nil : $0 } }
+    func onceIsWaiting(_ id: String) -> Bool { onceGiven[id] != nil }
+    func close(_ id: String) {
+        if let n = top(id) { closed[id] = n } else { changed.remove(id); onceGiven[id] = nil }
+    }
+
     func ignore(_ n: MacNotice, for id: String) {
         core.ignore(id, n)
         notices[id] = core.notices(of: id)
@@ -123,9 +147,15 @@ import AppKit
     func takeBack(_ id: String) { set(id) { $0.readable = []; $0.writable = [] }; changed.insert(id) }
 
     /// Writes in the session, without sending it, that it can try again.
-    func tell(_ id: String) {
-        guard let t = AppStore.shared.terminals[id], t.running, !t.draft.hasDraft else { NSSound.beep(); return }
+    /// `quietly`: if it can't now, the button to do it stays.
+    func tell(_ id: String, quietly: Bool = false) {
+        guard changed.contains(id) else { return }
+        guard let t = AppStore.shared.terminals[id], t.running, !t.draft.hasDraft, TerminalPrompt.detect(in: t.view.getTerminal()) == nil else { if !quietly { NSSound.beep() }; return }
         changed.remove(id)
+        if let c = onceGiven.removeValue(forKey: id) {
+            t.view.send(txt: tr("You can now run this on my Mac, once and exactly as it is: \("~/\(MacBridge.folder)/mac run " + Remote.quote(c))"))
+            return
+        }
         let now = switch rule(id).level {
         case .off: tr("You no longer have access to my Mac.")
         case .read: tr("I have changed what you can use of my Mac (command ~/\(MacBridge.folder)/mac). Try again what you needed.")
@@ -201,6 +231,87 @@ struct NoticeCount: View {
         Text(verbatim: "\(n)").font(.system(size: fs(9.5), weight: .bold)).monospacedDigit().foregroundStyle(.white)
             .padding(.horizontal, sp(4.5)).padding(.vertical, sp(1)).background(Capsule().fill(Color.orange)).fixedSize()
             .help(n == 1 ? tr("It is missing 1 thing") : tr("It is missing \(n) things"))
+    }
+}
+
+/// What can be done about something a session asked for: the permission that is enough for it, and no other.
+struct MacNoticeButtons: View {
+    let n: MacNotice
+    let session: RemoteSession
+    /// Over the session: what is allowed is also written in its prompt.
+    var tells = false
+
+    private func then(_ change: () -> Void) {
+        change()
+        if tells { MacAccess.shared.tell(session.id, quietly: true) }
+    }
+
+    var body: some View {
+        let m = MacAccess.shared, id = session.id
+        switch n.kind {
+        case .off: Button("Let it read") { then { m.choose(.read, for: id, host: session.host) } }
+        case .blocked, .write:
+            Button("Allow") { then { m.allow(n, for: id) } }
+            Menu("") { Button(tr("Allow all of “\((n.shown as NSString).deletingLastPathComponent)”")) { then { m.allow(n, for: id, folder: true) } } }
+                .menuStyle(.borderlessButton).fixedSize()
+        case .run:
+            if n.whole {
+                Button("Allow once") { then { m.allowOnce(n, for: id) } }
+                    .help("Only this command, one time. Everything else stays as it is")
+            }
+            Button("Same as local…") { then { m.choose(.full, for: id, host: session.host) } }
+                .help("Any command, and to read, change and delete anything, until you turn it off. It asks first")
+        case .system: EmptyView()
+        }
+    }
+}
+
+/// Over the session: what it needs from this Mac, where you are reading that it needs it.
+struct MacNoticeBanner: View {
+    @Environment(AppStore.self) private var store
+    let session: RemoteSession
+
+    var body: some View {
+        let m = MacAccess.shared, id = session.id
+        if let n = m.top(id) {
+            box(.orange, n.symbol) {
+                Text(verbatim: n.title + (m.count(id) > 1 ? " · " + tr("\(m.count(id) - 1) more in the right panel") : "")).font(.system(size: fs(12.5), weight: .semibold))
+                if !n.path.isEmpty {
+                    // What can be allowed from here is read whole.
+                    Text(verbatim: n.shown).font(.system(size: fs(11.5), design: .monospaced)).lineLimit(n.whole ? nil : 3).truncationMode(.middle).textSelection(.enabled).help(n.path)
+                }
+                if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(3).help(n.why) }
+            } buttons: {
+                MacNoticeButtons(n: n, session: session, tells: true)
+                if n.kind != .system {
+                    Button("Continue on This Mac") { store.continueHere(session) }
+                        .help("The conversation goes on in a session of this Mac, which can do it without this permission")
+                }
+            }
+        } else if m.changed.contains(id), m.rule(id).level != .off || m.onceIsWaiting(id) {
+            box(.green, "checkmark.circle.fill") {
+                Text("Its access to this Mac has changed").font(.system(size: fs(12.5), weight: .semibold))
+                Text("It doesn’t know yet. If you have something written in its prompt, send it or delete it first.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+            } buttons: {
+                Button("Tell the session") { m.tell(id) }.help("Writes in its prompt that its access has changed, without sending it")
+            }
+        }
+    }
+
+    private func box(_ color: Color, _ symbol: String, @ViewBuilder _ text: () -> some View, @ViewBuilder buttons: () -> some View) -> some View {
+        HStack(alignment: .center, spacing: sp(10)) {
+            Image(systemName: symbol).foregroundStyle(color).font(.system(size: fs(14)))
+            VStack(alignment: .leading, spacing: sp(2)) { text() }.fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: sp(8))
+            HStack(spacing: sp(6)) {
+                buttons()
+                Button { MacAccess.shared.close(session.id) } label: { Image(systemName: "xmark").font(.system(size: fs(10))) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Close").accessibilityLabel("Close")
+            }
+            .fixedSize()
+        }
+        .padding(.horizontal, sp(12)).padding(.vertical, sp(8))
+        .background(color.opacity(0.13))
     }
 }
 
@@ -312,19 +423,11 @@ struct MacAccessContent: View {
             }
             if !n.path.isEmpty {
                 Text(verbatim: n.shown).font(.system(size: fs(10.5), design: .monospaced)).foregroundStyle(.secondary)
-                    .lineLimit(3).truncationMode(.middle).textSelection(.enabled).help(n.path)
+                    .lineLimit(n.whole ? nil : 3).truncationMode(.middle).textSelection(.enabled).help(n.path)
             }
             if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(4).help(n.why) }
             HStack(spacing: sp(6)) {
-                switch n.kind {
-                case .off: Button("Let it read") { m.choose(.read, for: id, host: session.host) }
-                case .blocked, .write:
-                    Button("Allow") { m.allow(n, for: id) }
-                    Menu("") { Button(tr("Allow all of “\((n.shown as NSString).deletingLastPathComponent)”")) { m.allow(n, for: id, folder: true) } }
-                        .menuStyle(.borderlessButton).fixedSize()
-                case .run: Text("Only with “Same as local”").font(.system(size: fs(10.5))).foregroundStyle(.tertiary)
-                case .system: EmptyView()
-                }
+                MacNoticeButtons(n: n, session: session)
                 Spacer()
                 Button("Ignore") { m.ignore(n, for: id) }
             }

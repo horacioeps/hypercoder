@@ -504,7 +504,7 @@ final class FlowRun: Identifiable {
 
 // MARK: Store
 
-enum FlowPanel: String { case goals, workflows, swarms, helpers, night, plan, usage, changelog, summary }
+enum FlowPanel: String { case goals, workflows, swarms, helpers, night, plan, usage, changelog, summary, daily }
 
 @MainActor @Observable
 final class FlowStore {
@@ -528,17 +528,17 @@ final class FlowStore {
     var shownSwarmRun: String?
     var shownGoalRun: String?
     func shown(_ p: FlowPanel) -> String? {
-        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .night, .plan, .usage, .changelog, .summary: nil }
+        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .night, .plan, .usage, .changelog, .summary, .daily: nil }
     }
     func setShown(_ id: String?, _ p: FlowPanel) {
-        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .night, .plan, .usage, .changelog, .summary: break }
+        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .night, .plan, .usage, .changelog, .summary, .daily: break }
     }
     var pastSteps: [StepResult] { runs.prefix(20).flatMap { $0.data.results.values } }
 
     var current: Workflow? { workflows.first { $0.id == currentId } ?? workflows.first }
     var running: [FlowRun] { runs.filter(\.isRunning) }
     func run(_ id: String?) -> FlowRun? { id.flatMap { i in runs.first { $0.id == i } } }
-    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning)
+    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning) || p == .daily && DailyNotes.shared.work != nil
         || p == .night && (NightStore.shared.work != nil || NightStore.shared.searching != nil) || p == .plan && PlanStore.shared.asking != nil }
 
     private init() {
@@ -607,7 +607,7 @@ final class FlowStore {
     func start(_ p: FlowPanel, project: String) {
         let run: FlowRun
         switch p {
-        case .goals, .helpers, .night, .plan, .usage, .changelog, .summary: return // a goal starts when you choose an option
+        case .goals, .helpers, .night, .plan, .usage, .changelog, .summary, .daily: return // a goal starts when you choose an option
         case .workflows:
             guard let w = current, !w.steps.isEmpty else { return }
             run = FlowRun(w, prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)

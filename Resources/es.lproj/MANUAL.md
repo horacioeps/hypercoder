@@ -254,6 +254,20 @@ Claude escribe la nota cuando pulsas «Escribir el resumen». Lee tus mensajes y
 
 Las sesiones de un servidor o de la nube no tienen resumen, porque su conversación no está en este Mac.
 
+### Resumen del día {#daily}
+
+Lo que se hizo en un día en todos tus proyectos, junto y como texto, para ver el día en perspectiva. Primero el día en conjunto y luego cada proyecto, con sus resultados y lo que queda por hacer. Su atajo es ⇧⌘Y.
+
+Elige un día a la izquierda: los últimos 14 con trabajo, y cualquier otro que tenga resumen. Antes de escribirlo ya ves los proyectos y las sesiones de ese día, con cuántas peticiones tuvo cada una.
+
+Claude escribe el resumen cuando pulsas «Escribir el resumen». Lee lo que pediste ese día y el final de cada respuesta, y cuenta para los límites de tu plan. Si sigues trabajando, «Ponerlo al día» solo lee lo nuevo.
+
+- **Escribir cada día por sí solo:** cuando un día termina, Claude escribe su resumen sin que se lo pidas. Hypercoder tiene que estar abierto. Viene apagado.
+- **Llevárselo** copia el texto o lo guarda como una nota de Markdown, por ejemplo en Obsidian.
+- **El tiempo** junto a cada proyecto es el de «Tus días»: con Hypercoder delante y tú usando el Mac.
+
+Cursor no dice cuándo se envió cada mensaje: sus sesiones solo cuentan si empezaron y acabaron ese día. Las sesiones de un servidor o de la nube no se leen, porque su conversación no está en este Mac.
+
 ### Chat o terminal {#chat-terminal}
 
 Son dos vistas de la misma sesión. El chat se lee mejor, con tablas y texto con formato. La terminal es el programa real del agente, con todos sus comandos. Cambia cuando quieras con ⌘T: no se interrumpe nada.
@@ -409,6 +423,8 @@ Permite que una sesión de un servidor use los ficheros de este Mac sin copiarlo
 | Igual que en local | Todo lo que puede una sesión de aquí: leerlo todo, escribir, borrar y ejecutar órdenes |
 
 La tabla la compara con una sesión de este Mac. Debajo salen los **avisos**: lo que la sesión pidió y no se le dio. «Permitir» le da solo ese fichero; la flecha de al lado, toda su carpeta. El número de avisos sale también sobre la sesión y en las listas.
+
+El último sale además sobre la conversación. Si es una orden, «Permitir una vez» le deja ejecutar esa, tal cual y una sola vez; una orden muy larga o de varias líneas no se puede permitir así. Lo que permites ahí queda escrito en el cuadro de la sesión: pulsa Intro para enviarlo. «Seguir en este Mac» trae la conversación a una sesión de aquí, que no necesita el permiso.
 
 «Igual que en local» pregunta antes, y termina cuando lo apagas, cierras la sesión o sales de Hypercoder. Mientras dura, también podría usarlo cualquier programa que corra con tu usuario en ese servidor, o quien lo administre.
 

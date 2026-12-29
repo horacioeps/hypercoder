@@ -63,6 +63,42 @@ struct EndedSession: Equatable, Codable {
     }
 }
 
+/// A tool the agent used: what for, with what and what it got.
+struct ToolUse: Equatable {
+    let name: String
+    let what: String
+    let detail: String
+    var id: String?
+    var output = ""
+
+    init(_ name: String, input: Any?, id: String? = nil) {
+        self.name = name.hasPrefix("mcp__") ? name.dropFirst(5).replacingOccurrences(of: "__", with: " · ") : name
+        self.id = id
+        var o = input as? [String: Any]
+        if o == nil, let s = input as? String { o = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] }
+        func text(_ keys: [String]) -> String? { keys.lazy.compactMap { o?[$0] as? String }.first { !$0.isEmpty } }
+        let all = o.flatMap { $0.isEmpty ? "" : (try? JSONSerialization.data(withJSONObject: $0, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])).map { String(decoding: $0, as: UTF8.self) } }
+            ?? (input as? String ?? "")
+        let detail = text(["command", "cmd", "prompt"]) ?? all
+        self.detail = Self.short(detail, 3000)
+        let line = text(["description", "file_path", "path", "query", "pattern", "url", "skill"]) ?? detail
+        what = Self.short(line.split(whereSeparator: \.isNewline).joined(separator: " "), 160)
+    }
+
+    static func short(_ s: String, _ most: Int) -> String { s.count > most ? s.prefix(most) + "…" : s }
+
+    static func output(_ content: Any?) -> String {
+        let t = content as? String ?? (content as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined(separator: "\n") ?? ""
+        return short(t.trimmingCharacters(in: .whitespacesAndNewlines), 2000)
+    }
+
+    static func label(_ tools: [ToolUse]) -> String {
+        let count = tools.count
+        return tools.allSatisfy { $0.name == "Bash" } ? (count == 1 ? tr("Ran 1 command") : tr("Ran \(count) commands"))
+            : (count == 1 ? tr("Used 1 tool") : tr("Used \(count) tools"))
+    }
+}
+
 struct PreviewMessage: Identifiable, Equatable {
     enum Kind: Equatable { case user, assistant, tools }
     let id: Int
@@ -72,11 +108,19 @@ struct PreviewMessage: Identifiable, Equatable {
     let blocks: [MDBlock]
     /// Message id in Claude's .jsonl (to fork from there).
     var uuid: String? = nil
+    /// When it was sent, if its file says so (Codex).
+    var at: Date? = nil
     /// When Claude finished answering; only on the last text of each answer.
     var finished: Date? = nil
+    /// What it used, for the groups of tools.
+    var tools: [ToolUse] = []
+    /// Sent while the agent was working, which hasn't read it yet.
+    var unread = false
 
-    init(id: Int, kind: Kind, text: String, uuid: String? = nil) {
+    init(id: Int, kind: Kind, text: String, uuid: String? = nil, tools: [ToolUse] = [], at: Date? = nil) {
         self.uuid = uuid
+        self.at = at
+        self.tools = tools
         self.id = id
         self.kind = kind
         self.text = text
@@ -84,7 +128,7 @@ struct PreviewMessage: Identifiable, Equatable {
     }
 
     static func == (a: PreviewMessage, b: PreviewMessage) -> Bool {
-        a.id == b.id && a.kind == b.kind && a.text == b.text && a.finished == b.finished
+        a.id == b.id && a.kind == b.kind && a.text == b.text && a.finished == b.finished && a.unread == b.unread && a.tools == b.tools
     }
 }
 
@@ -295,7 +339,11 @@ final class Scanner: @unchecked Sendable {
         if size > window, !lines.isEmpty { lines.removeFirst() }
         var msgs: [PreviewMessage] = []
         var n = 0
-        var toolNames: [String] = []
+        var tools: [ToolUse] = []
+        var results: [String: String] = [:]
+        // What you send while it works goes to a queue, and from there to the conversation. nil: something without text.
+        var queue: [String?] = []
+        var dequeued = false
         // Last text of the current answer and when it was written.
         var answer: (index: Int, date: Date)?
         func endAnswer() {
@@ -303,25 +351,39 @@ final class Scanner: @unchecked Sendable {
             answer = nil
         }
         func flushTools() {
-            guard !toolNames.isEmpty else { return }
-            let count = toolNames.count
-            let label = toolNames.allSatisfy({ $0 == "Bash" })
-                ? (count == 1 ? tr("Ran 1 command") : tr("Ran \(count) commands"))
-                : (count == 1 ? tr("Used 1 tool") : tr("Used \(count) tools"))
+            guard !tools.isEmpty else { return }
             n += 1
-            msgs.append(PreviewMessage(id: n, kind: .tools, text: label))
-            toolNames = []
+            msgs.append(PreviewMessage(id: n, kind: .tools, text: ToolUse.label(tools), tools: tools))
+            tools = []
         }
         for line in lines {
             guard let obj = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
-                  let type = obj["type"] as? String, type == "user" || type == "assistant",
-                  (obj["isMeta"] as? Bool) != true, (obj["isSidechain"] as? Bool) != true,
-                  let msg = obj["message"] as? [String: Any] else { continue }
+                  let type = obj["type"] as? String, (obj["isMeta"] as? Bool) != true, (obj["isSidechain"] as? Bool) != true else { continue }
+            if type == "queue-operation" {
+                let text = obj["content"] as? String
+                switch obj["operation"] as? String {
+                case "enqueue": queue.append(text)
+                case "dequeue": if !queue.isEmpty { queue.removeFirst() }; dequeued = true
+                case "remove": if let i = queue.firstIndex(of: text) { queue.remove(at: i) }
+                default: queue = []
+                }
+                continue
+            }
+            if type == "attachment" {
+                guard let a = obj["attachment"] as? [String: Any], a["type"] as? String == "queued_command", a["commandMode"] as? String == "prompt",
+                      ((a["origin"] as? [String: Any])?["kind"] as? String ?? "human") == "human", let t = readableText(a["prompt"]) else { continue }
+                // It read it without stopping: it goes where it was read.
+                flushTools()
+                n += 1
+                msgs.append(PreviewMessage(id: n, kind: .user, text: String(t.prefix(4000))))
+                continue
+            }
+            guard type == "user" || type == "assistant", let msg = obj["message"] as? [String: Any] else { continue }
             if type == "assistant", let blocks = msg["content"] as? [[String: Any]] {
                 for b in blocks {
                     switch b["type"] as? String {
                     case "tool_use":
-                        toolNames.append(b["name"] as? String ?? "")
+                        tools.append(ToolUse(b["name"] as? String ?? "", input: b["input"], id: b["id"] as? String))
                     case "text":
                         guard let t = (b["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { continue }
                         flushTools()
@@ -333,15 +395,34 @@ final class Scanner: @unchecked Sendable {
                 }
                 continue
             }
+            if let blocks = msg["content"] as? [[String: Any]] {
+                for b in blocks where b["type"] as? String == "tool_result" {
+                    if let id = b["tool_use_id"] as? String { results[id] = ToolUse.output(b["content"]) }
+                }
+            }
             guard let text = readableText(msg["content"]), !text.isEmpty else { continue }
             flushTools()
-            if type == "user" { endAnswer() }
+            if type == "user" {
+                endAnswer()
+                // A message that didn't come from the queue: what was left there belonged to a session that was closed.
+                if !dequeued, !text.hasPrefix("[Image: ") { queue = [] }
+                dequeued = false
+            }
             n += 1
             msgs.append(PreviewMessage(id: n, kind: type == "user" ? .user : .assistant, text: String(text.prefix(4000)),
                                        uuid: obj["uuid"] as? String))
         }
         flushTools()
         endAnswer()
+        for i in msgs.indices where msgs[i].kind == .tools {
+            for j in msgs[i].tools.indices { if let r = msgs[i].tools[j].id.flatMap({ results[$0] }) { msgs[i].tools[j].output = r } }
+        }
+        // Numbers of their own, so that they don't take the place of what comes later.
+        for (i, t) in queue.compactMap({ $0.flatMap { readableText($0) } }).enumerated() {
+            var m = PreviewMessage(id: -1 - i, kind: .user, text: String(t.prefix(4000)))
+            m.unread = true
+            msgs.append(m)
+        }
         return Array(msgs.suffix(limit))
     }
 

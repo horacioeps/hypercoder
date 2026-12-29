@@ -273,7 +273,7 @@ struct SummaryPane: View {
             .help("Copies or saves, in Markdown, what you see at this depth")
     }
 
-    private static func save(_ text: String, _ name: String) {
+    static func save(_ text: String, _ name: String) {
         let p = NSSavePanel()
         if let v = ProjectNotes.shared.vault { p.directoryURL = URL(fileURLWithPath: v) }
         p.nameFieldStringValue = name.replacingOccurrences(of: "[/:\\\\#^|\\[\\]]", with: "-", options: .regularExpression) + ".md"

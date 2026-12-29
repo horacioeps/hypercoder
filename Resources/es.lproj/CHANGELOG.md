@@ -1,5 +1,23 @@
 # Novedades de Hypercoder
 
+## 0.44.0 · 2026-12-29
+
+- «Resumen del día» (⇧⌘Y, o su botón en la barra superior): lo que se hizo cada día en todos tus proyectos, como texto. El día en unas frases, y luego cada proyecto con sus resultados y lo que queda por hacer. {#daily}
+- Se escribe cuando lo pides. Si lo prefieres, enciende «Escribir cada día por sí solo» y Claude lo escribe cuando el día termina. {#daily}
+- El texto de un día se puede copiar o guardar como una nota de Markdown. {#daily}
+
+## 0.43.3 · 2026-12-29
+
+- Lo que una sesión de tu servidor necesita de este Mac sale sobre la conversación, con el permiso que basta para ello. Antes el aviso solo estaba en el panel derecho y, si era una orden, ofrecía dejarle leer, que no bastaba. {#mac-access}
+- «Permitir una vez» deja que la sesión ejecute esa orden y ninguna otra, una sola vez. {#mac-access}
+- «Seguir en este Mac», en el mismo aviso, trae la conversación a una sesión de aquí. {#mac-access}
+
+## 0.43.2 · 2026-12-29
+
+- El chat enseña más preguntas de Claude, como los permisos para controlar el ordenador, y si no puede enseñar alguna, lo dice. Antes la sesión parecía atascada. {#chat-terminal}
+- Lo que envías mientras el agente trabaja sigue a la vista en el chat, y dice si aún no lo ha leído. Si el agente está preguntando algo, espera a que contestes. {#chat-terminal}
+- «Usó 16 herramientas» se abre con un clic: para qué era cada una, qué se le pidió y qué devolvió. {#chat}
+
 ## 0.43.1 · 2026-12-29
 
 - «Resumen» se llama ahora «Resumen de la sesión», para que el botón diga lo que es. {#summary}

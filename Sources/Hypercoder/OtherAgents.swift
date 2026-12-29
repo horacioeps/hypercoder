@@ -85,19 +85,22 @@ enum CodexSessions {
     /// Conversation: your messages, Codex's, and a summary of tool calls.
     static func preview(file: URL, limit: Int = 200) -> [PreviewMessage] {
         guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return [] }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var msgs: [PreviewMessage] = []
-        var n = 0, tools = 0
+        var n = 0
+        var tools: [ToolUse] = []
         func flush() {
-            guard tools > 0 else { return }
+            guard !tools.isEmpty else { return }
             n += 1
-            msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? tr("Used 1 tool") : tr("Used \(tools) tools")))
-            tools = 0
+            msgs.append(PreviewMessage(id: n, kind: .tools, text: ToolUse.label(tools), tools: tools))
+            tools = []
         }
         for line in data.split(separator: 10) {
             guard let o = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
                   o["type"] as? String == "response_item", let p = o["payload"] as? [String: Any],
                   let type = p["type"] as? String else { continue }
-            if type.hasSuffix("call") { tools += 1; continue }
+            if type.hasSuffix("call") { tools.append(ToolUse(p["name"] as? String ?? type, input: p["arguments"] ?? p["input"] ?? p["action"])); continue }
             guard type == "message", let role = p["role"] as? String, role == "user" || role == "assistant",
                   let content = p["content"] as? [[String: Any]] else { continue }
             // An attached image comes wrapped in texts of its own: «<image name=…>» and «</image>».
@@ -110,7 +113,7 @@ enum CodexSessions {
             if role == "user", text.hasPrefix("<") || text.hasPrefix("# AGENTS.md") { continue }
             flush()
             n += 1
-            msgs.append(PreviewMessage(id: n, kind: role == "user" ? .user : .assistant, text: String(text.prefix(20_000))))
+            msgs.append(PreviewMessage(id: n, kind: role == "user" ? .user : .assistant, text: String(text.prefix(20_000)), at: (o["timestamp"] as? String).flatMap(iso.date(from:))))
         }
         flush()
         return Array(msgs.suffix(limit))
@@ -182,20 +185,20 @@ enum CursorCLISessions {
     }
 
     /// Messages of the new format, one JSON per line.
-    static func newMessages(_ data: Data) -> [(role: String, text: String, isTool: Bool)] {
-        var out: [(String, String, Bool)] = []
+    static func newMessages(_ data: Data) -> [(role: String, text: String, tool: ToolUse?)] {
+        var out: [(String, String, ToolUse?)] = []
         for line in data.split(separator: 10) {
             guard let o = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let role = o["role"] as? String,
                   role == "user" || role == "assistant", let parts = (o["message"] as? [String: Any])?["content"] as? [[String: Any]] else { continue }
             for p in parts {
-                if p["type"] as? String == "tool_use" { out.append(("tool", "", true)); continue }
+                if p["type"] as? String == "tool_use" { out.append(("tool", "", ToolUse(p["name"] as? String ?? "", input: p["input"]))); continue }
                 guard var text = p["text"] as? String else { continue }
                 if role == "user" {
                     if let r = text.range(of: "<user_query>"), let e = text.range(of: "</user_query>") { text = String(text[r.upperBound..<e.lowerBound]) }
                     else if text.hasPrefix("<") { continue }
                 }
                 text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty { out.append((role, text, false)) }
+                if !text.isEmpty { out.append((role, text, nil)) }
             }
         }
         return out
@@ -235,7 +238,7 @@ enum CursorCLISessions {
     }
 
     /// Messages in order: the root blob is a list of ids (protobuf: field 1, 32 bytes each).
-    private static func messages(_ db: URL) -> [(role: String, text: String, isTool: Bool)] {
+    private static func messages(_ db: URL) -> [(role: String, text: String, tool: ToolUse?)] {
         guard let meta = chatMeta(db), let rootId = meta["latestRootBlobId"] as? String, let h = open(db) else { return [] }
         defer { sqlite3_close(h) }
         func blob(_ id: String) -> Data? {
@@ -253,17 +256,16 @@ enum CursorCLISessions {
             ids.append(root[(k + 2)..<(k + 34)].map { String(format: "%02x", $0) }.joined())
             k += 34
         }
-        var out: [(String, String, Bool)] = []
+        var out: [(String, String, ToolUse?)] = []
         for id in ids {
             guard let d = blob(id), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                   let role = o["role"] as? String else { continue }
-            if role == "tool" { out.append((role, "", true)); continue }
             guard role == "user" || role == "assistant" else { continue }
-            var text = ""
+            var text = "", tools: [ToolUse] = []
             if let s = o["content"] as? String { text = s }
             else if let arr = o["content"] as? [[String: Any]] {
                 text = arr.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }.joined(separator: "\n")
-                if role == "assistant", arr.contains(where: { $0["type"] as? String == "tool-call" }) { out.append(("tool", "", true)) }
+                if role == "assistant" { tools = arr.filter { $0["type"] as? String == "tool-call" }.map { ToolUse($0["toolName"] as? String ?? "", input: $0["args"] ?? $0["input"]) } }
             }
             if role == "user" {
                 if let r = text.range(of: "<user_query>"), let e = text.range(of: "</user_query>") {
@@ -271,7 +273,8 @@ enum CursorCLISessions {
                 } else if text.hasPrefix("<") { continue }
             }
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty { out.append((role, text, false)) }
+            if !text.isEmpty { out.append((role, text, nil)) }
+            for t in tools { out.append(("tool", "", t)) }
         }
         return out
     }
@@ -282,15 +285,21 @@ enum CursorCLISessions {
 
     static func preview(db: URL, limit: Int = 200) -> [PreviewMessage] {
         var msgs: [PreviewMessage] = []
-        var n = 0, tools = 0
+        var n = 0
+        var tools: [ToolUse] = []
+        func flush() {
+            guard !tools.isEmpty else { return }
+            n += 1
+            msgs.append(PreviewMessage(id: n, kind: .tools, text: ToolUse.label(tools), tools: tools))
+            tools = []
+        }
         for m in db.pathExtension == "jsonl" ? newMessages((try? Data(contentsOf: db)) ?? Data()) : messages(db) {
-            if m.isTool { tools += 1; continue }
-            if tools > 0 {
-                n += 1; msgs.append(PreviewMessage(id: n, kind: .tools, text: tools == 1 ? tr("Used 1 tool") : tr("Used \(tools) tools"))); tools = 0
-            }
+            if let t = m.tool { tools.append(t); continue }
+            flush()
             n += 1
             msgs.append(PreviewMessage(id: n, kind: m.role == "user" ? .user : .assistant, text: String(m.text.prefix(20_000))))
         }
+        flush()
         return Array(msgs.suffix(limit))
     }
 }

@@ -175,6 +175,12 @@ enum DebugSnapshot {
                             default: break
                             }
                             try? ("WORK \(n.work.map { "\($0.done)/\($0.total)" } ?? "-") \(n.queue.count) \(n.problems)\n" + n.notes.values.map { NoteText.markdown($0, title: s.title(forSession: $0.id, liveName: nil), turns: n.turns[$0.id] ?? [], level: n.level) }.joined(separator: "\n---\n")).write(toFile: path + ".summary.txt", atomically: true, encoding: .utf8)
+                        case "daily": // «write», or a day; writes its state
+                            let n = DailyNotes.shared
+                            FlowStore.shared.panel = .daily
+                            if w.count > 1, w[1] == "write" { n.write(n.days.contains(n.chosen) ? n.chosen : n.days.first ?? "") } else if w.count > 1 { n.chosen = w[1]; n.look(w[1]) }
+                            let day = n.days.contains(n.chosen) ? n.chosen : n.days.first ?? ""
+                            try? ("WORK \(n.work.map { "\($0.done)/\($0.total)" } ?? "-") \(n.problems) \(n.days)\nTRIED \(n.tried) \(s.tick) \(Journal.shared.progress ?? -1)\nNEW \(n.new(day))\n" + (n.shown(day) ?? []).map { "\($0.sessions.count) \($0.turns.count) \($0.unread.count) \(ProjectNames.shown($0.project))" }.joined(separator: "\n") + "\n" + (n.notes[day].map { DailyWriter.markdown($0, title: day) } ?? "")).write(toFile: path + ".daily.txt", atomically: true, encoding: .utf8)
                         case "night": // «search», «add» all that was found, «start», «stop», «last», «most» and a %, «on»; always writes its state
                             let n = NightStore.shared
                             FlowStore.shared.panel = .night

@@ -31,7 +31,7 @@ import Testing
 
     @Test func offGivesNothing() {
         defer { clean() }
-        for op in ["ls", "read", "find", "search", "put", "run", "roots", "ask-write"] { #expect(ask(op, "Notes/plan.md", "x", MacAccessRule()) == "denied off Notes/plan.md") }
+        for op in ["ls", "read", "find", "search", "put", "roots", "ask-write"] { #expect(ask(op, "Notes/plan.md", "x", MacAccessRule()) == "denied off Notes/plan.md") }
     }
     @Test func readingStaysInTheHomeFolder() {
         defer { clean() }
@@ -87,6 +87,27 @@ import Testing
         #expect(String(decoding: a.data, as: UTF8.self).hasSuffix(home + "\n") && a.code == 3)
         #expect(ask("read", ".ssh/config", nil, full) == "x" && ask("read", base + "/other/f.txt", nil, full) == "outside")
         #expect(full.saved.level == .read && read.saved == read)
+    }
+
+    /// With no access, a command is not asked for as if reading were enough; allowed once, it runs once and only that one.
+    @Test func aCommandCanBeAllowedOnce() {
+        defer { clean() }
+        let core = MacAccessCore(files: files, log: nil)
+        core.update(rules: [:], hosts: ["s": "lab", "o": "lab"])
+        func run(_ c: String, _ s: String = "s", op: String = "run") -> Bool {
+            var q = MacRequest(op: op, path: op == "run" ? nil : c, text: c); q.session = s
+            return core.answer(q, body: Data(), from: "lab").0.ok
+        }
+        #expect(!run("echo hi"))
+        #expect(core.notices(of: "s").map(\.kind) == [.run] && core.notices(of: "s")[0].whole)
+        core.allowOnce("s", "echo hi")
+        #expect(!run("echo hi; pwd") && !run("echo hi", "o") && !run("Notes/plan.md", op: "read"))
+        #expect(run("echo hi") && !run("echo hi"))
+        core.allowOnce("s", "echo hi"); core.forgetOnce("s")
+        #expect(!run("echo hi"))
+        // What isn't shown to the letter, or is too long to be read, can't be allowed once.
+        #expect(!run("echo a\necho b") && core.notices(of: "s")[0].path == "echo a echo b" && !core.notices(of: "s")[0].whole)
+        #expect(!run("echo " + String(repeating: "x", count: 500)) && !core.notices(of: "s")[0].whole)
     }
 
     @Test func noticesAddUpAndCanBeIgnored() {
