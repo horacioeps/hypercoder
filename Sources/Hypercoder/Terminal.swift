@@ -358,6 +358,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     var lastUsed = Date()
     private(set) var draft = DraftTracker()
     func clearDraft() { draft = DraftTracker() }
+    /// It has already been ready to be written to (Outbox).
+    var opened = false
 
     /// What is written in the agent's box, as its terminal shows it.
     var boxText: String { Suggest.written(in: screenRows) }

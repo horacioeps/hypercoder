@@ -578,6 +578,18 @@ Lo que ha gastado esta sesión y lo que han gastado hoy todas las del mismo agen
 
 Cuenta lo que el agente lee además de lo que escribe. En una conversación larga el agente la vuelve a leer entera en cada paso, y por eso las sesiones largas gastan mucho más. Cursor CLI no da este dato.
 
+### Consumo {#usage}
+
+Los tokens de Claude, Codex y Cursor en un solo sitio: cuántos ha gastado cada uno hoy, en los últimos 7 días o en los últimos 14, por día, modelo, proyecto y sesión. Su atajo es ⌥⌘U.
+
+Arriba eliges los días y el agente. El gráfico tiene una barra por día, con un color para cada agente. Haz clic en una sesión para ir a ella.
+
+- **Total** es todo lo que ha procesado el modelo. **Releídos** es la parte que ya estaba en la conversación, casi siempre la mayor y la más barata. **Nuevos** es lo que leyó por primera vez, y **escritos** lo que contestó.
+- Los límites de los planes de Claude y Codex están juntos aquí, sea cual sea la sesión abierta.
+- El trabajo sin terminal también cuenta: objetivos, workflows, swarms y ayudantes.
+
+Cursor no dice sus cifras, así que solo se cuentan sus sesiones. Las sesiones de un servidor tampoco están: sus ficheros están en el servidor.
+
 ### Límites del plan {#limits}
 
 Cuánto has gastado de tu plan y cuándo se renueva. Claude y Codex tienen un límite de unas horas y otro de la semana. Al llegar al 100 %, el agente se para hasta la hora que se indica.
@@ -592,7 +604,7 @@ El estado del repositorio del proyecto: la rama, los ficheros sin commit y lo qu
 
 ### Versión {#version}
 
-La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista. A la izquierda, elige una versión o un tema, o busca una palabra. Cambia el tamaño de su letra con los botones A, o con ⌘+ y ⌘−.
+La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista, en el centro de la ventana. A la izquierda, elige una versión o un tema, o busca una palabra. Cambia el tamaño de su letra con los botones A, o con ⌘+ y ⌘−.
 
 ## Memoria {#memory}
 

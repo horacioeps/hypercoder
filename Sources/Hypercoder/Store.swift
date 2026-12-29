@@ -1708,17 +1708,25 @@ final class AppStore {
     /// Types the message into the session, as if typed in the terminal, and sends it.
     /// `images`: pasted one by one as paths, which the agents turn into attached images; it takes them a moment.
     func send(_ text: String, images: [URL], to id: String) {
-        guard !images.isEmpty else { return send(text, to: id) }
-        guard let t = terminals[id], t.running else { return }
+        guard let t = terminals[id], t.running, !Outbox.shared.takes(text, images: images, for: t) else { return }
+        send(now: text, images: images, to: t)
+    }
+
+    /// Without waiting for the agent to be ready.
+    func send(now text: String, images: [URL], to t: TerminalSession) {
+        guard !images.isEmpty else { return write(text, to: t) }
         let pastes = t.view.getTerminal().bracketedPasteMode
         for (n, f) in images.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(n)) { t.view.send(txt: pastes ? "\u{1b}[200~" + f.path + "\u{1b}[201~ " : f.path + " ") }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(images.count) + 0.4) { [weak self] in self?.send(text, to: id) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(images.count) + 0.4) { [weak self] in self?.write(text, to: t) }
     }
 
-    func send(_ text: String, to id: String) {
-        guard let t = terminals[id], t.running else { return }
+    func send(_ text: String, to id: String) { send(text, images: [], to: id) }
+
+    private func write(_ text: String, to t: TerminalSession) {
+        guard t.running else { return }
+        let id = t.sessionId
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !msg.isEmpty else { return }
         t.lastUsed = Date()
@@ -1876,7 +1884,7 @@ final class AppStore {
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.todayTokens != t { AppStore.shared.todayTokens = t } } }
             }
         }
-        if ticks % 10 == 5 || (codexUsage == nil && ticks % 2 == 1), let p = currentPath, shownAgent(p) == .codex {
+        if ticks % 10 == 5 || (codexUsage == nil && ticks % 2 == 1), let p = currentPath, shownAgent(p) == .codex || FlowStore.shared.panel == .usage {
             DispatchQueue.global(qos: .utility).async {
                 let u = CodexCounter.shared.overview()
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.codexUsage != u { AppStore.shared.codexUsage = u } } }

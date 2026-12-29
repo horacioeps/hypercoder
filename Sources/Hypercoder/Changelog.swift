@@ -52,10 +52,9 @@ struct Release: Identifiable, Equatable {
     }
 }
 
-/// Window opened from the top bar, the version number and the Help menu.
+/// In the center, instead of the session, like the manual: from the top bar, the version number and the Help menu.
 struct ChangelogView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.openWindow) private var openWindow
     @AppStorage("changelogByTopic") private var byTopic = false
     @State private var query = ""
     /// Section of the manual whose changes are shown; a chapter includes its sections.
@@ -75,18 +74,17 @@ struct ChangelogView: View {
     var body: some View {
         let found = Release.find(query, topics: topics, in: Release.all, names: name)
         VStack(spacing: 0) {
-            HStack(spacing: 2) {
-                Text("What’s new").font(.system(size: 15, weight: .semibold))
-                Spacer()
-                Button { store.zoomChangelog(-1) } label: { Text(verbatim: "A").font(.system(size: 11, weight: .medium)).frame(width: 26, height: 24).contentShape(Rectangle()) }
-                    .help("Smaller text (⌘-)").disabled(store.changelogScale <= AppStore.minScale)
-                Text(verbatim: "\(Int((store.changelogScale * 100).rounded())) %").font(.system(size: 12).monospacedDigit()).frame(minWidth: 44)
-                    .onTapGesture(count: 2) { store.zoomChangelog(0) }.help("Double-click: actual size (⌘0)")
-                Button { store.zoomChangelog(1) } label: { Text(verbatim: "A").font(.system(size: 17, weight: .medium)).frame(width: 26, height: 24).contentShape(Rectangle()) }
-                    .help("Larger text (⌘+)").disabled(store.changelogScale >= AppStore.maxScale)
+            CenterHeader(icon: "list.bullet.clipboard", title: "What’s new") {
+                HStack(spacing: sp(2)) {
+                    Button { store.zoomChangelog(-1) } label: { Text(verbatim: "A").font(.system(size: 11, weight: .medium)).frame(width: 24, height: 22).contentShape(Rectangle()) }
+                        .help("Smaller text (⌘-)").disabled(store.changelogScale <= AppStore.minScale)
+                    Text(verbatim: "\(Int((store.changelogScale * 100).rounded())) %").font(.system(size: 11).monospacedDigit()).frame(minWidth: 40)
+                        .onTapGesture(count: 2) { store.zoomChangelog(0) }.help("Double-click: actual size (⌘0)")
+                    Button { store.zoomChangelog(1) } label: { Text(verbatim: "A").font(.system(size: 16, weight: .medium)).frame(width: 24, height: 22).contentShape(Rectangle()) }
+                        .help("Larger text (⌘+)").disabled(store.changelogScale >= AppStore.maxScale)
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 20).padding(.vertical, 10)
             Divider()
             HStack(spacing: 0) {
                 contents.frame(width: 170 + 60 * CGFloat(store.changelogScale))
@@ -94,7 +92,7 @@ struct ChangelogView: View {
                 list(found)
             }
         }
-        .frame(minWidth: 620, idealWidth: 960, minHeight: 360, idealHeight: 720)
+        .background(readingSurface)
     }
 
     // MARK: Contents
@@ -175,7 +173,7 @@ struct ChangelogView: View {
                                     VStack(alignment: .leading, spacing: size(2)) {
                                         Text(Release.styled(c.text, marking: query)).lineSpacing(size(3)).fixedSize(horizontal: false, vertical: true)
                                         if book.section(c.topic) != nil {
-                                            Button { store.openManual(c.topic); openWindow(id: "main") } label: { Label(name(c.topic), systemImage: "book").font(.system(size: size(12))) }
+                                            Button { store.openManual(c.topic) } label: { Label(name(c.topic), systemImage: "book").font(.system(size: size(12))) }
                                                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Read it in the manual")
                                         }
                                     }
@@ -218,21 +216,23 @@ extension AppStore {
         let next = step == 0 ? 1 : changelogScale + Double(step) * 0.1
         changelogScale = min(Self.maxScale, max(Self.minScale, (next * 10).rounded() / 10))
     }
-    /// The window of the changes is the one in use.
-    var readsChangelog: Bool { NSApp.keyWindow?.identifier?.rawValue.contains("novedades") == true }
+    var readsChangelog: Bool { FlowStore.shared.panel == .changelog && manualAt == nil }
+    func openChangelog() {
+        hideCards()
+        FlowStore.shared.panel = .changelog
+    }
 }
 
 struct ChangelogMenuItem: View {
     @Environment(\.openWindow) private var openWindow
-    var body: some View { Button("What’s new") { openWindow(id: "novedades") } }
+    var body: some View { Button("What’s new") { openWindow(id: "main"); AppStore.shared.openChangelog() } }
 }
 
 /// The version at the foot of the right panel; a click shows what each one brought.
 struct VersionButton: View {
-    @Environment(\.openWindow) private var openWindow
     let version: String
     var body: some View {
-        Button { openWindow(id: "novedades") } label: {
+        Button { AppStore.shared.openChangelog() } label: {
             Text(verbatim: version).font(.system(size: fs(10))).foregroundStyle(.tertiary)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, sp(14)).padding(.vertical, sp(6))
@@ -244,31 +244,21 @@ struct VersionButton: View {
     }
 }
 
-/// Next to «Workflows» and «Agentic Swarms», in the top bar.
-struct ChangelogButton: View {
-    @Environment(\.openWindow) private var openWindow
-    var body: some View {
-        Button { openWindow(id: "novedades") } label: {
-            TopTab(icon: "list.bullet.clipboard", name: "Changelog")
-        }
-        .buttonStyle(.plain)
-        .help("What each version of Hypercoder brought").explains("version")
-    }
-}
-
-/// Looks like the buttons of the workflows, beside them.
+/// Every button of the top bar that opens something in the center.
 struct TopTab: View {
     let icon: String
     let name: LocalizedStringKey
-    var on = false
+    var on = false, busy = false
     @Environment(\.namesInBar) private var names
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
             if names { Text(name).font(.system(size: fs(11), weight: .semibold)) }
+            if busy { Circle().fill(.green).frame(width: 7, height: 7) }
         }
+        .foregroundStyle(on ? Color.white : Color.primary)
         .padding(.horizontal, names ? 9 : 7).frame(height: 21)
-        .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.accentColor.opacity(on ? 0.45 : 0.22)))
+        .background(RoundedRectangle(cornerRadius: rad(6)).fill(on ? Color.accentColor : Color.accentColor.opacity(0.22)))
         .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(name))

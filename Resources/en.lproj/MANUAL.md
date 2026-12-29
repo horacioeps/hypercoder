@@ -578,6 +578,18 @@ How much this session has used, and how much all the sessions of the same agent 
 
 It counts what the agent reads as well as what it writes. In a long conversation the agent reads all of it again at each step, which is why long sessions use much more. Cursor CLI does not give this figure.
 
+### Usage {#usage}
+
+The tokens of Claude, Codex and Cursor in one place: how many each one has used today, in the last 7 days or in the last 14, by day, model, project and session. Its shortcut is ⌥⌘U.
+
+At the top you choose the days and the agent. The chart has a bar per day, with a color for each agent. Click a session to go to it.
+
+- **Total** is everything the model has processed. **Read again** is the part that was already in the conversation, usually the largest and the cheapest. **New** is what it read for the first time, and **written** what it answered.
+- The plan limits of Claude and Codex are together here, whatever session is open.
+- Work without a terminal counts too: goals, workflows, swarms and helpers.
+
+Cursor does not say its figures, so only its sessions are counted. Sessions on a server are not here either: their files are on the server.
+
 ### Plan limits {#limits}
 
 How much of your plan you have used, and when it starts again. Claude and Codex have one limit for a few hours and another for the week. At 100 % the agent stops until the time shown.
@@ -592,7 +604,7 @@ The state of the project's repository: the branch, the files not committed yet, 
 
 ### Version {#version}
 
-The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list. On the left, choose a version or a topic, or search for a word. Change its text size with the A buttons, or with ⌘+ and ⌘−.
+The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list, in the center of the window. On the left, choose a version or a topic, or search for a word. Change its text size with the A buttons, or with ⌘+ and ⌘−.
 
 ## Memory {#memory}
 

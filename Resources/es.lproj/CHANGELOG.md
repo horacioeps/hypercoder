@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.40.0 · 2026-12-29
+
+- Las novedades se abren dentro de la ventana, como el manual, y ya no en una propia. {#version}
+- Lo que escribes en el chat mientras una sesión aún arranca ya no se pierde: espera a la vista y se envía en cuanto el agente está listo. Pasaba sobre todo con la primera pregunta de un chat rápido. {#chat-terminal}
+- «Consumo» (⌥⌘U, o su botón en la barra superior): los tokens de cada agente por día, modelo, proyecto y sesión, separando lo nuevo de lo releído, y los límites de tus planes juntos. {#usage}
+
 ## 0.39.0 · 2026-12-29
 
 - «Ayudantes» (⌥⌘A, o su botón en la barra superior): pon nombre a un proyecto y, desde cualquier otro, dile al agente «dile a ese nombre que lo haga». Los conocen Claude, Codex y Cursor. {#helpers}

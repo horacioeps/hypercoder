@@ -29,7 +29,9 @@ struct DayRecord: Codable, Equatable {
 /// Tokens of one model.
 struct ModelUse: Codable, Equatable {
     var total = 0, written = 0, replies = 0
-    static func += (a: inout ModelUse, b: ModelUse) { a.total += b.total; a.written += b.written; a.replies += b.replies }
+    /// What it read for the first time, neither written nor kept from before.
+    var fresh = 0
+    static func += (a: inout ModelUse, b: ModelUse) { a.total += b.total; a.written += b.written; a.replies += b.replies; a.fresh += b.fresh }
 }
 
 /// What a session's file says, by day and model. It goes on from where it left off, so each part is read once.
@@ -86,7 +88,8 @@ enum UsageScan {
                           let id = (m["id"] as? String).map(number), let model = m["model"] as? String, model != "<synthetic>", seen.insert(id).inserted else { return }
                     f.answers.append(id)
                     let out = n(u, "output_tokens")
-                    add(model, ModelUse(total: n(u, "input_tokens") + n(u, "cache_read_input_tokens") + n(u, "cache_creation_input_tokens") + out, written: out, replies: 1))
+                    add(model, ModelUse(total: n(u, "input_tokens") + n(u, "cache_read_input_tokens") + n(u, "cache_creation_input_tokens") + out, written: out, replies: 1,
+                                        fresh: n(u, "input_tokens") + n(u, "cache_creation_input_tokens")))
                 } else {
                     guard let p = o["payload"] as? [String: Any] else { return }
                     if o["type"] as? String == "session_meta" { f.session = p["id"] as? String ?? f.session; f.cwd = p["cwd"] as? String ?? f.cwd; return }
@@ -94,7 +97,8 @@ enum UsageScan {
                     guard p["type"] as? String == "token_count", let info = p["info"] as? [String: Any], let t = info["total_token_usage"] as? [String: Any],
                           let l = info["last_token_usage"] as? [String: Any], n(t, "total_tokens") != f.lastTotal else { return }
                     f.lastTotal = n(t, "total_tokens")
-                    add(f.model.isEmpty ? "Codex" : f.model, ModelUse(total: n(l, "total_tokens"), written: n(l, "output_tokens"), replies: 1))
+                    add(f.model.isEmpty ? "Codex" : f.model, ModelUse(total: n(l, "total_tokens"), written: n(l, "output_tokens"), replies: 1,
+                                                                              fresh: max(0, n(l, "input_tokens") - n(l, "cached_input_tokens"))))
                 }
             }
         }
@@ -301,13 +305,14 @@ final class Journal {
         }
     }
 
-    private struct Cache: Codable { var version = 1; var files: [String: FileUse] = [:] }
+    private struct Cache: Codable { static let current = 2; var version = Cache.current; var files: [String: FileUse] = [:] }
 
     nonisolated private static func read(projects: [String], progress: (Double) -> Void) -> [DaySummary] {
         let fm = FileManager.default, now = Date(), cal = Calendar.current
         let start = cal.startOfDay(for: cal.date(byAdding: .day, value: 1 - span, to: now)!)
         let cacheFile = Paths.home.appendingPathComponent("Library/Caches/Hypercoder/usage.json")
         var cache = (try? Data(contentsOf: cacheFile)).flatMap { try? JSONDecoder().decode(Cache.self, from: $0) } ?? Cache()
+        if cache.version != Cache.current { cache = Cache() }
         var found: [(url: URL, size: Int, kind: AgentKind, born: Date)] = []
         for (root, kind) in [(Paths.projects, AgentKind.claude), (CodexSessions.root, .codex)] {
             guard let e = fm.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey, .creationDateKey]) else { continue }

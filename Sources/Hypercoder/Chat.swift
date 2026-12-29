@@ -104,6 +104,7 @@ struct ChatPane: View {
                     }
                     .padding(.horizontal, sp(6))
                 }
+                OutboxCard(session: session, draft: $draft, images: $images)
                 composer(id: id, working: working)
                 if store.showPromptBar { PromptBar(session: session).padding(.horizontal, sp(2)) }
             }

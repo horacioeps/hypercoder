@@ -64,14 +64,19 @@ extension AppStore {
     func openManual(_ topic: String? = nil) {
         let book = ManualBook.shared
         guard let to = [topic, manualLast, book.sections.first?.id].compactMap({ $0 }).first(where: { book.section($0) != nil }) else { return }
+        hideCards()
+        manualAt = to
+        manualLast = to
+    }
+
+    /// Whatever is open over the window.
+    func hideCards() {
         showPicker = false
         showTasks = false
         ReviewStore.shared.isShown = false
         Journal.shared.isShown = false
         ProjectCreator.shared.isShown = false
         if snoozeTarget != nil { closeSnoozePanel() }
-        manualAt = to
-        manualLast = to
     }
 
     func closeManual() {

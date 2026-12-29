@@ -470,13 +470,6 @@ struct RightPanel: View {
         .frame(height: 6)
     }
 
-    private func untilText(_ d: Date) -> String {
-        let s = max(0, d.timeIntervalSinceNow)
-        let days = Int(s / 86_400), hours = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600)
-        if days > 0 { return "\(days) d \(hours) h" }
-        let mins = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
-        return hours > 0 ? "\(hours) h \(mins) min" : "\(mins) min"
-    }
 }
 
 /// Top of the right panel: folds every section, or unfolds them all (⌥⌘P).
@@ -527,4 +520,12 @@ struct SessionActions: View {
             Button("Delete…") { store.deleteSession(id, title: title, cwd: cwd) }
         }
     }
+}
+
+func untilText(_ d: Date) -> String {
+    let s = max(0, d.timeIntervalSinceNow)
+    let days = Int(s / 86_400), hours = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600)
+    if days > 0 { return "\(days) d \(hours) h" }
+    let mins = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
+    return hours > 0 ? "\(hours) h \(mins) min" : "\(mins) min"
 }

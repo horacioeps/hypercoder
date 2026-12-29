@@ -98,6 +98,7 @@
 - **Quick Chat (⌥⌘C):** chats for questions of no project, all in one place, with an agent that knows where your projects are and can read them.
 - **Consensus (⌥⌘E):** a switch in the bar under the prompt. Claude, Codex and Cursor answer each message on their own, and the session tells you where they agree and where they differ.
 - **Projects from nothing (⌥⌘N):** write a name and an idea, and it creates the folder, git and, if you want, a repository on GitHub, and opens the first session with the idea.
+- **Usage (⌥⌘U):** the tokens of each agent by day, model, project and session, telling apart what is new from what is read again, with the limits of your plans together.
 - **Your days (⌥⌘J):** for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project and the tokens of each model, with a few remarks on what stands out. Everything stays on your Mac.
 - **Agentic Swarms:** a coordinator divides a goal among several agents, gathers what they deliver and decides whether another round is needed, with a maximum of agents and rounds.
 - Both run on this Mac. Agents only read unless you let them change files.

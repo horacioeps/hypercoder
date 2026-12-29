@@ -953,8 +953,8 @@ private func live(name: String?, source: String?) -> LiveInfo {
         try (answer("1") + answer("2") + answer("3") + "{\"half").write(to: fork, atomically: true, encoding: .utf8)
         var seen = Set<UInt64>()
         let a = UsageScan.read(parent, nil, kind: .claude, seen: &seen, iso: iso), b = UsageScan.read(fork, nil, kind: .claude, seen: &seen, iso: iso)
-        #expect(a.days["2026-12-20"] == ["rose": ModelUse(total: 230, written: 10, replies: 2)])
-        #expect(b.days["2026-12-20"] == ["rose": ModelUse(total: 115, written: 5, replies: 1)] && b.cwd == "/w/Garden" && b.session == "fork")
+        #expect(a.days["2026-12-20"] == ["rose": ModelUse(total: 230, written: 10, replies: 2, fresh: 20)])
+        #expect(b.days["2026-12-20"] == ["rose": ModelUse(total: 115, written: 5, replies: 1, fresh: 10)] && b.cwd == "/w/Garden" && b.session == "fork")
         // What is added later is read from there on.
         try (answer("1") + answer("1") + answer("2") + answer("4")).write(to: parent, atomically: true, encoding: .utf8)
         #expect(UsageScan.read(parent, a, kind: .claude, seen: &seen, iso: iso).days["2026-12-20"]?["rose"]?.replies == 3)
@@ -1193,5 +1193,34 @@ struct HelperTests {
         #expect(try String(contentsOf: file("helper-mine"), encoding: .utf8) == "yours")
         HelperSkill.sync([], program: "/x", roots: [r])
         #expect(!fm.fileExists(atPath: file("helper-alma").path) && fm.fileExists(atPath: file("helper-mine").path) && fm.fileExists(atPath: file("other").path))
+    }
+}
+
+struct UsageTests {
+    private func s(_ id: String, _ p: String, _ k: AgentKind, _ n: Int) -> DaySummary.Session {
+        DaySummary.Session(id: id, project: p, kind: k, models: n > 0 ? ["m-\(k.rawValue)": ModelUse(total: n, written: 1, replies: 1, fresh: 2)] : [:])
+    }
+    @Test func itAddsTheChosenDaysAndCountsEachSessionOnce() {
+        let days = [DaySummary(day: "2026-12-20", sessions: [s("a", "/garden", .claude, 100), s("b", "/meadow", .codex, 50), s("c", "/garden", .cursor, 0)]),
+                    DaySummary(day: "2026-12-19", sessions: [s("a", "/garden", .claude, 10)]), DaySummary(day: "2026-12-01", sessions: [s("z", "/old", .claude, 999)])]
+        let r = UsageReport.make(days, last: ["2026-12-18", "2026-12-19", "2026-12-20"], agent: nil)
+        #expect(r.use == ModelUse(total: 160, written: 3, replies: 3, fresh: 6) && r.days.map(\.total) == [0, 10, 150])
+        #expect(r.agents.map(\.id) == ["claude", "codex", "cursor"] && r.agents.map(\.sessions) == [1, 1, 1])
+        #expect(r.projects.map(\.id) == ["/garden", "/meadow"] && r.sessions.map(\.id) == ["a", "b"])
+        #expect(UsageReport.make(days, last: ["2026-12-20"], agent: .codex).use.total == 50)
+    }
+    @Test func theDaysGoFromTheOldestToToday() {
+        let l = UsageReport.last(3)
+        #expect(l.count == 3 && l == l.sorted() && l.last == UsageScan.day(Date()))
+    }
+}
+
+struct OutboxTests {
+    @Test func itWaitsUntilTheAgentListens() {
+        func ready(_ box: Bool, _ asking: Bool, _ publishes: Bool, _ s: String?) -> Bool { OutboxRules.ready(box: box, asking: asking, publishes: publishes, published: s) }
+        #expect(!ready(true, false, true, nil) && !ready(false, false, true, "idle") && !ready(true, true, true, "idle") && !ready(true, false, true, "waiting"))
+        #expect(ready(true, false, true, "idle") && ready(true, false, true, "busy"))
+        // Codex, Cursor and sessions on a server publish nothing here.
+        #expect(ready(true, false, false, nil) && !ready(false, false, false, nil))
     }
 }

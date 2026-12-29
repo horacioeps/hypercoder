@@ -28,40 +28,25 @@ struct FlowButtons: View {
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Workflows: run a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
             button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
-            ChangelogButton()
+            button(.usage, "Usage", "chart.bar.xaxis", tr("Usage: the tokens of each agent, by day, model, project and session"))
+            button(.changelog, "Changelog", "list.bullet.clipboard", tr("What each version of Hypercoder brought"), about: "version")
             ManualButton()
         }
         .fixedSize()
     }
 
-    private func button(_ p: FlowPanel, _ name: LocalizedStringKey, _ icon: String, _ help: String) -> some View {
-        Button { flows.panel = flows.panel == p ? nil : p } label: { FlowTab(icon: icon, name: name, on: flows.panel == p, busy: flows.isRunning(p)) }
+    private func button(_ p: FlowPanel, _ name: LocalizedStringKey, _ icon: String, _ help: String, about: String? = nil) -> some View {
+        // The manual, while open, is over the panel: only its button is lit.
+        let on = flows.panel == p && AppStore.shared.manualAt == nil
+        return Button { flows.panel = on ? nil : p } label: { TopTab(icon: icon, name: name, on: on, busy: flows.isRunning(p)) }
             .buttonStyle(.plain)
-            .help(help).explains(p.rawValue)
-            .accessibilityAddTraits(flows.panel == p ? .isSelected : [])
+            .help(help).explains(about ?? p.rawValue)
+            .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
 private struct NamesInBar: EnvironmentKey { static let defaultValue = true }
 extension EnvironmentValues { var namesInBar: Bool { get { self[NamesInBar.self] } set { self[NamesInBar.self] = newValue } } }
-
-private struct FlowTab: View {
-    let icon: String, name: LocalizedStringKey, on: Bool, busy: Bool
-    @Environment(\.namesInBar) private var names
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
-            if names { Text(name).font(.system(size: fs(11), weight: .semibold)) }
-            if busy { Circle().fill(.green).frame(width: 7, height: 7) }
-        }
-        .foregroundStyle(on ? Color.white : Color.primary)
-        .padding(.horizontal, names ? 9 : 7).frame(height: 21)
-        .background(RoundedRectangle(cornerRadius: rad(6)).fill(on ? Color.accentColor : Color.accentColor.opacity(0.22)))
-        .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore).accessibilityLabel(Text(name))
-    }
-}
 
 /// What takes the place of the session, in the center.
 struct CenterPane: View {
@@ -70,6 +55,8 @@ struct CenterPane: View {
     var body: some View {
         switch panel {
         case .helpers: HelpersPane(project: project)
+        case .usage: UsagePane()
+        case .changelog: ChangelogView()
         case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)
         }
     }

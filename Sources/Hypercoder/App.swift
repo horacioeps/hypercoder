@@ -70,6 +70,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("s", modifiers: [.option, .command])
                 Button("Helpers") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .helpers ? nil : .helpers } }
                     .keyboardShortcut("a", modifiers: [.option, .command])
+                Button("Usage") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .usage ? nil : .usage } }
+                    .keyboardShortcut("u", modifiers: [.option, .command])
                 Button("Your Days") { Journal.shared.open() }
                     .keyboardShortcut("j", modifiers: [.option, .command])
                 Button("Review with Another Model…") { ReviewStore.shared.open() }
@@ -111,12 +113,6 @@ struct HypercoderApp: App {
             ShortcutsView()
         }
         .windowResizability(.contentSize)
-        .defaultPosition(.center)
-
-        Window("What’s new", id: "novedades") {
-            ChangelogView().environment(AppStore.shared)
-        }
-        .defaultSize(width: 960, height: 720)
         .defaultPosition(.center)
     }
 }

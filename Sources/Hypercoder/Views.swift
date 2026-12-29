@@ -12,7 +12,7 @@ struct RootView: View {
             if let p = store.currentProject {
                 ProjectView(project: p).id(p.path)
             } else {
-                if let at = store.manualAt { ManualPane(at: at) } else { EmptyProjects() }
+                if let at = store.manualAt { ManualPane(at: at) } else if FlowStore.shared.panel == .changelog { ChangelogView() } else { EmptyProjects() }
             }
         }
         .ignoresSafeArea(.container, edges: .top)

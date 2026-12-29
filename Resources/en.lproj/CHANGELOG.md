@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.40.0 · 2026-12-29
+
+- The changelog opens inside the window, like the manual, and no longer in one of its own. {#version}
+- What you write in the chat while a session is still starting is no longer lost: it waits in sight and is sent as soon as the agent is ready. It happened above all with the first question of a Quick Chat. {#chat-terminal}
+- “Usage” (⌥⌘U, or its button in the top bar): the tokens of each agent by day, model, project and session, telling apart what is new from what is read again, and the limits of your plans together. {#usage}
+
 ## 0.39.0 · 2026-12-29
 
 - “Helpers” (⌥⌘A, or its button in the top bar): give a name to a project, and from any other one tell the agent “ask that name to do it”. Claude, Codex and Cursor all know them. {#helpers}
