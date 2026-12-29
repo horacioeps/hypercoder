@@ -9,6 +9,8 @@ struct DayPlan: Codable, Equatable {
         let until: Date
         let title: String
         let cwd: String
+        /// When you snoozed it. Optional: plans saved by earlier versions don’t have it.
+        var at: Date?
     }
     var snoozed: [String: Snooze] = [:]
     /// Back after being snoozed, until you write in it, snooze it again or dismiss it.
@@ -66,6 +68,19 @@ struct DayPlan: Codable, Equatable {
     mutating func takeUp(live: [LiveInfo]) {
         guard let r = returned, !r.isEmpty else { return }
         returned = r.filter { id, x in !live.contains { $0.sessionId == id && $0.promptedAt / 1000 > x.at.timeIntervalSince1970 } }
+    }
+
+    /// The snoozed ones you have written in since: they are no longer for later. `rested`: those seen without working since you snoozed them.
+    func resumed(live: [LiveInfo], rested: inout Set<String>) -> [String] {
+        rested.formIntersection(snoozed.keys)
+        return snoozed.keys.sorted().filter { id in
+            guard let l = live.first(where: { $0.sessionId == id }) else { return false }
+            // Claude says when you wrote; it can also start working by itself, when something it had left running ends.
+            if l.agent == .claude, l.host == nil { return snoozed[id]?.at.map { l.promptedAt / 1000 > $0.timeIntervalSince1970 } ?? false }
+            if l.status == "busy" { return rested.contains(id) }
+            rested.insert(id)
+            return false
+        }
     }
 
     /// A session got its final id.
@@ -131,6 +146,7 @@ final class DayStore {
     static let shared = DayStore()
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var lastSample: Date?
+    @ObservationIgnored private var rested: Set<String> = []
     /// Testing: counts without taking the focus.
     @ObservationIgnored var assumeFront = false
     private(set) var plan = DayPlan() {
@@ -146,6 +162,7 @@ final class DayStore {
         if let d = defaults.data(forKey: "snoozeUses"), let u = try? JSONDecoder().decode([SnoozeUse].self, from: d) { uses = u }
         if let d = defaults.data(forKey: "dayPlan"), let p = try? JSONDecoder().decode(DayPlan.self, from: d) { plan = p }
         plan.startDay(Date())
+        for (id, z) in plan.snoozed where z.at == nil { plan.snoozed[id]?.at = Date() }
     }
 
     func isSnoozed(_ id: String) -> Bool { plan.snoozed[id] != nil }
@@ -154,7 +171,8 @@ final class DayStore {
     func count(_ rule: SnoozeRule) { uses = SnoozeUse.adding(rule, to: uses, now: Date()) }
 
     func snooze(_ id: String, until: Date, title: String, cwd: String, tellFaena: Bool = true) {
-        plan.snoozed[id] = .init(until: until, title: title, cwd: cwd)
+        plan.snoozed[id] = .init(until: until, title: title, cwd: cwd, at: Date())
+        rested.remove(id)
         forgetReturned(id)
         AppStore.shared.snoozedChanged(id)
         if tellFaena { FaenaStore.shared.snoozed(id, until: until) }
@@ -164,6 +182,8 @@ final class DayStore {
         AppStore.shared.snoozedChanged(id)
         if tellFaena { FaenaStore.shared.woken(id) }
     }
+    /// Neither snoozed nor back from it: one more.
+    func backToNormal(_ id: String) { forgetReturned(id); wake(id) }
     func setLimit(_ minutes: Int?, for id: String) { plan.setLimit(minutes, for: id) }
     func move(_ old: String, to new: String) { plan.move(old, to: new) }
 
@@ -183,6 +203,7 @@ final class DayStore {
         p.takeUp(live: AppStore.shared.live)
         let back = p.due(now)
         if p != plan { plan = p }
+        for id in p.resumed(live: AppStore.shared.live, rested: &rested) { wake(id) }
         for b in back { AppStore.shared.snoozeEnded(b.id, b.snooze) }
         if let reached, let m = p.limits[reached] { AppStore.shared.limitReached(reached, minutes: m) }
     }
@@ -206,7 +227,9 @@ struct DayItems: View {
     var body: some View {
         let day = DayStore.shared
         if let z = day.plan.snoozed[id] {
-            Button(tr("Stop snoozing (back: \(snoozeText(z.until)))")) { day.wake(id) }
+            Button(tr("Back to Normal (snoozed until \(snoozeText(z.until)))")) { day.backToNormal(id) }
+        } else if day.returned[id] != nil {
+            Button("Back to Normal") { day.backToNormal(id) }
         }
         Button("Snooze…") { AppStore.shared.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
         Menu("Maximum time today") {

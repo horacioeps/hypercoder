@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.45.3 · 2026-12-29
+
+- Escribir en una sesión pospuesta la devuelve a normal: pasa a «Trabajando», en verde. Hasta ahora se quedaba en «Pospuestas» aunque estuviera trabajando. {#snooze}
+- Una sesión pospuesta tiene un reloj junto a su nombre; haz clic en él y vuelve a normal. «Volver a normal» está también en su menú y en la franja sobre la sesión. {#snooze}
+
 ## 0.45.2 · 2026-12-29
 
 - «Confiar en la carpeta de cada sesión de allí, sin preguntar», en Ajustes → Terminal, vale ahora también para Codex, que entonces trabaja en esa carpeta sin pedir aprobación. {#servers}

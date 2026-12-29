@@ -231,11 +231,14 @@ El panel tiene tres columnas: las opciones que más usas, los momentos habituale
 
 Cuando vuelve, una franja sobre la sesión muestra lo último que pediste y lo último que hizo. Puedes elegir:
 
+- **Volver a normal**: vuelve a ser una sesión más.
 - **Que me lo resuma y me pregunte**: la sesión te recuerda dónde estabas y te pregunta qué hacer, sin hacer nada más.
 - **Posponer otra vez…**
 - **Archivar**
 
-La campana está a la derecha de su nombre, en los dos paneles. Haz clic en ella cuando ya no necesites el recordatorio: la campana se va y la sesión vuelve a ser una más.
+A la derecha de su nombre, en los dos paneles, hay un reloj mientras está pospuesta y una campana cuando vuelve. Haz clic en cualquiera de los dos y la sesión vuelve a normal al momento.
+
+Escribir en una sesión pospuesta también la devuelve a normal: pasa a «Trabajando», en verde, mientras el agente trabaja.
 
 Posponer una sesión que está trabajando no la detiene.
 

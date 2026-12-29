@@ -923,11 +923,11 @@ struct SessionRowView: View {
 
     private var hasTags: Bool {
         if case .elsewhere = row.state { return true }
-        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id) || AutoContinue.shared.marked.contains(row.id) || DayStore.shared.returned[row.id] != nil
+        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id) || AutoContinue.shared.marked.contains(row.id) || DayStore.shared.returned[row.id] != nil || DayStore.shared.isSnoozed(row.id)
     }
 
     @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
-        ReturnedBell(id: row.id)
+        SnoozeMark(id: row.id)
         ContinuedMark(id: row.id)
         if store.toReview.contains(row.id) { ReviewTag() }
         if MacAccess.shared.count(row.id) > 0 { NoticeCount(n: MacAccess.shared.count(row.id)) }
@@ -937,9 +937,6 @@ struct SessionRowView: View {
     }
 
     @ViewBuilder private var age: some View {
-        if let z = DayStore.shared.plan.snoozed[row.id] {
-            Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary).help(tr("back: \(snoozeText(z.until))"))
-        }
         Text(compactAge(row.modified)).font(.system(size: fs(12))).foregroundStyle(.secondary)
             .monospacedDigit().lineLimit(1).fixedSize()
     }

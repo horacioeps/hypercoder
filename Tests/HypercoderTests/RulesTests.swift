@@ -617,6 +617,24 @@ private func live(name: String?, source: String?) -> LiveInfo {
         let old = #"{"snoozed":{},"day":"2026-12-28","limits":{"a":30},"spent":{},"warned":[]}"#
         #expect(try JSONDecoder().decode(DayPlan.self, from: Data(old.utf8)).limits == ["a": 30])
     }
+    @Test func writingInASnoozedOneBringsItBack() throws {
+        let t = at("2026-12-28T09:00:00+01:00")
+        var p = DayPlan()
+        for id in ["a", "b"] { p.snoozed[id] = .init(until: t.addingTimeInterval(86_400), title: "Garden", cwd: "/x", at: t) }
+        func live(_ id: String, _ status: String, _ prompted: Double, _ agent: AgentKind = .claude) -> LiveInfo {
+            LiveInfo(pid: 1, sessionId: id, cwd: "/x", status: status, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
+                     promptedAt: t.addingTimeInterval(prompted).timeIntervalSince1970 * 1000, statusUpdatedAt: 0, agent: agent)
+        }
+        var rested: Set<String> = []
+        // Snoozed while it worked: it goes on, and stays snoozed.
+        let first = p.resumed(live: [live("a", "busy", -60), live("b", "busy", 0, .codex)], rested: &rested)
+        let ended = p.resumed(live: [live("a", "idle", -60), live("b", "idle", 30, .codex)], rested: &rested)
+        #expect(first.isEmpty && ended.isEmpty)
+        #expect(p.resumed(live: [live("a", "busy", 90), live("b", "busy", 30, .codex)], rested: &rested) == ["a", "b"])
+        // Saved by an earlier version, without when.
+        let old = #"{"snoozed":{"a":{"until":1,"title":"Garden","cwd":"/x"}},"day":"","limits":{},"spent":{},"warned":[]}"#
+        #expect(try JSONDecoder().decode(DayPlan.self, from: Data(old.utf8)).snoozed["a"]?.at == nil)
+    }
     @Test func lastThingSaidWithoutMarks() {
         let m = [PreviewMessage(id: 1, kind: .user, text: "Water it"), PreviewMessage(id: 2, kind: .assistant, text: "**Done.** See `log` and [the map](https://x.org)\n\n- Roses: *dry*\n# Next"), PreviewMessage(id: 3, kind: .tools, text: "x")]
         #expect(LastSaid.from(m) == LastSaid(you: "Water it", agent: "Done. See log and the map Roses: *dry* Next"))

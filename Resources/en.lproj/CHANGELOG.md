@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.45.3 · 2026-12-29
+
+- Writing in a snoozed session brings it back to normal: it goes to “Working”, in green. Until now it stayed under “Snoozed” even while it worked. {#snooze}
+- A snoozed session has a clock beside its name; click it and it is back to normal. “Back to Normal” is also in its menu and in the strip over the session. {#snooze}
+
 ## 0.45.2 · 2026-12-29
 
 - “Trust the folder of each session there, without asking”, in Settings → Terminal, now covers Codex too, which then works in that folder without asking for approval. {#servers}

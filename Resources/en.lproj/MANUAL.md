@@ -231,11 +231,14 @@ The panel has three columns: the options you use most, the usual moments, and a 
 
 When it comes back, a strip over the session shows the last thing you asked and the last thing it did. You can:
 
+- **Back to Normal**: it is one more session again.
 - **Recap and ask me**: the session reminds you where you were and asks what to do, without doing anything else.
 - **Snooze again…**
 - **Archive**
 
-The bell is to the right of its name, in both panels. Click it when you no longer need the reminder: the bell goes and the session is one more again.
+To the right of its name, in both panels, there is a clock while it is snoozed and a bell when it comes back. Click either one and the session is back to normal at once.
+
+Writing in a snoozed session also brings it back to normal: it goes to “Working”, in green, while the agent works.
 
 Snoozing does not stop a session that is working.
 

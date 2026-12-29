@@ -286,17 +286,23 @@ struct LastSaid: Equatable {
     }
 }
 
-/// Beside the name of a session that came back today: a click, and it is one more.
-struct ReturnedBell: View {
+/// Beside the name: a clock while it is snoozed and a bell the day it comes back. A click, and it is one more.
+struct SnoozeMark: View {
     let id: String
     var body: some View {
-        if DayStore.shared.returned[id] != nil {
-            Button { DayStore.shared.forgetReturned(id) } label: {
-                Image(systemName: "bell.fill").font(.system(size: fs(13))).foregroundStyle(Color.backToday).padding(.horizontal, sp(4)).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).help("Back today: you had snoozed it. Click to take the bell off; the session isn’t touched").explains("snooze")
-            .accessibilityLabel(Text("Dismiss this reminder; the session isn’t touched"))
+        let day = DayStore.shared
+        if day.returned[id] != nil {
+            mark("bell.fill", .backToday, tr("Back today: you had snoozed it. Click to take the bell off; the session isn’t touched"))
+        } else if let z = day.plan.snoozed[id] {
+            mark("clock.fill", .secondary, tr("Snoozed until \(snoozeText(z.until)). Click to have it back to normal now; the session isn’t touched"))
         }
+    }
+
+    private func mark(_ icon: String, _ color: Color, _ help: String) -> some View {
+        Button { DayStore.shared.backToNormal(id) } label: {
+            Image(systemName: icon).font(.system(size: fs(13))).foregroundStyle(color).padding(.horizontal, sp(4)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(help).explains("snooze").accessibilityLabel(Text("Back to Normal"))
     }
 }
 
@@ -310,7 +316,7 @@ struct RowButton<C: View>: View {
     }
 }
 
-/// Over a session that came back today: the last thing done and what to do with it.
+/// Over a session that came back today, or that is still snoozed: what to do with it, and the last thing done.
 struct ReturnedBanner: View {
     @Environment(AppStore.self) private var store
     let id: String
@@ -318,36 +324,44 @@ struct ReturnedBanner: View {
     let cwd: String
 
     var body: some View {
-        if let r = DayStore.shared.returned[id] {
+        let day = DayStore.shared
+        if let r = day.returned[id] {
             let last = LastSaid.from(store.conversations[id] ?? [])
-            VStack(alignment: .leading, spacing: sp(6)) {
-                HStack(spacing: sp(7)) {
-                    Image(systemName: "bell.fill").foregroundStyle(Color.backToday)
-                    Text("Back today: you snoozed it until \(snoozeText(r.at)). What’s next?").font(.system(size: fs(12.5), weight: .semibold))
-                    Spacer(minLength: 0)
-                    Button { DayStore.shared.forgetReturned(id) } label: { Image(systemName: "xmark").font(.system(size: fs(10), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Dismiss this reminder; the session isn’t touched")
-                        .accessibilityLabel(Text("Dismiss this reminder; the session isn’t touched"))
-                }
+            strip("bell.fill", .backToday, Text("Back today: you snoozed it until \(snoozeText(r.at)). What’s next?")) {
                 if let you = last.you { line("The last thing you asked:", you, 2) }
                 if let agent = last.agent { line("The last thing it did:", agent, 4) }
-                HStack(spacing: sp(8)) {
-                    if store.recapAsked[id] != nil {
-                        ProgressView().controlSize(.small)
-                        Text("Asking the session…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
-                    } else {
-                        Button("Recap and ask me") { store.askRecap(id) }
-                            .help("Tells the session to remind you what was done last and what is pending, and to ask you how to go on, without doing anything else")
-                    }
-                    Button("Snooze again…") { store.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
-                    Button("Archive") { store.archive(id) }
-                }
-                .controlSize(.small).explains("snooze")
             }
-            .padding(.horizontal, sp(14)).padding(.vertical, sp(9))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.orange.opacity(0.13))
+        } else if let z = day.plan.snoozed[id] {
+            strip("clock.fill", .secondary, Text("Snoozed until \(snoozeText(z.until)). If you write in it, it goes back to normal.")) {}
         }
+    }
+
+    private func strip(_ icon: String, _ color: Color, _ text: Text, @ViewBuilder _ said: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: sp(6)) {
+            HStack(spacing: sp(7)) {
+                Image(systemName: icon).foregroundStyle(color)
+                text.font(.system(size: fs(12.5), weight: .semibold))
+                Spacer(minLength: 0)
+            }
+            said()
+            HStack(spacing: sp(8)) {
+                Button("Back to Normal") { DayStore.shared.backToNormal(id) }
+                    .help("It is one more session again; the session isn’t touched")
+                if store.recapAsked[id] != nil {
+                    ProgressView().controlSize(.small)
+                    Text("Asking the session…").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                } else {
+                    Button("Recap and ask me") { store.askRecap(id) }
+                        .help("Tells the session to remind you what was done last and what is pending, and to ask you how to go on, without doing anything else")
+                }
+                Button("Snooze again…") { store.snoozeTarget = SnoozeTarget(id: id, title: title, cwd: cwd) }
+                Button("Archive") { store.archive(id) }
+            }
+            .explains("snooze")
+        }
+        .padding(.horizontal, sp(14)).padding(.vertical, sp(9))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.13))
     }
 
     private func line(_ label: LocalizedStringKey, _ text: String, _ lines: Int) -> some View {
@@ -385,6 +399,7 @@ extension AppStore {
             recapAsked[id] = nil
             guard !t.draft.hasDraft else { NSSound.beep(); continue }
             send(tr("Remind me in a few lines what we did last and what is still pending, and ask me what to do now. Don’t do anything else yet."), to: id)
+            DayStore.shared.backToNormal(id)
         }
     }
 }

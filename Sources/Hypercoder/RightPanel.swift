@@ -300,8 +300,8 @@ struct RightPanel: View {
                 heading(tr("Snoozed"), snoozed.count, key: "snoozed")
                 if !store.foldedGroups.contains("snoozed") { ForEach(snoozed, id: \.key) { id, z in
                     activityRow(id: id, title: store.scannedTitle(id) ?? z.title, cwd: z.cwd,
-                                state: tr("back: \(snoozeText(z.until))"), color: .secondary, symbol: "clock.fill",
-                                place: nil, selected: store.selection[project.path] == id) {
+                                state: tr("back: \(snoozeText(z.until))"), color: .secondary,
+                                place: nil, bell: true, selected: store.selection[project.path] == id) {
                         store.jump(to: id, cwd: z.cwd)
                     }
                 } }
@@ -389,7 +389,7 @@ struct RightPanel: View {
                 VStack(alignment: .leading, spacing: sp(1)) {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
-                        if bell { ReturnedBell(id: id) }
+                        if bell { SnoozeMark(id: id) }
                         ContinuedMark(id: id)
                         if store.toReview.contains(id) { ReviewTag() }
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }

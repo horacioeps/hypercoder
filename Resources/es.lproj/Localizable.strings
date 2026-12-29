@@ -578,7 +578,6 @@
 "1 message" = "1 mensaje";
 "1 message of its own" = "1 mensaje propio";
 "tomorrow, %@" = "mañana, %@";
-"Stop snoozing (back: %@)" = "Quitar «pospuesta» (vuelve: %@)";
 "Maximum time today" = "Tiempo máximo hoy";
 "%lld minutes" = "%lld minutos";
 "No maximum" = "Sin máximo";
@@ -668,7 +667,6 @@
 "what’s next?" = "¿qué hacemos?";
 "Back today: you snoozed it until %@. What’s next?" = "Vuelve hoy: la pospusiste hasta %@. ¿Qué hacemos?";
 "You had snoozed it until now. What’s next?" = "La habías pospuesto hasta ahora. ¿Qué hacemos?";
-"Dismiss this reminder; the session isn’t touched" = "Quitar este aviso; la sesión no se toca";
 "The last thing you asked:" = "Lo último que pediste:";
 "The last thing it did:" = "Lo último que hizo:";
 "Recap and ask me" = "Que me lo resuma y me pregunte";
@@ -1337,3 +1335,8 @@
 "Cursor’s cloud" = "La nube de Cursor";
 "Trust the folder of each session there, without asking" = "Confiar en la carpeta de cada sesión de allí, sin preguntar";
 "What is in that folder, such as a cloned repository, can run code as soon as the session opens. Codex also edits and runs commands in it without your approval." = "Lo que hay en esa carpeta, como un repositorio clonado, puede ejecutar código en cuanto se abre la sesión. Codex, además, edita y ejecuta órdenes en ella sin tu aprobación.";
+"Back to Normal" = "Volver a normal";
+"Back to Normal (snoozed until %@)" = "Volver a normal (pospuesta hasta %@)";
+"Snoozed until %@. Click to have it back to normal now; the session isn’t touched" = "Pospuesta hasta %@. Haz clic para que vuelva ya a normal; la sesión no se toca";
+"Snoozed until %@. If you write in it, it goes back to normal." = "Pospuesta hasta %@. Si escribes en ella, vuelve a normal.";
+"It is one more session again; the session isn’t touched" = "Vuelve a ser una sesión más; la sesión no se toca";
