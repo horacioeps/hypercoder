@@ -113,7 +113,7 @@ struct StillMouse {
     /// The smallest one under the mouse, unless another window or an open panel covers it.
     private func area(at p: CGPoint) -> (topic: String, frame: CGRect, window: NSWindow)? {
         let s = AppStore.shared
-        let only = s.showPicker ? "project-lists" : s.showTasks ? "faena" : s.snoozeTarget != nil ? "snooze" : nil
+        let only = s.showPicker ? "project-lists" : s.showTasks ? "faena" : ReviewStore.shared.isShown ? "review-sessions" : s.snoozeTarget != nil ? "snooze" : nil
         let front = testMouse == nil ? NSWindow.windowNumber(at: p, belowWindowWithWindowNumber: 0) : nil
         return areas.allObjects.compactMap { a -> (topic: String, frame: CGRect, window: NSWindow)? in
             guard only == nil || a.topic == only, let w = a.window, front == nil || w.windowNumber == front,

@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.25.0 · 2026-12-29
+
+- “Review with another model” (⌥⌘R, or the button over the open sessions) has a different agent check the last work of the sessions waiting for you, or of the ones you choose, and says how many faults it found in each. You can then take the review to the session with one click.
+
 ## 0.24.0 · 2026-12-29
 
 - A bar under the prompt, in the chat and in the terminal, with what you do most and its shortcut: dictate (⌃⌘V), attach (⇧⌘A), your phrases (⌥⌘1 to ⌥⌘9), the mode and the model of the agent, compact and stop.

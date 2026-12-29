@@ -257,6 +257,7 @@ struct RightPanel: View {
         let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
         let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
         return card("Open sessions · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
+            ReviewButton()
             if all.isEmpty && back.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("None right now.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }

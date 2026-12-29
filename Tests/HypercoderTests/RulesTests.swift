@@ -893,3 +893,18 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(!ClaudeVoice.startsWithATap(Data()))
     }
 }
+
+@Suite struct CrossReviewTests {
+    @Test func theCountOfFaultsIsReadAndTakenOut() {
+        #expect(CrossReview.read("FAULTS: 2\n\n1. The gate\n2. The hose") == (2, "1. The gate\n2. The hose"))
+        #expect(CrossReview.read("**FAULTS: 0**\nAll good") == (0, "All good"))
+        #expect(CrossReview.read("I have read it.\nFAULTS: 1\nThe gate") == (1, "I have read it.\n\nThe gate"))
+        #expect(CrossReview.read("Nothing about FAULTS: 3 here") == (nil, "Nothing about FAULTS: 3 here"))
+    }
+    @Test func theReviewerIsAnotherAgentUnlessChosen() {
+        #expect(CrossReview.reviewer(of: .claude, chosen: nil) == .codex)
+        #expect(CrossReview.reviewer(of: .codex, chosen: nil) == .claude)
+        #expect(CrossReview.reviewer(of: .cursor, chosen: nil) == .claude)
+        #expect(CrossReview.reviewer(of: .codex, chosen: .cursor) == .cursor)
+    }
+}

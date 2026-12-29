@@ -59,6 +59,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("w", modifiers: [.option, .command])
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
                     .keyboardShortcut("s", modifiers: [.option, .command])
+                Button("Review with Another Model…") { ReviewStore.shared.open() }
+                    .keyboardShortcut("r", modifiers: [.option, .command])
                 Divider()
                 Button("Project threads") { MainActor.assumeIsolated { AppStore.shared.toggleThreads() } }
                     .keyboardShortcut("t", modifiers: [.option, .command])

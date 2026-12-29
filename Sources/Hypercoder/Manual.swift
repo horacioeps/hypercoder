@@ -66,6 +66,7 @@ extension AppStore {
         guard let to = [topic, manualLast, book.sections.first?.id].compactMap({ $0 }).first(where: { book.section($0) != nil }) else { return }
         showPicker = false
         showTasks = false
+        ReviewStore.shared.isShown = false
         if snoozeTarget != nil { closeSnoozePanel() }
         manualAt = to
         manualLast = to

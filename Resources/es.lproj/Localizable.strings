@@ -758,3 +758,35 @@
 "Send one of your phrases" = "Enviar una de tus frases";
 "Next mode of the agent (terminal)" = "Siguiente modo del agente (terminal)";
 "Model" = "Modelo";
+
+/* Review of several sessions by another agent */
+"%@ reviews" = "%@ revisa";
+"Another agent did this work in this folder. Check it: read the files it says it has changed or used, and look for mistakes, things left undone, unsupported claims and anything that isn't what was asked. Don't change anything." = "Otro agente ha hecho este trabajo en esta carpeta. Compruébalo: lee los ficheros que dice que ha cambiado o usado, y busca fallos, cosas sin hacer, afirmaciones sin base y todo lo que no sea lo que se pidió. No cambies nada.";
+"Your first line must be exactly “FAULTS: n”, where n is how many real problems you have found (0 if none). Then explain each one in a few lines, from most to least serious: what is wrong, where (file and line) and how to see it. Leave out matters of taste." = "Tu primera línea tiene que ser exactamente «FAULTS: n», donde n es cuántos problemas reales has encontrado (0 si ninguno). Luego explica cada uno en pocas líneas, de más a menos grave: qué está mal, dónde (fichero y línea) y cómo verlo. Deja fuera las cuestiones de gusto.";
+"%@ has reviewed your last work and says this. Check each point: correct the ones that are right and tell me which ones you dismiss, and why." = "%@ ha revisado tu último trabajo y dice esto. Comprueba cada punto: corrige los que tengan razón y dime cuáles descartas, y por qué.";
+"Review: %@" = "Revisión: %@";
+"The reviews have finished" = "Las revisiones han terminado";
+"Click to see the faults found." = "Haz clic para ver los fallos encontrados.";
+"Review with another model" = "Revisar con otro modelo";
+"Another agent reads the last work of each session you choose and lists its faults. It changes nothing." = "Otro agente lee el último trabajo de cada sesión que elijas y dice sus fallos. No cambia nada.";
+"Checked by" = "Revisa";
+"A different one" = "Uno distinto";
+"No session has answered in the last 24 hours." = "Ninguna sesión ha contestado en las últimas 24 horas.";
+"Choose none" = "Quitar todas";
+"Choose all" = "Elegir todas";
+"Each review counts towards the limits of the plan of its agent. Two run at once." = "Cada revisión cuenta para los límites del plan de su agente. Van de dos en dos.";
+"Review 1 session" = "Revisar 1 sesión";
+"Review %lld sessions" = "Revisar %lld sesiones";
+"In the queue" = "En la cola";
+"Take it to the session" = "Llevar a la sesión";
+"Opens the session with the review written, for you to send it" = "Abre la sesión con la revisión escrita, para que la envíes";
+"Reviewing…" = "Revisando…";
+"It couldn't" = "No ha podido";
+"No faults" = "Sin fallos";
+"1 fault" = "1 fallo";
+"%lld faults" = "%lld fallos";
+"(before its last answer)" = "(antes de su última respuesta)";
+"Review…" = "Revisar…";
+"Another agent looks for faults in the work of the sessions you choose" = "Otro agente busca fallos en el trabajo de las sesiones que elijas";
+"Review with Another Model…" = "Revisar con otro modelo…";
+"Review the last sessions with another model" = "Revisar las últimas sesiones con otro modelo";

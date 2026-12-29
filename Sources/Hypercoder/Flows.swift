@@ -340,6 +340,8 @@ final class FlowRun: Identifiable {
     struct Saved: Codable {
         var id: String, title: String, project: String, prompt: String, steps: [FlowStep], results: [String: StepResult]
         var swarm: SwarmSetup? = nil, started: Date, ended: Date? = nil, origin: String? = nil
+        /// One of those of `CrossReview`: they end many at once, so they send no notification each.
+        var review: Bool? = nil
     }
     private(set) var data: Saved
     @ObservationIgnored private var processes: [String: Process] = [:]
@@ -366,6 +368,8 @@ final class FlowRun: Identifiable {
         self.init(Saved(id: UUID().uuidString.lowercased(), title: String(goal.replacingOccurrences(of: "\n", with: " ").prefix(60)), project: project, prompt: goal,
                         steps: [first], results: [:], swarm: swarm, started: Date(), origin: origin))
     }
+
+    func markAsReview() { data.review = true }
 
     /// The answers nobody receives, which are the result.
     var final: String {
@@ -575,6 +579,14 @@ final class FlowStore {
         run.advance()
     }
 
+    /// Runs it without showing it; `done` is called however it ends.
+    func startReview(_ r: FlowRun, done: @escaping () -> Void) {
+        r.markAsReview()
+        r.onEnd = { r in FlowStore.shared.ended(r); done() }
+        runs.insert(r, at: 0)
+        r.advance()
+    }
+
     private func ended(_ r: FlowRun) {
         let dir = Self.folder
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -583,11 +595,13 @@ final class FlowStore {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(old.id + ".json"))
             runs.removeAll { $0.id == old.id }
         }
-        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, !AppStore.shared.isHidden(r.data.project) else { return }
+        let review = r.data.review == true
+        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, !AppStore.shared.isHidden(r.data.project),
+              !review || !ReviewStore.shared.isWorking && !ReviewStore.shared.isShown else { return }
         let c = UNMutableNotificationContent()
-        c.title = r.data.title
-        c.subtitle = ProjectNames.shown(r.data.project)
-        c.body = r.failed ? tr("Finished with errors.") : tr("Finished.")
+        c.title = review ? tr("The reviews have finished") : r.data.title
+        if !review { c.subtitle = ProjectNames.shown(r.data.project) }
+        c.body = review ? tr("Click to see the faults found.") : r.failed ? tr("Finished with errors.") : tr("Finished.")
         c.sound = .default
         c.userInfo = ["flowRun": r.id]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: r.id, content: c, trigger: nil))
@@ -595,6 +609,7 @@ final class FlowStore {
 
     func show(_ id: String) {
         guard let r = run(id) else { return }
+        if r.data.review == true { ReviewStore.shared.open(); return }
         if r.data.swarm != nil { shownSwarmRun = id; panel = .swarms } else { shownWorkflowRun = id; panel = .workflows }
     }
 

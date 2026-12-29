@@ -33,6 +33,13 @@ struct RootView: View {
                     SnoozePanel(target: t).padding(.top, 70)
                 }
             }
+            if ReviewStore.shared.isShown {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                        .onTapGesture { ReviewStore.shared.isShown = false }
+                    ReviewPanel().padding(.top, 60)
+                }
+            }
             if store.showTasks {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.15).ignoresSafeArea()

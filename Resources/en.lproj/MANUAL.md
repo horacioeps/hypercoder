@@ -359,6 +359,17 @@ To make your own: “New workflow”, then click a box to change its agent, its 
 
 Past results are kept in “Results”.
 
+### Reviewing the last sessions {#review-sessions}
+
+Has a different agent check the last work of several sessions at once and list its faults: what Codex did is read by Claude, and what Claude did, by Codex. Its shortcut is ⌥⌘R.
+
+- The list has the sessions of this Mac that answered in the last 24 hours, in every project. The ones waiting for you, or [to review](#to-review), come chosen.
+- The reviewer reads what you asked, the last answer and the files of the project. It changes nothing.
+- Each session says how many faults were found. Click there to read them.
+- “Take it to the session” opens it with the review written, for you to send it.
+
+Two reviews run at once and the rest wait. Each one counts towards the limits of the plan of its agent. The results are also in the workflows, under “Results”.
+
 ### Agentic Swarms {#swarms}
 
 You write a goal, and a coordinator divides it among several agents. It gathers what they deliver and decides whether another round is needed. Use it when you do not know the steps. Its shortcut is ⌥⌘S.

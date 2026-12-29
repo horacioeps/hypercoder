@@ -56,6 +56,7 @@ enum ShortcutCatalog {
         Group(title: "Several agents", symbol: "point.3.connected.trianglepath.dotted", items: [
             Item(keys: ["⌥", "⌘", "W"], text: "Open or close the workflows"),
             Item(keys: ["⌥", "⌘", "S"], text: "Open or close the swarms"),
+            Item(keys: ["⌥", "⌘", "R"], text: "Review the last sessions with another model"),
             Item(keys: ["⌘", "↩"], text: "Run"),
         ]),
         Group(title: "Project picker", symbol: "magnifyingglass", items: [

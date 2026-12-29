@@ -359,6 +359,17 @@ Para hacer el tuyo: «Nuevo workflow» y haz clic en una caja para cambiar su ag
 
 Los resultados anteriores se guardan en «Resultados».
 
+### Revisar las últimas sesiones {#review-sessions}
+
+Hace que otro agente compruebe a la vez el último trabajo de varias sesiones y diga sus fallos: lo que hizo Codex lo lee Claude, y lo que hizo Claude, Codex. Su atajo es ⌥⌘R.
+
+- La lista tiene las sesiones de este Mac que han contestado en las últimas 24 horas, de todos los proyectos. Las que te esperan, o están [por revisar](#to-review), salen elegidas.
+- El revisor lee lo que pediste, la última respuesta y los ficheros del proyecto. No cambia nada.
+- Cada sesión dice cuántos fallos se han encontrado. Haz clic ahí para leerlos.
+- «Llevar a la sesión» la abre con la revisión escrita, para que la envíes.
+
+Van dos revisiones a la vez y las demás esperan. Cada una cuenta para los límites del plan de su agente. Los resultados están también en los workflows, en «Resultados».
+
 ### Agentic Swarms {#swarms}
 
 Escribes un objetivo y un coordinador lo reparte entre varios agentes. Recoge lo que entregan y decide si hace falta otra ronda. Úsalo cuando no sabes qué pasos hacen falta. Su atajo es ⌥⌘S.

@@ -207,6 +207,11 @@ enum DebugSnapshot {
                             let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model]
                             if w.count > 1, let a = all[w[1]] ?? Int(w[1]).map(PromptAction.phrase) { s.perform(a) }
                         case "chat": s.setChatMode(w.last != "off")
+                        case "review": // opens it; with ids, reviews those; «open» or «hand» and an id, its result
+                            let r = ReviewStore.shared
+                            if w.count == 1 { r.open() } else if w[1] == "hand" { if let i = r.items.first(where: { $0.id == w[2] }), let x = r.run(i.id) { r.handOver(i, x) } }
+                            else if w[1] != "state" { r.load(); r.chosen = Set(w.dropFirst()); r.start() }
+                            try? (["working \(r.isWorking)"] + r.items.map { i in "\(i.id) \(i.waiting) \(i.kind) \(i.title) \(r.run(i.id).map { "\($0.isRunning) \($0.failed) \(CrossReview.read($0.final))" } ?? "-")" }).joined(separator: "\n").write(toFile: path + ".review.txt", atomically: true, encoding: .utf8)
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }

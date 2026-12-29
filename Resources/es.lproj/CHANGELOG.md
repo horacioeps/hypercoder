@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.25.0 · 2026-12-29
+
+- «Revisar con otro modelo» (⌥⌘R, o el botón encima de las sesiones abiertas) hace que otro agente compruebe el último trabajo de las sesiones que te esperan, o de las que elijas, y dice cuántos fallos ha encontrado en cada una. Luego llevas la revisión a la sesión con un clic.
+
 ## 0.24.0 · 2026-12-29
 
 - Una barra bajo el prompt, en el chat y en la terminal, con lo que más haces y su atajo: dictar (⌃⌘V), adjuntar (⇧⌘A), tus frases (⌥⌘1 a ⌥⌘9), el modo y el modelo del agente, compactar y parar.
