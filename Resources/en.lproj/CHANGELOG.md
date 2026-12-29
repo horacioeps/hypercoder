@@ -1,5 +1,12 @@
 # What’s new in Hypercoder
 
+## 0.45.0 · 2026-12-29
+
+- The daily summary also counts the sessions on your servers, in Cursor’s cloud and every one of Cursor on this Mac, each message on its day. If a server does not answer, it says so. {#daily}
+- “Home” (⇧⌘H), the first button of the top bar, takes you back to your sessions from any other screen. {#home}
+- The bell of a session that came back today is to the right of its name. Click it, and the session is one more again. {#snooze}
+- Access to this Mac is read better: larger text and buttons, with the main one in color. {#mac-access}
+
 ## 0.44.0 · 2026-12-29
 
 - “Daily Summary” (⇧⌘Y, or its button in the top bar): what was done each day in all your projects, as text. The day in a few sentences, and then each project with its results and what is left to do. {#daily}

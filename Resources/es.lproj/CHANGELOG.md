@@ -1,5 +1,12 @@
 # Novedades de Hypercoder
 
+## 0.45.0 · 2026-12-29
+
+- El resumen del día cuenta también las sesiones de tus servidores, las de la nube de Cursor y todas las de Cursor en este Mac, cada mensaje en su día. Si un servidor no contesta, lo dice. {#daily}
+- «Inicio» (⇧⌘H), el primer botón de la barra superior, te devuelve a tus sesiones desde cualquier otra pantalla. {#home}
+- La campana de una sesión que vuelve hoy está a la derecha de su nombre. Haz clic en ella y la sesión vuelve a ser una más. {#snooze}
+- El acceso a este Mac se lee mejor: letra y botones más grandes, con el principal en color. {#mac-access}
+
 ## 0.44.0 · 2026-12-29
 
 - «Resumen del día» (⇧⌘Y, o su botón en la barra superior): lo que se hizo cada día en todos tus proyectos, como texto. El día en unas frases, y luego cada proyecto con sus resultados y lo que queda por hacer. {#daily}

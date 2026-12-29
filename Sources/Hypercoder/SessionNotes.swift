@@ -50,11 +50,11 @@ enum TurnReader {
     }
     private static func object(_ line: Data) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] }
 
-    /// Codex and Cursor give no name to each message, and Cursor no date: its place and its beginning.
+    /// Codex and Cursor give no name to each message, and an old Cursor file may have no date: that of the one before: its place and its beginning.
     static func others(_ messages: [PreviewMessage]) -> [SessionTurn] {
         var out: [SessionTurn] = []
         for m in messages {
-            if m.kind == .user { out.append(SessionTurn(key: "\(out.count)-" + String(m.text.prefix(40)), asked: m.text, date: m.at)) }
+            if m.kind == .user { out.append(SessionTurn(key: "\(out.count)-" + String(m.text.prefix(40)), asked: m.text, date: m.at ?? out.last?.date)) }
             else if m.kind == .assistant, !out.isEmpty { out[out.count - 1].said.append(m.text) }
         }
         return out

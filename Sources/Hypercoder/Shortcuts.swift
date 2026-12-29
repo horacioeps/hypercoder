@@ -28,6 +28,7 @@ enum ShortcutCatalog {
             Item(keys: ["⌥", "⌘", "↑"], text: "Previous open session (all projects)"),
         ]),
         Group(title: "View", symbol: "rectangle.split.2x1", items: [
+            Item(keys: ["⇧", "⌘", "H"], text: "Home: back to the sessions"),
             Item(keys: ["⌘", "T"], text: "Switch between chat and terminal"),
             Item(keys: ["⌃", "⌘", "S"], text: "Hide / show the sessions"),
             Item(keys: ["⌥", "⌘", "I"], text: "Hide / show the right panel"),

@@ -15,7 +15,14 @@ struct DailyTurn: Equatable {
 
 /// What there is to tell of a project that day.
 struct DailyWork: Equatable, Identifiable {
-    struct Session: Equatable, Identifiable { let id: String, title: String; var turns: [DailyTurn] }
+    struct Session: Equatable, Identifiable {
+        let id: String, title: String
+        /// The server, or «Cloud».
+        var place: String?
+        /// The session it is in the list, when its conversation has another name.
+        var owner: String?
+        var turns: [DailyTurn]
+    }
     let project: String
     var seconds = 0.0
     var sessions: [Session] = []
@@ -76,10 +83,13 @@ enum DailyWriter {
         return out
     }
 
-    /// `turns` of a session that belong to a day. Without dates (Cursor), only if the session began that day and nothing came later.
+    /// `turns` of a session that belong to a day. Without dates, only if it began and ended that day; nil if it can't be known.
     static func only(_ day: String, _ turns: [SessionTurn], born: Date?, modified: Date) -> [SessionTurn]? {
         guard turns.contains(where: { $0.date != nil }) else {
-            return !turns.isEmpty && born.map(UsageScan.day) == day && UsageScan.day(modified) == day ? turns : nil
+            let first = born.map(UsageScan.day), last = UsageScan.day(modified)
+            if turns.isEmpty || last < day || first.map({ $0 > day }) == true { return [] }
+            // The first message is from when it began.
+            return first == day && (last == day || turns.count == 1) ? turns.map { t in var t = t; t.date = born; return t } : first != nil && turns.count == 1 ? [] : nil
         }
         return turns.filter { $0.date.map(UsageScan.day) == day }
     }
@@ -105,7 +115,10 @@ final class DailyNotes {
     private(set) var notes: [String: DailyNote] = [:]
     /// What was asked each day, already read.
     private(set) var found: [String: [DailyWork]] = [:]
-    private(set) var reading: String?
+    /// Those being looked at now.
+    private(set) var reading: [String: Int] = [:]
+    /// Places that didn't answer.
+    private(set) var silent: [String: [String]] = [:]
     private(set) var work: Work?
     private(set) var problems: [String: String] = [:]
     var chosen = ""
@@ -137,34 +150,70 @@ final class DailyNotes {
 
     // MARK: Reading
 
-    /// Looks for what was asked that day, in every project.
+    /// Looks for what was asked that day, in every project: first on this Mac, then on your servers and in the cloud.
     func look(_ day: String, then: (@MainActor ([DailyWork]) -> Void)? = nil) {
-        guard let d = Journal.shared.days.first(where: { $0.day == day }) else { then?([]); return }
-        if reading == nil { reading = day }
-        let scanner = AppStore.shared.scanner
+        let store = AppStore.shared, scanner = store.scanner, remotes = Array(store.remotes.values)
+        let d = Journal.shared.days.first { $0.day == day }, projects = store.projects.map(\.path), use = store.lastUse, recents = store.useCursorRecents
+        reading[day, default: 0] += 1
         Task {
-            var out: [DailyWork] = [], had = Set<String>()
-            for p in d.projects {
-                let used = d.sessions.filter { $0.project == p.id }
+            var pieces = await Task.detached(priority: .userInitiated) { DailySources.cursor(day, projects: projects) }.value
+            let skip = Set(pieces.map(\.id) + remotes.map(\.id))
+            for p in d?.projects ?? [] {
+                let used = d!.sessions.filter { $0.project == p.id && !skip.contains($0.id) }
                 guard !used.isEmpty else { continue }
                 let list = await withCheckedContinuation { c in scanner.queue.async { c.resume(returning: scanner.sessions(for: p.id)) } }
                 let known = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-                var w = DailyWork(project: p.id, seconds: p.seconds)
                 for s in used {
-                    let scanned = known[s.id], title = scanned.map { AppStore.shared.title(of: $0) } ?? Journal.shared.titles[s.id] ?? AppStore.shared.scannedTitle(s.id)
+                    let scanned = known[s.id], title = scanned.map { store.title(of: $0) } ?? Journal.shared.titles[s.id] ?? store.scannedTitle(s.id)
                     let turns = await Task.detached(priority: .userInitiated) { Self.turns(s, scanned, day) }.value
-                    guard let turns else { if let title { w.unread.append(title) }; continue }
-                    // A fork starts with a copy of its parent's messages.
-                    let new = turns.map { DailyTurn(session: s.id, kind: scanned?.kind ?? s.kind, turn: $0) }.filter { had.insert($0.key).inserted }
-                    if !new.isEmpty { w.sessions.append(.init(id: s.id, title: title ?? shortTitle(new[0].turn.asked), turns: new)) }
+                    pieces.append(DailyPiece(project: p.id, id: s.id, kind: scanned?.kind ?? s.kind, title: title, turns: turns))
                 }
-                w.sessions.sort { ($0.turns[0].turn.date ?? .distantFuture) < ($1.turns[0].turn.date ?? .distantFuture) }
-                if !w.sessions.isEmpty || !w.unread.isEmpty { out.append(w) }
             }
+            let bounds = DailySources.bounds(day), today = day == UsageScan.day(Date())
+            // Something to show while the others answer. With nothing new, what was there stays.
+            if self.found[day] == nil { self.found[day] = Self.join(pieces, d) }
+
+            let mine = pieces
+            let hosts = Dictionary(grouping: remotes.filter { !$0.isCloud }, by: \.host)
+            async let cloud = Task.detached(priority: .userInitiated) { () -> [DailyPiece]? in
+                DailySources.cloud(day, mine: remotes.filter { $0.isCloud && $0.kind == .cursor },
+                                   folders: projects + mine.map(\.project) + ProjectHistory.load(open: projects, lastUse: use, cursorRecents: recents).recent.map(\.path))
+            }.value
+            let servers = await withTaskGroup(of: (String, (pieces: [DailyPiece], isOld: Bool)?).self) { g in
+                for (h, list) in hosts { g.addTask { (h, DailySources.server(h, day, list)) } }
+                return await g.reduce(into: [:]) { $0[$1.0] = $1.1 }
+            }
+            var silent: [String] = []
+            for (h, list) in hosts.sorted(by: { $0.key < $1.key }) {
+                pieces += servers[h]?.pieces ?? []
+                // Without a session used since then, there is nothing to miss.
+                if servers[h]?.isOld != false, let b = bounds, today || list.contains(where: { $0.modified >= b.from }) { silent.append(h) }
+            }
+            if let c = await cloud { pieces += c } else { silent.append(tr("Cursor’s cloud")) }
+            // Claude's cloud can only be read on its page.
+            pieces += remotes.filter { $0.isCloud && $0.kind == .claude && UsageScan.day($0.modified) == day }.map { .init(project: $0.project, id: $0.id, kind: .claude, title: $0.title, place: tr("Cloud"), turns: nil) }
+            let out = Self.join(pieces, d)
             self.found[day] = out
-            if self.reading == day { self.reading = nil }
+            self.silent[day] = silent
+            self.reading[day] = self.reading[day].flatMap { $0 > 1 ? $0 - 1 : nil }
             then?(out)
         }
+    }
+
+    /// By project: first those with more time that day, then the rest.
+    static func join(_ pieces: [DailyPiece], _ d: DaySummary?) -> [DailyWork] {
+        var out = (d?.projects ?? []).map { DailyWork(project: $0.id, seconds: $0.seconds) }, had = Set<String>()
+        for p in pieces {
+            // A conversation taken to another place, or a fork, starts with a copy of the messages.
+            let new = p.turns?.map { DailyTurn(session: p.id, kind: p.kind, turn: $0) }.filter { t in had.insert(t.turn.date.map { "\($0.timeIntervalSince1970) " + t.turn.asked.prefix(200) } ?? t.key).inserted }
+            if new?.isEmpty == true || new == nil && p.title == nil { continue }
+            let i = out.firstIndex { normPath($0.project) == normPath(p.project) } ?? out.endIndex
+            if i == out.endIndex { out.append(DailyWork(project: p.project)) }
+            if let new { out[i].sessions.append(.init(id: p.id, title: p.title ?? shortTitle(new[0].turn.asked), place: p.place, owner: p.owner, turns: new)) }
+            else { out[i].unread.append([p.title!, p.place].compactMap { $0 }.joined(separator: " · ")) }
+        }
+        for i in out.indices { out[i].sessions.sort { ($0.turns[0].turn.date ?? .distantFuture) < ($1.turns[0].turn.date ?? .distantFuture) } }
+        return out.filter { !$0.sessions.isEmpty || !$0.unread.isEmpty }
     }
 
     /// nil: it can't be known what was said that day.
@@ -207,7 +256,7 @@ final class DailyNotes {
                 var w = w
                 w.sessions = w.sessions.compactMap { s in
                     var s = s
-                    let busy: Bool = { switch store.state(of: s.id) { case .working, .elsewhere(_, busy: true): true; default: false } }()
+                    let busy: Bool = { switch store.state(of: s.owner ?? s.id) { case .working, .elsewhere(_, busy: true): true; default: false } }()
                     if busy, day == UsageScan.day(Date()) { s.turns.removeLast() }
                     return s.turns.isEmpty ? nil : s
                 }
@@ -283,14 +332,17 @@ final class DailyNotes {
         if let d = try? JSONEncoder().encode(n) { try? d.write(to: Self.folder.appendingPathComponent(n.day + ".json"), options: .atomic) }
     }
 
-    /// Once a day, if you want it so: the last day with work before today. If it fails, it isn't tried again until tomorrow.
+    /// If you want it so: the last day with work before today. It looks again every few hours, for the answers that ended later
+    /// and the servers that didn't answer, until nothing is missing.
     func tick(now: Date = Date()) {
-        let today = UsageScan.day(now)
-        guard byItself, tried != today, work == nil, Journal.shared.progress == nil else { return }
-        tried = today
+        let today = UsageScan.day(now), part = "\(today) \(Calendar.current.component(.hour, from: now) / 3)"
+        guard byItself, tried != today, tried != part, work == nil, Journal.shared.progress == nil else { return }
+        tried = part
         Journal.shared.load {
-            guard let day = self.days.first(where: { $0 < today }), self.notes[day]?.isWhole != true else { return }
-            self.write(day)
+            guard let day = self.days.first(where: { $0 < today }) else { return }
+            self.look(day) { _ in
+                if self.new(day) > 0 { self.write(day) } else if self.silent[day]?.isEmpty != false { self.tried = today }
+            }
         }
     }
 

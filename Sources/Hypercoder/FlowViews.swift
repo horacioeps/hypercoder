@@ -22,6 +22,7 @@ struct FlowButtons: View {
 
     private var row: some View {
         HStack(spacing: 6) {
+            HomeButton()
             Button { AppStore.shared.openQuickChat() } label: { TopTab(icon: "bubble.left.and.bubble.right", name: "Quick Chat") }
                 .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
             button(.goals, "Goals", "target", tr("Goals: say what you want to achieve, choose how far to go, and the agents do it"))
@@ -45,6 +46,26 @@ struct FlowButtons: View {
             .buttonStyle(.plain)
             .help(help).explains(about ?? p.rawValue)
             .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// The first of the top bar: back to the sessions from any other screen.
+struct HomeButton: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        Button { store.goHome() } label: { TopTab(icon: "house", name: "Home", on: store.isHome) }
+            .buttonStyle(.plain).help("Home: your sessions (⇧⌘H)").explains("home").accessibilityAddTraits(store.isHome ? .isSelected : [])
+    }
+}
+
+extension AppStore {
+    /// The session is in the center, and nothing else.
+    var isHome: Bool { FlowStore.shared.panel == nil && manualAt == nil && !showThreads }
+    func goHome() {
+        hideCards()
+        if showThreads { toggleThreads() }
+        FlowStore.shared.panel = nil
+        closeManual()
     }
 }
 

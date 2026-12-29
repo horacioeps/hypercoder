@@ -111,6 +111,8 @@ enum DebugSnapshot {
                         let w = line.split(separator: " ").map(String.init)
                         switch w.first {
                         case "select": if w.count > 1, let p = s.currentPath { s.select(session: w[1], in: p) }
+                        case "home": s.goHome()
+                        case "collapse": if w.count > 1 { s.collapsedCards.insert(w[1]) }
                         case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
                         case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
                         case "mac-access": // level, or «example»
@@ -180,7 +182,7 @@ enum DebugSnapshot {
                             FlowStore.shared.panel = .daily
                             if w.count > 1, w[1] == "write" { n.write(n.days.contains(n.chosen) ? n.chosen : n.days.first ?? "") } else if w.count > 1 { n.chosen = w[1]; n.look(w[1]) }
                             let day = n.days.contains(n.chosen) ? n.chosen : n.days.first ?? ""
-                            try? ("WORK \(n.work.map { "\($0.done)/\($0.total)" } ?? "-") \(n.problems) \(n.days)\nTRIED \(n.tried) \(s.tick) \(Journal.shared.progress ?? -1)\nNEW \(n.new(day))\n" + (n.shown(day) ?? []).map { "\($0.sessions.count) \($0.turns.count) \($0.unread.count) \(ProjectNames.shown($0.project))" }.joined(separator: "\n") + "\n" + (n.notes[day].map { DailyWriter.markdown($0, title: day) } ?? "")).write(toFile: path + ".daily.txt", atomically: true, encoding: .utf8)
+                            try? ("WORK \(n.work.map { "\($0.done)/\($0.total)" } ?? "-") \(n.problems) \(n.days)\nTRIED \(n.tried) \(s.tick) \(Journal.shared.progress ?? -1)\nNEW \(n.new(day)) READING \(n.reading) SILENT \(n.silent)\n" + (n.shown(day) ?? []).map { "\($0.sessions.count) \($0.turns.count) \($0.unread.count) \(ProjectNames.shown($0.project)) \($0.sessions.filter { $0.place != nil || $0.turns[0].kind == .cursor }.map { "\($0.title) @\($0.place ?? "Cursor") \($0.turns.count)" }) \($0.unread)" }.joined(separator: "\n") + "\n" + (n.notes[day].map { DailyWriter.markdown($0, title: day) } ?? "")).write(toFile: path + ".daily.txt", atomically: true, encoding: .utf8)
                         case "night": // «search», «add» all that was found, «start», «stop», «last», «most» and a %, «on»; always writes its state
                             let n = NightStore.shared
                             FlowStore.shared.panel = .night

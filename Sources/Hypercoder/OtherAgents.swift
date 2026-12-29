@@ -184,21 +184,31 @@ enum CursorCLISessions {
         }
     }
 
+    /// When a message was sent, which Cursor writes before it: «<timestamp>Monday, Dec 28, 2026, 7:33 PM (UTC+1)</timestamp>».
+    static func sent(_ text: String) -> Date? {
+        guard let m = text.prefix(4000).firstMatch(of: #/<timestamp>[^<,]*, *([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4}), (\d{1,2}):(\d{2}) ([AP])M(?: \(UTC(?:([+-])(\d{1,2})(?::?(\d{2}))?)?\))?/#),
+              let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].firstIndex(of: String(m.1)) else { return nil }
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(secondsFromGMT: (m.7 == "-" ? -60 : 60) * ((Int(m.8 ?? "0") ?? 0) * 60 + (Int(m.9 ?? "0") ?? 0))) ?? .current
+        return c.date(from: DateComponents(year: Int(m.3), month: month + 1, day: Int(m.2), hour: Int(m.4)! % 12 + (m.6 == "P" ? 12 : 0), minute: Int(m.5)))
+    }
+
     /// Messages of the new format, one JSON per line.
-    static func newMessages(_ data: Data) -> [(role: String, text: String, tool: ToolUse?)] {
-        var out: [(String, String, ToolUse?)] = []
+    static func newMessages(_ data: Data) -> [(role: String, text: String, tool: ToolUse?, at: Date?)] {
+        var out: [(String, String, ToolUse?, Date?)] = []
         for line in data.split(separator: 10) {
             guard let o = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let role = o["role"] as? String,
                   role == "user" || role == "assistant", let parts = (o["message"] as? [String: Any])?["content"] as? [[String: Any]] else { continue }
             for p in parts {
-                if p["type"] as? String == "tool_use" { out.append(("tool", "", ToolUse(p["name"] as? String ?? "", input: p["input"]))); continue }
+                if p["type"] as? String == "tool_use" { out.append(("tool", "", ToolUse(p["name"] as? String ?? "", input: p["input"]), nil)); continue }
                 guard var text = p["text"] as? String else { continue }
+                let at = role == "user" ? sent(text) : nil
                 if role == "user" {
                     if let r = text.range(of: "<user_query>"), let e = text.range(of: "</user_query>") { text = String(text[r.upperBound..<e.lowerBound]) }
                     else if text.hasPrefix("<") { continue }
                 }
                 text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty { out.append((role, text, nil)) }
+                if !text.isEmpty { out.append((role, text, nil, at)) }
             }
         }
         return out
@@ -238,7 +248,7 @@ enum CursorCLISessions {
     }
 
     /// Messages in order: the root blob is a list of ids (protobuf: field 1, 32 bytes each).
-    private static func messages(_ db: URL) -> [(role: String, text: String, tool: ToolUse?)] {
+    private static func messages(_ db: URL) -> [(role: String, text: String, tool: ToolUse?, at: Date?)] {
         guard let meta = chatMeta(db), let rootId = meta["latestRootBlobId"] as? String, let h = open(db) else { return [] }
         defer { sqlite3_close(h) }
         func blob(_ id: String) -> Data? {
@@ -256,7 +266,7 @@ enum CursorCLISessions {
             ids.append(root[(k + 2)..<(k + 34)].map { String(format: "%02x", $0) }.joined())
             k += 34
         }
-        var out: [(String, String, ToolUse?)] = []
+        var out: [(String, String, ToolUse?, Date?)] = []
         for id in ids {
             guard let d = blob(id), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                   let role = o["role"] as? String else { continue }
@@ -267,14 +277,15 @@ enum CursorCLISessions {
                 text = arr.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }.joined(separator: "\n")
                 if role == "assistant" { tools = arr.filter { $0["type"] as? String == "tool-call" }.map { ToolUse($0["toolName"] as? String ?? "", input: $0["args"] ?? $0["input"]) } }
             }
+            let at = role == "user" ? sent(text) : nil
             if role == "user" {
                 if let r = text.range(of: "<user_query>"), let e = text.range(of: "</user_query>") {
                     text = String(text[r.upperBound..<e.lowerBound])
                 } else if text.hasPrefix("<") { continue }
             }
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty { out.append((role, text, nil)) }
-            for t in tools { out.append(("tool", "", t)) }
+            if !text.isEmpty { out.append((role, text, nil, at)) }
+            for t in tools { out.append(("tool", "", t, nil)) }
         }
         return out
     }
@@ -297,7 +308,7 @@ enum CursorCLISessions {
             if let t = m.tool { tools.append(t); continue }
             flush()
             n += 1
-            msgs.append(PreviewMessage(id: n, kind: m.role == "user" ? .user : .assistant, text: String(m.text.prefix(20_000))))
+            msgs.append(PreviewMessage(id: n, kind: m.role == "user" ? .user : .assistant, text: String(m.text.prefix(20_000)), at: m.at))
         }
         flush()
         return Array(msgs.suffix(limit))

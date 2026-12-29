@@ -286,6 +286,30 @@ struct LastSaid: Equatable {
     }
 }
 
+/// Beside the name of a session that came back today: a click, and it is one more.
+struct ReturnedBell: View {
+    let id: String
+    var body: some View {
+        if DayStore.shared.returned[id] != nil {
+            Button { DayStore.shared.forgetReturned(id) } label: {
+                Image(systemName: "bell.fill").font(.system(size: fs(13))).foregroundStyle(Color.backToday).padding(.horizontal, sp(4)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).help("Back today: you had snoozed it. Click to take the bell off; the session isn’t touched").explains("snooze")
+            .accessibilityLabel(Text("Dismiss this reminder; the session isn’t touched"))
+        }
+    }
+}
+
+/// A row that is a button. If it has another one inside, a real button would keep its clicks.
+struct RowButton<C: View>: View {
+    let action: () -> Void
+    let holdsButton: Bool
+    @ViewBuilder let label: () -> C
+    var body: some View {
+        if holdsButton { label().onTapGesture(perform: action).accessibilityAddTraits(.isButton).accessibilityAction(.default, action) } else { Button(action: action, label: label).buttonStyle(.plain) }
+    }
+}
+
 /// Over a session that came back today: the last thing done and what to do with it.
 struct ReturnedBanner: View {
     @Environment(AppStore.self) private var store

@@ -31,6 +31,10 @@ La ventana tiene una barra superior, un panel izquierdo con proyectos y sesiones
 
 Puedes esconder los dos paneles y cambiar su ancho: mira [Mostrar y esconder los paneles](#panels).
 
+### Inicio {#home}
+
+El primer botón de la barra superior. Te devuelve a la sesión en la que estabas desde cualquier otra pantalla, como Consumo, Resumen del día o este manual. Su atajo es ⇧⌘H.
+
 ### Palabras que se usan aquí {#words}
 
 Unas pocas palabras salen en todos los apartados. Estas son las que conviene conocer.
@@ -231,6 +235,8 @@ Cuando vuelve, una franja sobre la sesión muestra lo último que pediste y lo �
 - **Posponer otra vez…**
 - **Archivar**
 
+La campana está a la derecha de su nombre, en los dos paneles. Haz clic en ella cuando ya no necesites el recordatorio: la campana se va y la sesión vuelve a ser una más.
+
 Posponer una sesión que está trabajando no la detiene.
 
 ### El botón Workflow {#workflow-button}
@@ -262,11 +268,13 @@ Elige un día a la izquierda: los últimos 14 con trabajo, y cualquier otro que 
 
 Claude escribe el resumen cuando pulsas «Escribir el resumen». Lee lo que pediste ese día y el final de cada respuesta, y cuenta para los límites de tu plan. Si sigues trabajando, «Ponerlo al día» solo lee lo nuevo.
 
-- **Escribir cada día por sí solo:** cuando un día termina, Claude escribe su resumen sin que se lo pidas. Hypercoder tiene que estar abierto. Viene apagado.
+- **Escribir cada día por sí solo:** cuando un día termina, Claude escribe su resumen sin que se lo pidas. Hypercoder tiene que estar abierto. Si faltaba algo, como un servidor sin conexión, vuelve a mirar cada pocas horas. Viene apagado.
 - **Llevárselo** copia el texto o lo guarda como una nota de Markdown, por ejemplo en Obsidian.
 - **El tiempo** junto a cada proyecto es el de «Tus días»: con Hypercoder delante y tú usando el Mac.
 
-Cursor no dice cuándo se envió cada mensaje: sus sesiones solo cuentan si empezaron y acabaron ese día. Las sesiones de un servidor o de la nube no se leen, porque su conversación no está en este Mac.
+También cuentan las sesiones de tus servidores y las de la nube de Cursor. Hypercoder lee allí sus conversaciones, sin cambiar nada. Si un servidor no contesta, por ejemplo sin la VPN, un aviso lo dice, y el día se puede poner al día más tarde.
+
+La nube de Claude solo se puede leer en su página: de ella ves solo el nombre de la sesión. En la nube de Cursor los mensajes no tienen fecha, así que de un agente con varios mensajes en más de un día sale solo su nombre.
 
 ### Chat o terminal {#chat-terminal}
 

@@ -64,6 +64,8 @@ struct HypercoderApp: App {
                 Divider()
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .workflows ? nil : .workflows } } label: { Text(verbatim: "Workflows") }
                     .keyboardShortcut("w", modifiers: [.option, .command])
+                Button("Home") { MainActor.assumeIsolated { AppStore.shared.goHome() } }
+                    .keyboardShortcut("h", modifiers: [.shift, .command])
                 Button("Goals") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .goals ? nil : .goals } }
                     .keyboardShortcut("l", modifiers: [.option, .command])
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }

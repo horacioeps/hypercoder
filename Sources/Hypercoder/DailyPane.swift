@@ -90,7 +90,7 @@ struct DailyPane: View {
                 }
                 ForEach((work ?? []).filter { w in !told.contains { $0.path == w.project } }) { w in
                     heading(ProjectNames.shown(w.project), w.seconds, w)
-                    ForEach(w.sessions) { s in item(false, s.title + " · " + requests(s.turns.count)) }
+                    ForEach(w.sessions) { s in item(false, [s.title, s.place, requests(s.turns.count)].compactMap { $0 }.joined(separator: " · ")) }
                     ForEach(w.unread, id: \.self) { item(false, $0 + " · " + tr("its messages can't be read by day")) }
                 }
             }
@@ -142,6 +142,11 @@ struct DailyPane: View {
                     } else if let work { Text(verbatim: requests(all) + " · " + (work.count == 1 ? tr("1 project") : tr("\(work.count) projects"))).foregroundStyle(.secondary) }
                     else { ProgressView().controlSize(.small); Text("Reading what was done that day…").foregroundStyle(.secondary) }
                 }
+            }
+            if daily.reading[day] != nil, work != nil, daily.work?.day != day {
+                HStack(spacing: sp(6)) { ProgressView().controlSize(.mini); Text("Looking at your servers and the cloud…").foregroundStyle(.secondary) }
+            } else if let s = daily.silent[day], !s.isEmpty {
+                Text("No answer from \(s.joined(separator: ", ")): what was done there that day may be missing.").foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             if let p = daily.problems[day] { Text(verbatim: p).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true) }
         }

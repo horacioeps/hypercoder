@@ -310,6 +310,13 @@ final class Journal {
 
     private struct Cache: Codable { static let current = 2; var version = Cache.current; var files: [String: FileUse] = [:] }
 
+    /// Project of a folder; nil for the work of scripts and of other apps, not yours.
+    nonisolated static func place(_ cwd: String, in projects: [String]) -> String? {
+        let c = normPath(cwd)
+        return c.isEmpty || c.hasPrefix("/private/tmp/") || c.hasPrefix("/tmp/") || c.contains("/var/folders/") || c.contains("/Library/Caches/") || c.contains("/.claude/jobs/") ? nil
+            : projects.map(normPath).filter { isInside(c, $0) }.max { $0.count < $1.count } ?? repoFolder(c)
+    }
+
     nonisolated private static func read(projects: [String], progress: (Double) -> Void) -> [DaySummary] {
         let fm = FileManager.default, now = Date(), cal = Calendar.current
         let start = cal.startOfDay(for: cal.date(byAdding: .day, value: 1 - span, to: now)!)
@@ -344,10 +351,7 @@ final class Journal {
         var known: [String: String?] = [:]
         func projectOf(_ cwd: String) -> String? {
             if let k = known[cwd] { return k }
-            let c = normPath(cwd)
-            // Work of scripts and of other apps, not yours.
-            let p: String? = c.isEmpty || c.hasPrefix("/private/tmp/") || c.hasPrefix("/tmp/") || c.contains("/var/folders/") || c.contains("/Library/Caches/") ? nil
-                : projects.map(normPath).filter { isInside(c, $0) }.max { $0.count < $1.count } ?? repoFolder(c)
+            let p = place(cwd, in: projects)
             known[cwd] = p
             return p
         }

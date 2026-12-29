@@ -202,7 +202,7 @@ struct MacAccessBadge: View {
         let m = MacAccess.shared, level = m.rule(session.id).level, n = m.count(session.id)
         Button { open.toggle() } label: {
             HStack(spacing: sp(3)) {
-                Image(systemName: level == .off ? "laptopcomputer.slash" : "laptopcomputer.and.arrow.down").font(.system(size: fs(12)))
+                Image(systemName: level == .off ? "laptopcomputer.slash" : "laptopcomputer.and.arrow.down").font(.system(size: fs(13)))
                     .foregroundStyle(level == .full ? Color.red : level == .read ? Color.green : Color.secondary)
                 if n > 0 { NoticeCount(n: n) }
             }
@@ -213,7 +213,7 @@ struct MacAccessBadge: View {
         .explains("mac-access")
         .popover(isPresented: $open, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: sp(8)) {
-                Text("Access to this Mac").font(.system(size: fs(12.5), weight: .semibold))
+                Text("Access to this Mac").font(.system(size: fs(13.5), weight: .semibold))
                 MacAccessContent(session: session)
             }
             .padding(sp(14)).frame(width: 300 * CGFloat(AppStore.shared.panelScale)).environment(store)
@@ -228,7 +228,7 @@ struct MacAccessBadge: View {
 struct NoticeCount: View {
     let n: Int
     var body: some View {
-        Text(verbatim: "\(n)").font(.system(size: fs(9.5), weight: .bold)).monospacedDigit().foregroundStyle(.white)
+        Text(verbatim: "\(n)").font(.system(size: fs(10.5), weight: .bold)).monospacedDigit().foregroundStyle(.white)
             .padding(.horizontal, sp(4.5)).padding(.vertical, sp(1)).background(Capsule().fill(Color.orange)).fixedSize()
             .help(n == 1 ? tr("It is missing 1 thing") : tr("It is missing \(n) things"))
     }
@@ -249,14 +249,14 @@ struct MacNoticeButtons: View {
     var body: some View {
         let m = MacAccess.shared, id = session.id
         switch n.kind {
-        case .off: Button("Let it read") { then { m.choose(.read, for: id, host: session.host) } }
+        case .off: Button("Let it read") { then { m.choose(.read, for: id, host: session.host) } }.buttonStyle(.borderedProminent)
         case .blocked, .write:
-            Button("Allow") { then { m.allow(n, for: id) } }
+            Button("Allow") { then { m.allow(n, for: id) } }.buttonStyle(.borderedProminent)
             Menu("") { Button(tr("Allow all of “\((n.shown as NSString).deletingLastPathComponent)”")) { then { m.allow(n, for: id, folder: true) } } }
                 .menuStyle(.borderlessButton).fixedSize()
         case .run:
             if n.whole {
-                Button("Allow once") { then { m.allowOnce(n, for: id) } }
+                Button("Allow once") { then { m.allowOnce(n, for: id) } }.buttonStyle(.borderedProminent)
                     .help("Only this command, one time. Everything else stays as it is")
             }
             Button("Same as local…") { then { m.choose(.full, for: id, host: session.host) } }
@@ -275,12 +275,12 @@ struct MacNoticeBanner: View {
         let m = MacAccess.shared, id = session.id
         if let n = m.top(id) {
             box(.orange, n.symbol) {
-                Text(verbatim: n.title + (m.count(id) > 1 ? " · " + tr("\(m.count(id) - 1) more in the right panel") : "")).font(.system(size: fs(12.5), weight: .semibold))
+                Text(verbatim: n.title + (m.count(id) > 1 ? " · " + tr("\(m.count(id) - 1) more in the right panel") : "")).font(.system(size: fs(13.5), weight: .semibold))
                 if !n.path.isEmpty {
                     // What can be allowed from here is read whole.
-                    Text(verbatim: n.shown).font(.system(size: fs(11.5), design: .monospaced)).lineLimit(n.whole ? nil : 3).truncationMode(.middle).textSelection(.enabled).help(n.path)
+                    Text(verbatim: n.shown).font(.system(size: fs(13), design: .monospaced)).lineLimit(n.whole ? nil : 3).truncationMode(.middle).textSelection(.enabled).help(n.path)
                 }
-                if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(11.5))).foregroundStyle(.secondary).lineLimit(3).help(n.why) }
+                if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(13))).foregroundStyle(.secondary).lineLimit(3).help(n.why) }
             } buttons: {
                 MacNoticeButtons(n: n, session: session, tells: true)
                 if n.kind != .system {
@@ -290,8 +290,8 @@ struct MacNoticeBanner: View {
             }
         } else if m.changed.contains(id), m.rule(id).level != .off || m.onceIsWaiting(id) {
             box(.green, "checkmark.circle.fill") {
-                Text("Its access to this Mac has changed").font(.system(size: fs(12.5), weight: .semibold))
-                Text("It doesn’t know yet. If you have something written in its prompt, send it or delete it first.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
+                Text("Its access to this Mac has changed").font(.system(size: fs(13.5), weight: .semibold))
+                Text("It doesn’t know yet. If you have something written in its prompt, send it or delete it first.").font(.system(size: fs(13))).foregroundStyle(.secondary)
             } buttons: {
                 Button("Tell the session") { m.tell(id) }.help("Writes in its prompt that its access has changed, without sending it")
             }
@@ -300,12 +300,12 @@ struct MacNoticeBanner: View {
 
     private func box(_ color: Color, _ symbol: String, @ViewBuilder _ text: () -> some View, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(alignment: .center, spacing: sp(10)) {
-            Image(systemName: symbol).foregroundStyle(color).font(.system(size: fs(14)))
+            Image(systemName: symbol).foregroundStyle(color).font(.system(size: fs(16)))
             VStack(alignment: .leading, spacing: sp(2)) { text() }.fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: sp(8))
             HStack(spacing: sp(6)) {
-                buttons()
-                Button { MacAccess.shared.close(session.id) } label: { Image(systemName: "xmark").font(.system(size: fs(10))) }
+                buttons().controlSize(.large).font(.system(size: fs(13), weight: .medium))
+                Button { MacAccess.shared.close(session.id) } label: { Image(systemName: "xmark").font(.system(size: fs(12))) }
                     .buttonStyle(.plain).foregroundStyle(.secondary).help("Close").accessibilityLabel("Close")
             }
             .fixedSize()
@@ -330,35 +330,35 @@ struct MacAccessContent: View {
                 Text("Read").tag(MacAccessLevel.read)
                 Text("Same as local").tag(MacAccessLevel.full)
             }
-            .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+            .pickerStyle(.segmented).labelsHidden().controlSize(.large)
             HStack(spacing: sp(5)) {
                 Circle().fill(up ? Color.green : open ? Color.orange : Color.gray).frame(width: 7, height: 7)
                 Text(up ? tr("Connected with \(session.host)") : open ? tr("Connecting with \(session.host)…") : tr("The session is not open here"))
             }
-            .font(.system(size: fs(10.5))).foregroundStyle(.secondary)
+            .font(.system(size: fs(12.5))).foregroundStyle(.secondary)
             table(rule)
             let list = m.notices[id] ?? []
             if !list.isEmpty {
                 Label(list.count == 1 ? tr("It is missing 1 thing") : tr("It is missing \(list.count) things"), systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: fs(11.5), weight: .semibold)).foregroundStyle(.orange)
+                    .font(.system(size: fs(13), weight: .semibold)).foregroundStyle(.orange)
                 ForEach(list) { notice($0) }
             }
             if !rule.readable.isEmpty || !rule.writable.isEmpty {
                 HStack {
                     Text(rule.readable.count + rule.writable.count == 1 ? tr("1 allowed apart") : tr("\(rule.readable.count + rule.writable.count) allowed apart"))
-                        .font(.system(size: fs(10.5))).foregroundStyle(.secondary)
+                        .font(.system(size: fs(12.5))).foregroundStyle(.secondary)
                         .help((rule.readable.map { tr("Read: \($0)") } + rule.writable.map { tr("Write: \($0)") }).joined(separator: "\n"))
                     Spacer()
-                    Button("Take back") { m.takeBack(id) }.controlSize(.mini)
+                    Button("Take back") { m.takeBack(id) }.controlSize(.large)
                 }
             }
             if let s = ServerSetup.report(id) { taken(s) }
             if let n = m.brought[session.project] {
-                Text(n == 1 ? tr("1 note of Claude’s memory came back") : tr("\(n) notes of Claude’s memory came back")).font(.system(size: fs(10.5))).foregroundStyle(.secondary)
+                Text(n == 1 ? tr("1 note of Claude’s memory came back") : tr("\(n) notes of Claude’s memory came back")).font(.system(size: fs(12.5))).foregroundStyle(.secondary)
             }
             if m.changed.contains(id), open {
-                Button { m.tell(id) } label: { Label("Tell the session", systemImage: "text.insert").font(.system(size: fs(11))) }
-                    .buttonStyle(.bordered).controlSize(.small)
+                Button { m.tell(id) } label: { Label("Tell the session", systemImage: "text.insert").font(.system(size: fs(13))) }
+                    .buttonStyle(.bordered).controlSize(.large)
                     .help("Writes in its prompt that its access has changed, without sending it")
             }
         }
@@ -381,7 +381,7 @@ struct MacAccessContent: View {
     }
     private func fact(_ t: String, _ symbol: String, _ warns: Bool = false) -> some View {
         Label { Text(verbatim: t).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(warns ? Color.orange : Color.secondary) }
-            .font(.system(size: fs(10.5))).foregroundStyle(.secondary)
+            .font(.system(size: fs(12.5))).foregroundStyle(.secondary)
     }
 
     private func table(_ rule: MacAccessRule) -> some View {
@@ -392,7 +392,7 @@ struct MacAccessContent: View {
                 Text("Local").gridColumnAlignment(.center)
                 Text("This session").gridColumnAlignment(.center)
             }
-            .font(.system(size: fs(10), weight: .semibold)).foregroundStyle(.tertiary)
+            .font(.system(size: fs(12), weight: .semibold)).foregroundStyle(.secondary)
             line("Read your files", read)
             line("Read keys and app data", full, partly: !rule.readable.isEmpty)
             line("Write and delete", full, partly: !rule.writable.isEmpty)
@@ -400,7 +400,7 @@ struct MacAccessContent: View {
             line("Use your Chrome", false)
                 .help("Only if you start Claude there with --chrome")
         }
-        .font(.system(size: fs(11.5)))
+        .font(.system(size: fs(13)))
         .help("Local: what an agent can do in a session on this Mac, asking first or not according to its mode.")
     }
 
@@ -418,22 +418,22 @@ struct MacAccessContent: View {
         let m = MacAccess.shared
         return VStack(alignment: .leading, spacing: sp(3)) {
             HStack(spacing: sp(5)) {
-                Image(systemName: n.symbol).font(.system(size: fs(10)))
-                Text(verbatim: n.title + (n.count > 1 ? " · ×\(n.count)" : "")).font(.system(size: fs(11), weight: .medium))
+                Image(systemName: n.symbol).font(.system(size: fs(12)))
+                Text(verbatim: n.title + (n.count > 1 ? " · ×\(n.count)" : "")).font(.system(size: fs(13), weight: .medium))
             }
             if !n.path.isEmpty {
-                Text(verbatim: n.shown).font(.system(size: fs(10.5), design: .monospaced)).foregroundStyle(.secondary)
+                Text(verbatim: n.shown).font(.system(size: fs(12.5), design: .monospaced))
                     .lineLimit(n.whole ? nil : 3).truncationMode(.middle).textSelection(.enabled).help(n.path)
             }
-            if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(4).help(n.why) }
-            HStack(spacing: sp(6)) {
-                MacNoticeButtons(n: n, session: session)
-                Spacer()
-                Button("Ignore") { m.ignore(n, for: id) }
+            if !n.why.isEmpty { Text(verbatim: "“\(n.why)”").font(.system(size: fs(12.5))).foregroundStyle(.secondary).lineLimit(4).help(n.why) }
+            // In a narrow panel, one under another.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: sp(8)) { MacNoticeButtons(n: n, session: session); Spacer(minLength: 0); Button("Ignore") { m.ignore(n, for: id) } }
+                VStack(alignment: .leading, spacing: sp(6)) { MacNoticeButtons(n: n, session: session); Button("Ignore") { m.ignore(n, for: id) } }
             }
-            .controlSize(.mini)
+            .controlSize(.large).font(.system(size: fs(13), weight: .medium)).padding(.top, sp(5))
         }
-        .padding(sp(7))
+        .padding(sp(10))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.orange.opacity(0.10)))
     }

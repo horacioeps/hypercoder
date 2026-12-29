@@ -274,8 +274,8 @@ struct RightPanel: View {
             if !back.isEmpty {
                 heading(tr("Back today"), back.count, key: "returned")
                 if !store.foldedGroups.contains("returned") { ForEach(back, id: \.id) { id, r in
-                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("what’s next?"), color: .backToday, symbol: "bell.fill",
-                                agent: store.scannedSession(id)?.kind ?? store.remotes[id]?.kind ?? .claude, place: nil,
+                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("what’s next?"), color: .backToday,
+                                agent: store.scannedSession(id)?.kind ?? store.remotes[id]?.kind ?? .claude, place: nil, bell: true,
                                 selected: store.selection[project.path] == id) { store.jump(to: id, cwd: r.cwd) }
                 } }
             }
@@ -379,8 +379,8 @@ struct RightPanel: View {
     }
 
     /// `state`: only what the heading above doesn't say already.
-    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, bell: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
+        RowButton(action: action, holdsButton: bell) {
             HStack(alignment: .top, spacing: sp(8)) {
                 Group {
                     if let symbol { Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(color) } else { Circle().fill(color) }
@@ -389,6 +389,7 @@ struct RightPanel: View {
                 VStack(alignment: .leading, spacing: sp(1)) {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
+                        if bell { ReturnedBell(id: id) }
                         ContinuedMark(id: id)
                         if store.toReview.contains(id) { ReviewTag() }
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }
@@ -406,7 +407,6 @@ struct RightPanel: View {
             .background(RoundedRectangle(cornerRadius: rad(6)).fill(selected ? Color.accentColor.opacity(0.2) : Color.clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .help(whereText(agent, host: store.remotes[id]?.host) + "\n" + tr("Go to this session · right-click: archive or delete"))
         .contextMenu { SessionActions(id: id, title: title, cwd: cwd, deletable: agent != .cursor || store.remotes[id] != nil) }
     }

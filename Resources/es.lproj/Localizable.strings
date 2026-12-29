@@ -666,7 +666,6 @@
 "Snoozed · %lld" = "Pospuestas · %lld";
 "Back today" = "Vuelven hoy";
 "what’s next?" = "¿qué hacemos?";
-"Back today: you had snoozed it" = "Vuelve hoy: la habías pospuesto";
 "Back today: you snoozed it until %@. What’s next?" = "Vuelve hoy: la pospusiste hasta %@. ¿Qué hacemos?";
 "You had snoozed it until now. What’s next?" = "La habías pospuesto hasta ahora. ¿Qué hacemos?";
 "Dismiss this reminder; the session isn’t touched" = "Quitar este aviso; la sesión no se toca";
@@ -1329,3 +1328,10 @@
 "1 request" = "1 petición";
 "%lld requests" = "%lld peticiones";
 "1 project" = "1 proyecto";
+"Home" = "Inicio";
+"Home: your sessions (⇧⌘H)" = "Inicio: tus sesiones (⇧⌘H)";
+"Home: back to the sessions" = "Inicio: volver a las sesiones";
+"Back today: you had snoozed it. Click to take the bell off; the session isn’t touched" = "Vuelve hoy: la habías pospuesto. Haz clic para quitar la campana; la sesión no se toca";
+"No answer from %@: what was done there that day may be missing." = "%@ no contesta: puede faltar lo que se hizo allí ese día.";
+"Looking at your servers and the cloud…" = "Mirando en tus servidores y en la nube…";
+"Cursor’s cloud" = "La nube de Cursor";

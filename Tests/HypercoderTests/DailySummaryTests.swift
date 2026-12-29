@@ -10,11 +10,14 @@ import Testing
         #expect(DailyWriter.only("2026-12-21", t, born: nil, modified: at(22))?.map(\.key) == ["b"])
         #expect(DailyWriter.only("2026-12-25", t, born: nil, modified: at(22)) == [])
         // Without dates: only a session that began and ended that day.
-        let c = [SessionTurn(key: "0", asked: "Plant")]
-        #expect(DailyWriter.only("2026-12-21", c, born: at(21, 9), modified: at(21, 12)) == c)
+        let c = [SessionTurn(key: "0", asked: "Plant"), SessionTurn(key: "1", asked: "Water")]
+        #expect(DailyWriter.only("2026-12-21", c, born: at(21, 9), modified: at(21, 12))?.map(\.key) == ["0", "1"])
         #expect(DailyWriter.only("2026-12-21", c, born: at(20), modified: at(21)) == nil)
         #expect(DailyWriter.only("2026-12-21", c, born: at(21), modified: at(22)) == nil)
-        #expect(DailyWriter.only("2026-12-21", [], born: at(21), modified: at(21)) == nil)
+        #expect(DailyWriter.only("2026-12-21", [], born: at(21), modified: at(21)) == [])
+        #expect(DailyWriter.only("2026-12-25", c, born: at(21), modified: at(22)) == [])
+        // Its only message is from when it began, though the answer took until the next day.
+        #expect(DailyWriter.only("2026-12-21", [c[0]], born: at(21), modified: at(22))?.count == 1 && DailyWriter.only("2026-12-22", [c[0]], born: at(21), modified: at(22)) == [])
     }
 
     private func turn(_ s: String, _ k: String, _ kind: AgentKind = .claude) -> DailyTurn { .init(session: s, kind: kind, turn: SessionTurn(key: k, asked: "ask " + k, said: ["did " + k])) }

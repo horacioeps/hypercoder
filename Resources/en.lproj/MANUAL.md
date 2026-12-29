@@ -31,6 +31,10 @@ The window has a top bar, a left panel with projects and sessions, the session i
 
 You can hide both panels and change their width: see [Showing and hiding the panels](#panels).
 
+### Home {#home}
+
+The first button of the top bar. It takes you back to the session you were in from any other screen, such as Usage, Daily Summary or this manual. Its shortcut is ⇧⌘H.
+
 ### Words used here {#words}
 
 A few words come up in every section. These are the ones worth knowing.
@@ -231,6 +235,8 @@ When it comes back, a strip over the session shows the last thing you asked and 
 - **Snooze again…**
 - **Archive**
 
+The bell is to the right of its name, in both panels. Click it when you no longer need the reminder: the bell goes and the session is one more again.
+
 Snoozing does not stop a session that is working.
 
 ### The Workflow button {#workflow-button}
@@ -262,11 +268,13 @@ Choose a day on the left: the last 14 with work, and any other that has a summar
 
 Claude writes the summary when you press “Write the Summary”. It reads what you asked for that day and the end of each answer, and it counts towards the limits of your plan. If you go on working, “Bring It Up to Date” only reads what is new.
 
-- **Write each day by itself:** once a day is over, Claude writes its summary without being asked. Hypercoder has to be open. It comes switched off.
+- **Write each day by itself:** once a day is over, Claude writes its summary without being asked. Hypercoder has to be open. If something was missing, such as a server without connection, it looks again every few hours. It comes switched off.
 - **Take It Out** copies the text, or saves it as a Markdown note, for example in Obsidian.
 - **The time** next to each project is the one in “Your days”: with Hypercoder in front and you using the Mac.
 
-Cursor does not say when each message was sent: its sessions only count if they began and ended that day. Sessions on a server or in the cloud are not read, because their conversation is not on this Mac.
+The sessions on your servers and in Cursor’s cloud count too. Hypercoder reads their conversations there, without changing anything. If a server does not answer, for example without the VPN, a notice says so, and the day can be brought up to date later.
+
+Claude’s cloud can only be read on its page: from there you only see the name of the session. In Cursor’s cloud, messages have no date, so an agent that took several messages over more than one day shows only its name.
 
 ### Chat or terminal {#chat-terminal}
 
