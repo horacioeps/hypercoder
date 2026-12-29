@@ -402,6 +402,8 @@ A new session starts prepared, and its terminal shows how it goes:
 
 Each part can be turned off in Settings → Terminal.
 
+Claude and Cursor may ask, the first time, whether you trust the folder of the session. With “Trust the folder of each session there, without asking”, in Settings → Terminal, Hypercoder notes that folder as trusted, and no other. It comes switched off, because what is in the folder, such as a cloned repository, can then run code as soon as the session opens. Codex still asks: its question is about working without your approval.
+
 ### If the connection is lost {#reconnection}
 
 The session goes on there if the connection drops, the Mac sleeps or you quit Hypercoder. Hypercoder tries again every few seconds, and at once when the Mac wakes or the network returns. A strip over the terminal says how it is:

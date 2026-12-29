@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.45.1 · 2026-12-29
+
+- En Ajustes → Terminal puedes elegir confiar en la carpeta de cada sesión de un servidor: Claude y Cursor ya no preguntan al empezar. Viene apagado. {#servers}
+
 ## 0.45.0 · 2026-12-29
 
 - El resumen del día cuenta también las sesiones de tus servidores, las de la nube de Cursor y todas las de Cursor en este Mac, cada mensaje en su día. Si un servidor no contesta, lo dice. {#daily}

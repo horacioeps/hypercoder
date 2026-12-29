@@ -72,9 +72,9 @@ enum Remote {
 
     /// What the terminal runs: connects, and connects again whenever the connection (not the session) is lost.
     /// `setup`: what prepares the server before the first time; it is tried again, too, until there is connection.
-    static func command(_ r: RemoteSession, setup: [String] = []) -> (path: String, args: [String]) {
+    static func command(_ r: RemoteSession, setup: [String] = [], trusts: Bool = false) -> (path: String, args: [String]) {
         let b64 = Data(script.utf8).base64EncodedString()
-        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark")"
+        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark") \(trusts ? "trust" : "ask")"
         let lost = tr("No connection to \(r.host). Trying again in 5 seconds… (does it need a VPN?)")
         let loop = """
         said=$(mktemp); trap 'rm -f "$said"' EXIT
@@ -287,11 +287,62 @@ enum Remote {
       esac >/dev/null 2>&1
     }
 
+    # Only if you chose it in Settings: notes the session's folder, and no other, as trusted where Claude and Cursor
+    # note it when you answer. If anything is unexpected nothing is written, and they ask.
+    trust() {
+      command -v python3 >/dev/null || return 0
+      python3 -I - "$1" "$PWD" <<'PY' 2>/dev/null
+    import json, os, subprocess, sys, tempfile, time
+    kind, folder = sys.argv[1:]
+    home = os.path.realpath(os.path.expanduser("~"))
+    if not folder.startswith(home + "/"): sys.exit()
+
+    def replace(path, text, mode):
+        fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".hc-trust-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f: f.write(text)
+            os.chmod(new, mode); os.replace(new, path)
+        except BaseException:
+            os.unlink(new); raise
+
+    if kind == "claude":
+        path = os.path.realpath(home + "/.claude.json")
+        # In a repository it is noted for its root. One that begins above this folder holds more than the session: it asks.
+        r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--show-toplevel"], cwd=folder, capture_output=True, text=True)
+        if r.returncode == 0 and os.path.realpath(r.stdout.strip()) != folder: sys.exit()
+        lock = home + "/.claude.json.lock" # the one Claude takes to write it
+        for _ in range(50):
+            try: os.mkdir(lock); break
+            except FileExistsError: time.sleep(0.1)
+        else: sys.exit()
+        try:
+            with open(path, encoding="utf-8") as f: d = json.load(f)
+            p = d.setdefault("projects", {}).setdefault(folder, {})
+            if p.get("hasTrustDialogAccepted") is not True:
+                p["hasTrustDialogAccepted"] = True
+                replace(path, json.dumps(d, indent=2, ensure_ascii=False), os.stat(path).st_mode & 0o777)
+        finally: os.rmdir(lock)
+    elif kind == "cursor":
+        import fcntl
+        path = home + "/.grok/trusted_folders.toml"
+        if not os.path.isdir(home + "/.grok"): sys.exit()
+        with open(path + ".lock", "a") as l:
+            fcntl.flock(l, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+            head = "[folders." + json.dumps(folder, ensure_ascii=False) + "]"
+            # Also if you said no: that answer stays.
+            if head not in old:
+                replace(path, old.rstrip() + ("\n\n" if old.strip() else "") + head + "\ntrusted = true\ndecided_at = %d\n" % time.time(), 0o600)
+    PY
+      return 0
+    }
+
     inner() {
       kind=$1 id=$2 dir=$3 theme=$4
       export COLORTERM=truecolor
       export HYPERCODER_SESSION=$id
       cd -P "$HOME/$dir" || exit 1
+      [ "$5" = trust ] && trust "$kind"
       saved=$(cat "$H/ids/$id" 2>/dev/null)
       case "$kind" in
         claude)
@@ -347,6 +398,7 @@ enum Remote {
     set -g focus-events on
     set -g history-limit 50000
     CONF
+      safe=${5:-ask}
       set -- "$1" "$2" "$3" "$4" tmux -u -S "$H/tmux.sock" -f "$H/tmux.conf"
       k=$1 i=$2 d=$3 t=$4; shift 4
       tm=("$@") live= marked=unknown
@@ -358,7 +410,7 @@ enum Remote {
       fi
       if "$@" has-session -t "=hc-$i" 2>/dev/null; then link alive; exec "$@" attach-session -d -t "=hc-$i"; fi
       if has_conversation "$k" "$i"; then link "resumed|$(cut -d. -f1 /proc/uptime 2>/dev/null)"; else link new; fi
-      exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
+      exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t $safe"
     }
 
     cmd=$1; shift

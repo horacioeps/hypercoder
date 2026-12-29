@@ -326,6 +326,7 @@ final class AppStore {
         }
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
+        serverTrusts = defaults.bool(forKey: "serverTrusts")
         serverCopies = defaults.object(forKey: "serverCopies") as? Bool ?? true
         serverClones = defaults.object(forKey: "serverClones") as? Bool ?? true
         useCursorArchive = defaults.object(forKey: "useCursorArchive") as? Bool ?? true
@@ -1085,6 +1086,8 @@ final class AppStore {
         didSet { defaults.set(remoteDisks.mapValues { ["folder": $0.folder, "command": $0.command] }, forKey: "remoteDisks") }
     }
     /// Whether new sessions on a server take your rules, skills and memory, and clone the project.
+    /// Off until you choose it: with it, Claude and Cursor don’t ask before using a session’s folder on a server.
+    var serverTrusts = false { didSet { defaults.set(serverTrusts, forKey: "serverTrusts") } }
     var serverCopies = true { didSet { defaults.set(serverCopies, forKey: "serverCopies") } }
     var serverClones = true { didSet { defaults.set(serverClones, forKey: "serverClones") } }
     private func serverSetup(_ r: RemoteSession) -> [String] {

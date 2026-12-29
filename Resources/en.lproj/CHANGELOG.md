@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.45.1 · 2026-12-29
+
+- In Settings → Terminal you can choose to trust the folder of each session on a server: Claude and Cursor no longer ask when it starts. It comes switched off. {#servers}
+
 ## 0.45.0 · 2026-12-29
 
 - The daily summary also counts the sessions on your servers, in Cursor’s cloud and every one of Cursor on this Mac, each message on its day. If a server does not answer, it says so. {#daily}

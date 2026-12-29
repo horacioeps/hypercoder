@@ -560,7 +560,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             (exe, args) = (c.path, c.args)
             unidentified = c.opensSession
         } else if let remote {
-            (exe, args) = Remote.command(remote, setup: setup)
+            (exe, args) = Remote.command(remote, setup: setup, trusts: MainActor.assumeIsolated { AppStore.shared.serverTrusts })
             asked = resume // it may be working since before connecting
         } else if kind == .claude {
             exe = AppStore.shared.claudeProgram

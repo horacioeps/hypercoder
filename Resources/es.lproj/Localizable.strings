@@ -1335,3 +1335,5 @@
 "No answer from %@: what was done there that day may be missing." = "%@ no contesta: puede faltar lo que se hizo allí ese día.";
 "Looking at your servers and the cloud…" = "Mirando en tus servidores y en la nube…";
 "Cursor’s cloud" = "La nube de Cursor";
+"Trust the folder of each session there, without asking" = "Confiar en la carpeta de cada sesión de allí, sin preguntar";
+"For Claude and Cursor. What is in that folder, such as a cloned repository, can run code as soon as the session opens." = "Para Claude y Cursor. Lo que hay en esa carpeta, como un repositorio clonado, puede ejecutar código en cuanto se abre la sesión.";

@@ -140,6 +140,10 @@ struct SettingsView: View {
                 if !store.remoteHosts.isEmpty {
                     Toggle("New sessions there clone the project from its repository", isOn: $s.serverClones)
                     Toggle("Claude’s there take your rules, skills and memory, and what they learn comes back", isOn: $s.serverCopies)
+                    Toggle(isOn: $s.serverTrusts) {
+                        Text("Trust the folder of each session there, without asking")
+                        Text("For Claude and Cursor. What is in that folder, such as a cloned repository, can run code as soon as the session opens.")
+                    }
                     Text("With the folder (rclone, sshfs…), the folder button of a session opens its project on the other machine in the Finder. It must show your home folder there.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
