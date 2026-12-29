@@ -53,7 +53,7 @@ struct SettingsView: View {
                         Text("\(Int((store.fontScale * 100).rounded())) %").monospacedDigit().frame(width: 44)
                     }
                 }
-                Picker("When opening a session, show", selection: Binding(get: { store.chatMode }, set: { store.setChatMode($0) })) {
+                Picker("When opening a session, show", selection: Binding(get: { store.usualChatMode }, set: { store.setUsualChatMode($0) })) {
                     Text("Chat (like Cursor)").tag(true)
                     Text("Terminal").tag(false)
                 }

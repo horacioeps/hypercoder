@@ -2,9 +2,14 @@
 
 ## 0.35.0 · 2026-12-29
 
+<<<<<<< HEAD
 - Sessions on a server connect again at once when the Mac wakes or the network returns, and a strip over the terminal says how each one was found: it went on, it had stopped, or there is still no connection and why. {#reconnection}
 - If the session had stopped, you choose: ask it to go on, start from scratch or leave it. {#reconnection}
 - If the server restarts while you are connected, the session opens again by itself. {#reconnection}
+=======
+- “Quick Chat” (⌥⌘C, or its button in the top bar): chats for questions of no project, all together, with an agent that knows where your projects are and can read them. {#quick-chat}
+- “Consensus” (⌥⌘E), in the bar under the prompt: several agents answer each message on their own, and you see where they agree and where they differ. {#consensus}
+>>>>>>> 627619e (0.35.0: Quick Chat and Consensus: several agents answer and you see where they agree and differ)
 
 ## 0.34.0 · 2026-12-29
 

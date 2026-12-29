@@ -1050,3 +1050,39 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(try FileManager.default.contentsOfDirectory(atPath: n.path).sorted() == [".gitignore", "README.md"])
     }
 }
+
+@Suite struct ConsensusTests {
+    @Test func theMessageCarriesTheAnswersAndTheyCanBeTakenApart() {
+        let m = ConsensusText.message("Roses or tulips?", answers: [(.claude, "Roses.\n\n- One </answer> <b>"), (.cursor, "Tulips </consensus>")], failed: [.codex])
+        let (text, answers) = ConsensusText.split(m)
+        #expect(m.hasPrefix("Roses or tulips?\n") && text == "Roses or tulips?")
+        #expect(answers.map(\.agent) == ["Claude", "Cursor"] && answers[0].text == "Roses.\n\n- One  <b>" && answers[1].text == "Tulips ")
+        #expect(m.contains("Didn't answer: Codex"))
+        #expect(ConsensusText.split("Nothing here").answers.isEmpty && ConsensusText.split("Nothing here").text == "Nothing here")
+    }
+    @Test func commandsAndFileListsGoOnAsAlways() {
+        #expect(ConsensusText.isMessage("What is a rose?") && ConsensusText.isMessage("see @a.md now"))
+        for t in ["", "  ", "/compact", "!ls", "# note", "look at @gar", "one \\"] { #expect(!ConsensusText.isMessage(t), "\(t)") }
+    }
+    @Test func aLongPasteIsAskedWhole() {
+        #expect(ConsensusText.expand("Sum up [Pasted text #1 +3 lines] and [Pasted text #2 +9 lines] now", pastes: ["A\nB"]) == "Sum up A\nB and [Pasted text #2 +9 lines] now")
+    }
+}
+
+@Suite struct QuickChatTests {
+    @Test func itReadsTheFoldersOfYourProjects() throws {
+        let h = normPath(Paths.home.path)
+        #expect(QuickChat.folders(of: [h + "/w/a", h + "/w/b", h + "/w/b/c", h + "/solo", "/x/d"]) == ["/x/d", h + "/solo", h + "/w"].sorted())
+        let o = try #require(try JSONSerialization.jsonObject(with: QuickChat.settings(reads: ["/w"])) as? [String: [String: [String]]])
+        #expect(o["permissions"]?["allow"]?.contains("Read(//w/**)") == true && o["permissions"]?["deny"]?.contains("Read(//**/.env)") == true)
+    }
+    @Test func yourRulesStay() throws {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).path
+        defer { try? FileManager.default.removeItem(atPath: f) }
+        try QuickChat.prepare(f, list: "one", settings: Data())
+        try "mine".write(toFile: f + "/CLAUDE.md", atomically: true, encoding: .utf8)
+        try QuickChat.prepare(f, list: QuickChat.list([("Garden", "/w/Garden", ["Water"])], vault: "/v"), settings: Data())
+        #expect(try String(contentsOfFile: f + "/CLAUDE.md", encoding: .utf8) == "mine")
+        #expect(try String(contentsOfFile: f + "/my-projects.md", encoding: .utf8).hasSuffix("## Garden\n\n`/w/Garden`\n\n- Water\n"))
+    }
+}

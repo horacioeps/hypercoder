@@ -76,6 +76,16 @@ La idea no se escribe en ningún fichero, porque el repositorio puede ser públi
 
 Si algo falla, lo hecho se queda. «Probar otra vez» sigue desde ahí, y «Abrir sin repositorio» se salta GitHub.
 
+### Chat rápido {#quick-chat}
+
+Un chat para las preguntas que no son de ningún proyecto, como las que harías en un navegador. El botón «Chat rápido» de la barra superior, o ⌥⌘C, empieza uno nuevo, y todos quedan juntos en un proyecto propio.
+
+Se abre en la vista de chat, uses la que uses en las demás sesiones. Para preguntar a varios agentes a la vez, activa el [Consenso](#consensus).
+
+El agente recibe una lista de tus proyectos, con el sitio y las últimas sesiones de cada uno, y así puedes preguntar por cualquiera. Claude lee esas carpetas y tus notas de Obsidian sin pedir permiso; para el resto del Mac, lo pide. Los ficheros con claves quedan fuera.
+
+El proyecto es una carpeta llamada Quick Chat, junto a la mayoría de tus proyectos. Las normas para el agente están en su `CLAUDE.md` y su `AGENTS.md`: cámbialas como quieras. No tiene repositorio git.
+
 ### Las listas junto al buscador {#project-lists}
 
 Estas listas te ayudan a volver a un proyecto: los que más abres, los que has abierto hace poco y los que llevas más de 30 días sin abrir. Haz clic en cualquiera para abrirlo.
@@ -281,6 +291,17 @@ Tardan unos 5 segundos. También eliges con ↑, ↓ e Intro, y Esc las cierra. 
 Para pensarlas, Claude Sonnet lee tu texto, el final de la conversación, los últimos commits, las tareas abiertas de la nota del proyecto, y los nombres de tus otros proyectos y sus últimas sesiones. Los proyectos ocultos por la vista de trabajo no entran. Pasa también en las sesiones de Codex y Cursor, y gasta tokens de tu plan de Claude.
 
 **Aprende de ti.** Recuerda lo que elegiste, y apunta en un fichero de texto lo que nota de cómo pides las cosas. Ábrelo con «Lo que ha aprendido» para leerlo, corregirlo o borrarlo. El fichero se queda en este Mac; sus líneas van en cada petición.
+
+### Consenso {#consensus}
+
+Mientras está activo, cada mensaje que envías va primero a varios agentes, cada uno por su cuenta. Después el agente de la sesión compara sus respuestas y te dice en qué coinciden y en qué difieren. Su atajo es ⌥⌘E.
+
+- Vale en cualquier sesión de este Mac, en el chat y en la terminal, y cada sesión tiene su propio interruptor.
+- Una tarjeta muestra quién ha contestado. «Comparar ya» no espera a los demás, y «Enviar sin comparar» envía solo tu mensaje.
+- En el chat, los nombres bajo tu mensaje abren lo que dijo cada agente.
+- Haz clic derecho en el botón para elegir quién contesta.
+
+Los agentes que contestan pueden leer ficheros y buscar en la web, pero no cambiar nada. También reciben tus últimos mensajes, así que puedes preguntar por lo ya dicho. Cada mensaje cuesta una respuesta de cada agente y otra más para comparar: quítalo en las preguntas sencillas.
 
 ### Modo y modelo del agente {#agent-mode}
 

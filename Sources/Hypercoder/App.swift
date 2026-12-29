@@ -29,6 +29,8 @@ struct HypercoderApp: App {
                 NewSessionMenuItems().environment(AppStore.shared)
                 Button("New Session from a Task…") { AppStore.shared.openTasks() }
                     .keyboardShortcut("n", modifiers: [.shift, .command]).disabled(!FaenaStore.shared.isOn)
+                Button("New Quick Chat") { AppStore.shared.openQuickChat() }
+                    .keyboardShortcut("c", modifiers: [.option, .command])
                 Button("New Project…") { ProjectCreator.shared.open() }
                     .keyboardShortcut("n", modifiers: [.option, .command])
                 Button("Add Project…") { AppStore.shared.addProjectViaPanel() }
@@ -205,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             Journal.shared.save()
             AppStore.shared.stopAll()
             FlowStore.shared.stopAll()
+            Consensus.shared.stopAll()
             MacAccess.shared.stopAll()
         }
     }

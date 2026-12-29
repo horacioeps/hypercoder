@@ -17,6 +17,8 @@ struct FlowButtons: View {
     @Environment(FlowStore.self) private var flows
     var body: some View {
         HStack(spacing: 6) {
+            Button { AppStore.shared.openQuickChat() } label: { TopTab(icon: "bubble.left.and.bubble.right", name: "Quick Chat") }
+                .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Runs a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("A coordinator divides the work among several agents"))
             ChangelogButton()

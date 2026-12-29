@@ -37,7 +37,7 @@ enum Suggest {
 
     /// The end of a conversation: what you asked for lately and the last answer.
     static func talk(_ messages: [PreviewMessage]) -> String {
-        let asked = messages.filter { $0.kind == .user }.suffix(8).map { "- " + end($0.text.replacingOccurrences(of: "\n", with: " "), 500) }
+        let asked = messages.filter { $0.kind == .user }.suffix(8).map { "- " + end(ConsensusText.split($0.text).text.replacingOccurrences(of: "\n", with: " "), 500) }
         guard !asked.isEmpty else { return "" }
         let answer = messages.last { $0.kind == .assistant }.map { "\n\nEnd of the last answer:\n" + end($0.text, 5000) } ?? ""
         return "Their last messages, the newest at the end:\n" + asked.joined(separator: "\n") + answer

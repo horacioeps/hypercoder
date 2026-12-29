@@ -2,9 +2,14 @@
 
 ## 0.35.0 · 2026-12-29
 
+<<<<<<< HEAD
 - Las sesiones de un servidor vuelven a conectar al momento cuando el Mac despierta o vuelve la red, y una franja sobre el terminal dice cómo estaba cada una: ha seguido, se había parado, o aún no hay conexión y por qué. {#reconnection}
 - Si la sesión se había parado, eliges: pedirle que siga, empezar de cero o dejarla. {#reconnection}
 - Si el servidor se reinicia mientras estás conectado, la sesión se abre otra vez sola. {#reconnection}
+=======
+- «Chat rápido» (⌥⌘C, o su botón en la barra superior): chats para preguntas que no son de ningún proyecto, todos juntos, con un agente que sabe dónde están tus proyectos y puede leerlos. {#quick-chat}
+- «Consenso» (⌥⌘E), en la barra bajo el prompt: varios agentes contestan cada mensaje por su cuenta, y ves en qué coinciden y en qué difieren. {#consensus}
+>>>>>>> 627619e (0.35.0: Quick Chat and Consensus: several agents answer and you see where they agree and differ)
 
 ## 0.34.0 · 2026-12-29
 

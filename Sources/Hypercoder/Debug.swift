@@ -173,6 +173,13 @@ enum DebugSnapshot {
                                 c.new.name = o["name"] ?? ""; c.new.idea = o["idea"] ?? ""; c.new.base = o["base"] ?? c.new.base; c.new.repo = o["repo"].flatMap(NewProject.Repo.init) ?? c.new.repo
                             }
                             try? "\(c.isShown) \(String(describing: c.working)) \(c.done.map(\.rawValue).sorted()) \(c.failure ?? "-") \(c.accounts.map(\.name)) \(c.new)".write(toFile: path + ".new.txt", atomically: true, encoding: .utf8)
+                        case "quick-chat": s.openQuickChat()
+                        case "consensus": // turns it on or off in the session on screen; «ask» and a text sends it as from the chat; «state»
+                            if w.count == 1 { s.perform(.consensus) } else if w[1] == "ask", let t = s.promptSession {
+                                let x = w.dropFirst(2).joined(separator: " ")
+                                if !Consensus.shared.takes(x, session: t, inTerminal: false) { s.send(x, to: t.sessionId) }
+                            } else if w[1] == "cancel", let t = s.promptSession { Consensus.shared.cancel(t.sessionId) }
+                            try? "\(Consensus.shared.on.count) \(Consensus.shared.runs.values.map { "\($0.text) | \($0.states) | \($0.delivering) | \($0.error ?? "-")" })".write(toFile: path + ".consensus.txt", atomically: true, encoding: .utf8)
                         case "changelog": // opens it from the Help menu; with a number, changes its text size
                             if w.count > 1, let n = Int(w[1]) { s.zoomChangelog(n) } else if let m = NSApp.mainMenu?.items.last?.submenu, let i = m.items.firstIndex(where: { $0.title == tr("What’s new") }) { m.performActionForItem(at: i) }
                         case "plan": try? (String(decoding: (try? JSONEncoder().encode(DayStore.shared.plan)) ?? Data(), as: UTF8.self) + "\n" + String(describing: s.snoozeTarget)).write(toFile: path + ".plan.txt", atomically: true, encoding: .utf8)
@@ -240,7 +247,10 @@ enum DebugSnapshot {
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }
-                        case "type": if w.count > 1, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }
+                        case "type": if w.count > 1, let t = s.terminals[w[1]] { // Return apart, as when you press it
+                            t.view.send(txt: w.dropFirst(2).joined(separator: " "))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { t.view.send(txt: "\r") }
+                        }
                         case "board": // image|file and its path: what «paste» and «control-v» will find
                             guard w.count > 2 else { break }
                             let b = NSPasteboard(name: .init("hypercoder-test")), f = URL(fileURLWithPath: w.dropFirst(2).joined(separator: " "))

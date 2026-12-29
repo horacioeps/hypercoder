@@ -77,6 +77,7 @@ struct ChatPane: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if Suggestions.shared.session == id { SuggestCard().padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(2)) }
+                ConsensusCard(id: id).padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(2))
             }
 
             VStack(spacing: sp(8)) {
@@ -199,7 +200,9 @@ struct ChatPane: View {
     private func submit(_ id: String) {
         let text = draft
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty else { return }
-        store.send(text.isEmpty ? tr("Look at the image.") : text, images: images, to: id)
+        if !Consensus.shared.takes(text, images: images, session: session, inTerminal: false) {
+            store.send(text.isEmpty ? tr("Look at the image.") : text, images: images, to: id)
+        }
         draft = ""
         images = []
     }

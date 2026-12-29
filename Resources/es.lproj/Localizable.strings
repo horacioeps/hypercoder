@@ -971,6 +971,7 @@
 "No change says that" = "Ningún cambio dice eso";
 "Read it in the manual" = "Leerlo en el manual";
 "Manual" = "Manual";
+<<<<<<< HEAD
 "The server did not accept your key or password." = "El servidor no ha aceptado tu clave o contraseña.";
 "The server's identity is not the one this Mac knows. Check it before connecting." = "La identidad del servidor no es la que conoce este Mac. Compruébala antes de conectar.";
 "The server's address was not found: there is no network, or it needs a VPN." = "No se encuentra la dirección del servidor: no hay red, o necesita una VPN.";
@@ -1007,3 +1008,22 @@
 "It is not working now." = "Ahora no está trabajando.";
 "The connection was cut and you were restarted. Check what was left half done and go on from there, without repeating what is already done." = "Se cortó la conexión y te han vuelto a abrir. Mira qué quedó a medias y sigue desde ahí, sin repetir lo que ya está hecho.";
 "OK" = "OK";
+=======
+"Only in sessions on this Mac" = "Solo en sesiones de este Mac";
+"While it is on, several agents answer each message and you see where they agree and differ" = "Mientras está activo, varios agentes contestan cada mensaje y ves en qué coinciden y en qué difieren";
+"Who answers (two at least)" = "Quién contesta (dos como mínimo)";
+"Turn Consensus On or Off" = "Activar o quitar el consenso";
+"New Quick Chat" = "Chat rápido nuevo";
+"Quick Chat" = "Chat rápido";
+"New chat for a question of no project (⌥⌘C)" = "Chat nuevo para una pregunta que no es de ningún proyecto (⌥⌘C)";
+"New quick chat" = "Chat rápido nuevo";
+"Turn Consensus on or off" = "Activar o quitar el consenso";
+"It needs at least two agents installed on this Mac." = "Hacen falta al menos dos agentes instalados en este Mac.";
+"Fewer than two agents answered, so there is nothing to compare." = "Han contestado menos de dos agentes, así que no hay nada que comparar.";
+"The session has ended. Reopen it and send the message again." = "La sesión ha terminado. Vuelve a abrirla y envía el mensaje otra vez.";
+"Comparing their answers…" = "Comparando sus respuestas…";
+"Asking each agent on its own…" = "Preguntando a cada agente por separado…";
+"Send Without Comparing" = "Enviar sin comparar";
+"Compare Now" = "Comparar ya";
+"Their answers:" = "Sus respuestas:";
+>>>>>>> 627619e (0.35.0: Quick Chat and Consensus: several agents answer and you see where they agree and differ)

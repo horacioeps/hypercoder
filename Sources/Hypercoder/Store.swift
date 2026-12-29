@@ -89,7 +89,10 @@ final class AppStore {
     /// Question with options Claude is showing in the terminal right now (permission, menu…), per session.
     var prompts: [String: TerminalPrompt] = [:]
     /// true: the open session is shown as a chat (like Cursor); false: the terminal.
-    var chatMode = true
+    private(set) var usualChatMode = true
+    /// Quick chats keep their own: seeing them as a chat doesn't change your other sessions.
+    private(set) var quickChatMode = UserDefaults.standard.object(forKey: "quickChatMode") as? Bool ?? true
+    var chatMode: Bool { isQuickChat(currentPath) ? quickChatMode : usualChatMode }
     /// Project picker (⌘O) is open.
     var showPicker = false
     /// The list of tasks to start a session from.
@@ -267,7 +270,7 @@ final class AppStore {
         currentPath = defaults.string(forKey: "currentPath") ?? projects.first?.path
         if let p = currentPath, !projects.contains(where: { $0.path == p }) { currentPath = projects.first?.path }
         selection = defaults.dictionary(forKey: "selection") as? [String: String] ?? [:]
-        chatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
+        usualChatMode = defaults.object(forKey: "chatMode") as? Bool ?? true
         showMemory = defaults.object(forKey: "showMemory") as? Bool ?? true
         sleepMinutes = defaults.object(forKey: "sleepMinutes") as? Double ?? 30
         onlyResults = defaults.bool(forKey: "onlyResults")
@@ -1681,9 +1684,12 @@ final class AppStore {
 
     // MARK: Chat view
 
-    func setChatMode(_ on: Bool) {
-        chatMode = on
+    func setUsualChatMode(_ on: Bool) {
+        usualChatMode = on
         defaults.set(on, forKey: "chatMode")
+    }
+    func setChatMode(_ on: Bool) {
+        if isQuickChat(currentPath) { quickChatMode = on; defaults.set(on, forKey: "quickChatMode") } else { setUsualChatMode(on) }
         tick += 1
     }
 
@@ -1712,12 +1718,16 @@ final class AppStore {
         guard !msg.isEmpty else { return }
         t.lastUsed = Date()
         let term = t.view.getTerminal()
-        if term.bracketedPasteMode && msg.contains("\n") {
-            t.view.send(txt: "\u{1b}[200~" + msg + "\u{1b}[201~")
+        if term.bracketedPasteMode && msg.count > 2000 {
+            t.view.paste(text: msg) { t.view.sendReturn() }
         } else {
-            t.view.send(txt: msg.replacingOccurrences(of: "\n", with: " "))
+            if term.bracketedPasteMode && msg.contains("\n") {
+                t.view.send(txt: "\u{1b}[200~" + msg + "\u{1b}[201~")
+            } else {
+                t.view.send(txt: msg.replacingOccurrences(of: "\n", with: " "))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { t.view.sendReturn() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { t.view.send(txt: "\r") }
         attention.remove(id)
         if msg.hasPrefix("/") {
             let name = msg.dropFirst().split(separator: " ").first.map(String.init) ?? ""
@@ -2031,7 +2041,7 @@ final class AppStore {
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         let asleep = sleeping.values.map(\.saved)
         defaults.set(open + asleep, forKey: "openSessions")
-        defaults.set(chatMode, forKey: "chatMode")
+        defaults.set(usualChatMode, forKey: "chatMode")
     }
 
     /// Reopens the sessions that were open when Hypercoder quit (except those now open elsewhere).

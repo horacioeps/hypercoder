@@ -1092,6 +1092,7 @@ struct SessionDetail: View {
                         TerminalHost(view: t.view).overlay(alignment: .bottomLeading) {
                             // Over the agent's box, so that you see what you have written.
                             if Suggestions.shared.session == id { SuggestCard().padding(.horizontal, TerminalHost.Frame.outer * 2).padding(.bottom, t.boxHeight + TerminalHost.Frame.outer) }
+                            if Consensus.shared.runs[id] != nil { ConsensusCard(id: id).padding(.horizontal, TerminalHost.Frame.outer * 2).padding(.bottom, t.boxHeight + TerminalHost.Frame.outer) }
                         }
                     }
                     if store.showPromptBar, t.running, t.remote?.isCloud != true, !store.showsChat(t) {

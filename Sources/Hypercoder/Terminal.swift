@@ -98,8 +98,33 @@ final class HCTerminalView: LocalProcessTerminalView {
             let files = clipboardFiles()
             if !files.isEmpty { give(files); return }
         }
+        if data.elementsEqual([13]) || data.elementsEqual("\u{1b}[13u".utf8) {
+            if !passing, holdsReturn?() == true { return }
+            pasted = []
+        } else if data.first == 3 { pasted = [] } else if data.starts(with: "\u{1b}[200~".utf8) {
+            pasted.append(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\u{1b}[200~", with: "").replacingOccurrences(of: "\u{1b}[201~", with: ""))
+        }
         onInput?(data)
         super.send(source: source, data: data)
+    }
+
+    /// Return is about to send what is written: true, not yet.
+    var holdsReturn: (() -> Bool)?
+    private var passing = false
+    /// The long texts pasted since the last Return: the box only says how many lines they have.
+    private(set) var pasted: [String] = []
+
+    /// A Return of the app, not yours.
+    func sendReturn() {
+        passing = true
+        send(txt: "\r")
+        passing = false
+    }
+
+    /// Adds a long text to the box, and goes on once the program has taken it.
+    func paste(text: String, then: @escaping () -> Void) {
+        send(txt: getTerminal().bracketedPasteMode ? "\u{1b}[200~" + text + "\u{1b}[201~" : text.replacingOccurrences(of: "\n", with: " "))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(text.count) / 40_000, execute: then)
     }
 
     /// Claude's finished answers, to write next to each one when it ended.
@@ -463,6 +488,12 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
                 self?.draft.typed(bytes)
                 // Enter, plain or in the extended keyboard encoding.
                 if bytes.contains(13) || bytes.starts(with: Array("\u{1b}[13".utf8)) { self?.asked = true }
+            }
+        }
+        view.holdsReturn = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.draft.hasDraft, Consensus.shared.isOn(self.sessionId) else { return false }
+                return Consensus.shared.takes(ConsensusText.expand(self.boxText, pastes: self.view.pasted.filter { $0.contains("\n") || $0.count > 200 }), session: self, inTerminal: true)
             }
         }
         view.optionAsMetaKey = false // Option+2 = @, Option+º = \ on a Spanish keyboard

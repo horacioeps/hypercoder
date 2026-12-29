@@ -76,6 +76,16 @@ The idea is not written in any file, because the repository may be public. The p
 
 If something fails, what is done stays. “Try Again” goes on from there, and “Open Without a Repository” skips GitHub.
 
+### Quick Chat {#quick-chat}
+
+A chat for questions that belong to no project, like the ones you would ask in a browser. The “Quick Chat” button in the top bar, or ⌥⌘C, starts a new one, and all of them stay together in a project of their own.
+
+It opens in the chat view, whatever view you use in the other sessions. To ask several agents at once, turn on [Consensus](#consensus).
+
+The agent gets a list of your projects, with the place and the latest sessions of each, so you can ask about any of them. Claude reads those folders and your Obsidian notes without asking; for the rest of the Mac, it asks. Files with keys are left out.
+
+The project is a folder called Quick Chat, beside most of your projects. The rules for the agent are in its `CLAUDE.md` and `AGENTS.md`: change them as you like. It has no git repository.
+
 ### The lists beside the search {#project-lists}
 
 These lists help you find a project again: the ones you open most, the ones you opened lately, and the ones you have not opened for more than 30 days. Click any of them to open it.
@@ -281,6 +291,17 @@ They take about 5 seconds. ↑, ↓ and Return also choose, and Esc closes them.
 To think of them, Claude Sonnet reads your text, the end of the conversation, the last commits, the open tasks in the project's note, and the names of your other projects and their latest sessions. Projects hidden by the work view stay out. This also happens in Codex and Cursor sessions, and it uses tokens of your Claude plan.
 
 **It learns from you.** It remembers what you chose, and writes what it notices about how you ask for things in a text file. Open it with “What it has learned” to read it, correct it or delete it. The file stays on this Mac; its lines are part of each request.
+
+### Consensus {#consensus}
+
+While it is on, each message you send goes first to several agents, each one on its own. Then the agent of the session compares their answers and tells you where they agree and where they differ. Its shortcut is ⌥⌘E.
+
+- It works in any session on this Mac, in the chat and in the terminal, and each session has its own switch.
+- A card shows who has answered. “Compare Now” does not wait for the rest, and “Send Without Comparing” sends only your message.
+- In the chat, the names under your message open what each agent said.
+- Right-click the button to choose who answers.
+
+The agents that answer can read files and search the web, but not change anything. They get your last messages too, so you can ask about what was said before. Each message costs an answer of every agent and one more to compare: turn it off for simple questions.
 
 ### Mode and model of the agent {#agent-mode}
 

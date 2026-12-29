@@ -284,19 +284,21 @@ struct PreviewItemView: View {
     var body: some View {
         switch item.kind {
         case .user:
-            let long = item.text.count > 600
+            let (mine, answers) = ConsensusText.split(item.text)
+            let long = mine.count > 600
             // A band across the conversation, as in the terminal.
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(verbatim: "❯").font(.system(size: fc(13), weight: .semibold)).foregroundStyle(.secondary)
                     .frame(width: ChatLayout.gutter)
                 VStack(alignment: .leading, spacing: sp(4)) {
-                    Text(inlineMarkdown(long && !expanded ? String(item.text.prefix(600)) + "…" : item.text, folder: folder))
+                    Text(inlineMarkdown(long && !expanded ? String(mine.prefix(600)) + "…" : mine, folder: folder))
                         .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
                         .textSelection(.enabled)
                     if long {
                         Button(expanded ? "Show less" : "Show all") { expanded.toggle() }
                             .buttonStyle(.link).font(.system(size: fc(11)))
                     }
+                    if !answers.isEmpty { ConsensusAnswers(answers: answers) }
                 }
                 Spacer(minLength: ChatLayout.gutter)
             }

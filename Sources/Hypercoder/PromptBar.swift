@@ -23,7 +23,7 @@ enum Phrases {
 }
 
 enum PromptAction: Equatable {
-    case dictate, attach, stop, mode, compact, model, suggest
+    case dictate, attach, stop, mode, compact, model, suggest, consensus
     case phrase(Int)
 }
 
@@ -74,6 +74,9 @@ extension AppStore {
         case .suggest:
             if chat { chatAsk = .suggest; return }
             Suggestions.shared.start(t, written: t.draft.hasDraft ? t.boxText + (t.draft.endsInSpace ? " " : "") : "")
+        case .consensus:
+            guard t.remote == nil else { say(tr("Only in sessions on this Mac")); return }
+            Consensus.shared.toggle(id)
         case .phrase(let i):
             guard phrases.indices.contains(i) else { return }
             let p = Phrases.parse(phrases[i])
@@ -124,6 +127,16 @@ struct PromptBar: View {
                 .menuStyle(.button).buttonStyle(PromptButtonStyle()).menuIndicator(.hidden).fixedSize()
                 .help("Texts you send often").explains("phrases")
             button(.suggest, "Suggest", "sparkles", "⌥⌘G", names, keys, topic: "suggest", help: tr("Four ways to go on with what you are writing"))
+            if session.remote == nil {
+                button(.consensus, "Consensus", "person.3", "⌥⌘E", names, keys, topic: "consensus", on: Consensus.shared.isOn(session.sessionId),
+                       help: tr("While it is on, several agents answer each message and you see where they agree and differ"))
+                    .contextMenu {
+                        Text("Who answers (two at least)")
+                        ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { a in
+                            Toggle(isOn: Binding(get: { Consensus.shared.chosen.contains(a) }, set: { _ in Consensus.shared.choose(a) })) { Text(verbatim: a.short) }
+                        }
+                    }
+            }
             // In the chat there is nowhere to see which mode it is in.
             if !chat { button(.mode, "Mode", "arrow.triangle.2.circlepath", "⇧⇥", names, keys, topic: "agent-mode", help: tr("Next permission mode of the agent: ask, accept edits, plan…")) }
             button(.model, "Model", "cpu", "/model", names, keys, topic: "agent-mode", help: tr("Choose the model")) 
@@ -137,9 +150,9 @@ struct PromptBar: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func button(_ a: PromptAction, _ name: LocalizedStringKey, _ icon: String, _ key: String, _ names: Bool, _ keys: Bool, topic: String, help: String) -> some View {
+    private func button(_ a: PromptAction, _ name: LocalizedStringKey, _ icon: String, _ key: String, _ names: Bool, _ keys: Bool, topic: String, on: Bool = false, help: String) -> some View {
         Button { store.perform(a) } label: { face(name, icon, key, names, keys) }
-            .buttonStyle(PromptButtonStyle())
+            .buttonStyle(PromptButtonStyle(on: on)).accessibilityAddTraits(on ? .isSelected : [])
             .help(Text(verbatim: help + " (\(key))")).explains(topic)
             .accessibilityLabel(Text(name))
     }
@@ -161,14 +174,16 @@ struct PromptBar: View {
 }
 
 private struct PromptButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration) }
+    var on = false
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, on: on) }
     private struct Face: View {
         let configuration: Configuration
+        let on: Bool
         @State private var hover = false
         var body: some View {
             configuration.label
                 .padding(.horizontal, sp(7)).padding(.vertical, sp(3))
-                .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.primary.opacity(configuration.isPressed ? 0.16 : hover ? 0.10 : 0.05)))
+                .background(RoundedRectangle(cornerRadius: rad(6)).fill(on ? Color.accentColor.opacity(hover ? 0.4 : 0.3) : Color.primary.opacity(configuration.isPressed ? 0.16 : hover ? 0.10 : 0.05)))
                 .contentShape(Rectangle())
                 .onHover { hover = $0 }
         }
@@ -187,6 +202,7 @@ private struct PromptMenuItems: View {
         Button("Dictate") { store.perform(.dictate) }.keyboardShortcut("v", modifiers: [.control, .command])
         Button("Attach Files…") { store.perform(.attach) }.keyboardShortcut("a", modifiers: [.shift, .command])
         Button("Suggest How to Go On") { store.perform(.suggest) }.keyboardShortcut("g", modifiers: [.option, .command])
+        Button("Turn Consensus On or Off") { store.perform(.consensus) }.keyboardShortcut("e", modifiers: [.option, .command])
         Divider()
         ForEach(Array(store.phrases.prefix(9).enumerated()), id: \.offset) { i, p in
             Button { store.perform(.phrase(i)) } label: { Text(verbatim: String(p.prefix(60))) }

@@ -7,6 +7,7 @@ enum ShortcutCatalog {
 
     static let groups: [Group] = [
         Group(title: "Projects", symbol: "folder", items: [
+            Item(keys: ["⌥", "⌘", "C"], text: "New quick chat"),
             Item(keys: ["⌥", "⌘", "N"], text: "New project from nothing"),
             Item(keys: ["⌘", "O"], text: "Open project (Cursor's recent ones)"),
             Item(keys: ["⌥", "⌘", "O"], text: "Open the project's folder in the Finder"),
@@ -53,6 +54,7 @@ enum ShortcutCatalog {
         Group(title: "Prompt", symbol: "character.cursor.ibeam", items: [
             Item(keys: ["⌃", "⌘", "V"], text: "Dictate"),
             Item(keys: ["⇧", "⌘", "A"], text: "Attach images or files"),
+            Item(keys: ["⌥", "⌘", "E"], text: "Turn Consensus on or off"),
             Item(keys: ["⌥", "⌘", "1…9"], text: "Send one of your phrases"),
             Item(keys: ["⇧", "⇥"], text: "Next mode of the agent (terminal)"),
         ]),

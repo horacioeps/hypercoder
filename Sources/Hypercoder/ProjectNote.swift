@@ -121,7 +121,7 @@ final class ProjectNotes {
     }
 
     func state(_ project: String) -> NoteState? { isOn ? states[normPath(project)] : nil }
-    func needsNote(_ project: String) -> Bool { marks && state(project)?.isPoor == true }
+    func needsNote(_ project: String) -> Bool { marks && !AppStore.shared.isQuickChat(project) && state(project)?.isPoor == true }
 
     func set(_ note: String?, for project: String) {
         given[normPath(project)] = note
