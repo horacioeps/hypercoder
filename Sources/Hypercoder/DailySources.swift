@@ -141,6 +141,16 @@ enum DailySources {
         }, isOld)
     }
 
+    /// The last thing that session said today, or yesterday if today it has said nothing.
+    static func lastAnswer(_ r: RemoteSession) -> String? {
+        for back in [0.0, 86_400] {
+            guard let words = arguments(UsageScan.day(Date().addingTimeInterval(-back)), [r]),
+                  let d = ServerFiles.ssh(r.host, "bash -l -s -- " + words.map(Remote.quote).joined(separator: " "), Data(script.utf8)), let found = parse(d) else { return nil }
+            if let t = found.flatMap({ read($0.kind, $0.data) }).last(where: { !$0.said.isEmpty }) { return t.said.last }
+        }
+        return nil
+    }
+
     static func read(_ kind: AgentKind, _ d: Data) -> [SessionTurn] {
         if kind == .claude { return TurnReader.claude(d) }
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("hc-day-\(UUID().uuidString).jsonl")

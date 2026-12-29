@@ -391,7 +391,6 @@ final class FlowRun: Identifiable {
     }
 
     func markAsReview() { data.review = true }
-    func markAsNight() { data.night = true }
     func markAsGoal(_ text: String) { data.goal = text; data.title = String(text.replacingOccurrences(of: "\n", with: " ").prefix(60)) }
 
     /// The answers nobody receives, which are the result.
@@ -635,13 +634,6 @@ final class FlowStore {
     /// Runs it without showing it; `done` is called however it ends.
     func startReview(_ r: FlowRun, done: @escaping () -> Void) {
         r.markAsReview()
-        r.onEnd = { r in FlowStore.shared.ended(r); done() }
-        runs.insert(r, at: 0)
-        r.advance()
-    }
-
-    func startNight(_ r: FlowRun, done: @escaping () -> Void) {
-        r.markAsNight()
         r.onEnd = { r in FlowStore.shared.ended(r); done() }
         runs.insert(r, at: 0)
         r.advance()

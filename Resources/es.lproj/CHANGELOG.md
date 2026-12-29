@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.46.0 · 2026-12-30
+
+- Cada tarea de Noche es ahora una sesión nueva de su proyecto. La ves en «Trabajando» en el panel derecho, con una luna, y por la mañana puedes seguir con ella. {#night}
+- Eliges quién hace las tareas: Claude, Codex o Cursor, en este Mac o en un servidor. Hay una elección para todas, y cada tarea puede tener la suya. «Añadir todas a la cola» mete todo lo encontrado. {#night}
+
 ## 0.45.3 · 2026-12-29
 
 - Escribir en una sesión pospuesta la devuelve a normal: pasa a «Trabajando», en verde. Hasta ahora se quedaba en «Pospuestas» aunque estuviera trabajando. {#snooze}

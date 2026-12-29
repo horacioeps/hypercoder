@@ -49,7 +49,7 @@ final class AutoContinue {
         guard isOn else { return }
         let s = AppStore.shared
         since = Date()
-        waiting = ContinueRules.chosen(s.cutSessions, before: before, openHere: Set(s.terminals.values.filter { $0.remote == nil }.map(\.sessionId)), continued: continued, now: since)
+        waiting = ContinueRules.chosen(s.cutSessions.filter { !NightStore.shared.keeps($0.info.sessionId) }, before: before, openHere: Set(s.terminals.values.filter { $0.remote == nil }.map(\.sessionId)), continued: continued, now: since)
     }
 
     /// Every few seconds: one at a time, when it is ready to be written to.

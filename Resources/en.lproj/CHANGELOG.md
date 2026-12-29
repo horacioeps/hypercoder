@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.46.0 · 2026-12-30
+
+- Each task of Night is now a new session of its project. You see it under “Working” in the right panel, with a moon, and in the morning you can go on with it. {#night}
+- You choose who does the tasks: Claude, Codex or Cursor, on this Mac or on a server. There is one choice for all of them, and each task can have its own. “Add All to the Queue” takes in everything found. {#night}
+
 ## 0.45.3 · 2026-12-29
 
 - Writing in a snoozed session brings it back to normal: it goes to “Working”, in green. Until now it stayed under “Snoozed” even while it worked. {#snooze}

@@ -1,5 +1,41 @@
 import SwiftUI
 
+/// Beside the name of the session that is doing a long task by itself.
+struct NightMark: View {
+    let id: String
+    var body: some View {
+        if NightStore.shared.isWorking(id) {
+            Image(systemName: "moon.stars.fill").font(.system(size: fs(11.5))).foregroundStyle(.indigo)
+                .help("It is doing a long task of the Night queue by itself").accessibilityLabel(Text("Night")).explains("night")
+        }
+    }
+}
+
+/// Which agent, and on which machine.
+struct NightWayMenu: View {
+    @Environment(AppStore.self) private var store
+    let way: NightWay
+    /// The one for all the tasks; nil when this menu is the one that chooses it.
+    var usual: NightWay?
+    var isOwn = true
+    let choose: (NightWay?) -> Void
+
+    var body: some View {
+        Menu {
+            if let usual { Toggle(tr("Like the rest: \(usual.label)"), isOn: Binding(get: { !isOwn }, set: { _ in choose(nil) })); Divider() }
+            ForEach([""] + store.remoteHosts, id: \.self) { h in
+                Section(h.isEmpty ? tr("This Mac") : h) {
+                    ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { k in
+                        let w = NightWay(agent: k, host: h)
+                        Toggle(isOn: Binding(get: { isOwn && way == w }, set: { _ in choose(w) })) { Text(verbatim: w.label) }
+                    }
+                }
+            }
+        } label: { Label { Text(verbatim: way.label) } icon: { Image(systemName: way.host.isEmpty ? "laptopcomputer" : "server.rack") } }
+            .controlSize(.regular).fixedSize().help("Which agent does it, and where").explains("night")
+    }
+}
+
 /// The queue of long tasks, when it runs, what was found in your projects and the last results.
 struct NightPane: View {
     @Environment(FlowStore.self) private var flows
@@ -39,6 +75,7 @@ struct NightPane: View {
                             Text("Waiting to begin the next one").font(.system(size: fs(14), weight: .semibold))
                         }
                     }
+                    if let t = night.current { goTo(t) }
                     if !w.last { Button("Stop After This One") { night.stopAfterThis() } }
                     Button("Stop Now") { night.stopNow() }
                 }
@@ -74,6 +111,11 @@ struct NightPane: View {
                 Picker("", selection: $n.settings.most) { ForEach([50, 60, 70, 80, 90, 100], id: \.self) { Text(verbatim: "\($0) %").tag($0) } }.labelsHidden().fixedSize()
                 Text("of a plan's limit")
             }
+            HStack(spacing: sp(8)) {
+                Text("Done by")
+                NightWayMenu(way: night.usual) { night.settings.way = $0 }
+                Text("unless a task says otherwise").foregroundStyle(.secondary)
+            }
             Toggle("By itself, only if the Mac is plugged in", isOn: $n.settings.onlyPlugged)
             HStack(spacing: sp(8)) {
                 Toggle("Remind me at", isOn: $n.settings.reminds)
@@ -102,6 +144,7 @@ struct NightPane: View {
             if q.isEmpty { Text("Write a goal and, in the option you like, press “Leave It for the Night”; or look for long tasks in your projects.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             ForEach(Array(q.enumerated()), id: \.element.id) { i, t in
                 card(t.option, goal: t.goal, project: t.project, canEdit: t.setup.canEdit, cost: costs[i]) {
+                    NightWayMenu(way: night.way(t), usual: night.usual, isOwn: t.way != nil) { night.setWay($0, for: t) }
                     Button("Run Only This One") { night.startNow(only: t.id) }.disabled(night.work != nil)
                     Button { night.move(t, -1) } label: { Image(systemName: "arrow.up") }.disabled(i == 0).help("Before")
                     Button { night.move(t, 1) } label: { Image(systemName: "arrow.down") }.disabled(i == q.count - 1).help("After")
@@ -128,7 +171,10 @@ struct NightPane: View {
         if !list.isEmpty {
             let past = flows.pastSteps
             VStack(alignment: .leading, spacing: sp(8)) {
-                head("Found in your projects", nil)
+                HStack {
+                    head("Found in your projects", nil)
+                    if list.count > 1 { Button("Add All to the Queue") { list.forEach(night.add) }.controlSize(.small) }
+                }
                 ForEach(list) { i in
                     card(i.option, goal: i.goal, project: i.project, canEdit: i.canEdit, cost: .of(night.setup(i.option, i.canEdit), past: past), why: i.why) {
                         Button("Add to the Queue") { night.add(i) }
@@ -157,7 +203,7 @@ struct NightPane: View {
                     Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: fs(10))).foregroundStyle(.secondary).frame(width: 12)
                     Image(systemName: t.state == .done ? "checkmark.circle.fill" : t.state == .failed ? "xmark.circle.fill" : "stop.circle.fill").foregroundStyle(t.state == .done ? .green : t.state == .failed ? .red : .secondary)
                     Text(verbatim: t.option.name).fontWeight(.semibold)
-                    Text(verbatim: ProjectNames.shown(t.project)).foregroundStyle(.secondary)
+                    Text(verbatim: ProjectNames.shown(t.project) + (t.session == nil ? "" : t.way.map { " · " + $0.label } ?? "")).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Text(verbatim: [t.ended?.formatted(date: .abbreviated, time: .shortened), t.started == nil ? nil : FlowPane.time(t.started, t.ended), t.tokens.flatMap { $0 > 0 ? formatTokens($0) + " tokens" : nil }].compactMap { $0 }.joined(separator: " · "))
                         .foregroundStyle(.secondary)
@@ -169,6 +215,7 @@ struct NightPane: View {
                 if t.shortened { Text("It ended with fewer rounds, because of the time or your limits.").foregroundStyle(.orange) }
                 MarkdownView(blocks: parseMarkdown(t.result.isEmpty ? tr("It gave no result.") : t.result))
                 HStack {
+                    goTo(t)
                     if let r = t.run, flows.run(r) != nil { Button("See How It Was Done") { flows.show(r) } }
                     Button("Put It Back in the Queue") { night.putBack(t) }
                     Button("Delete") { night.remove(t) }
@@ -181,6 +228,12 @@ struct NightPane: View {
     }
 
     // MARK: Pieces
+
+    @ViewBuilder private func goTo(_ t: NightTask) -> some View {
+        if let id = t.session {
+            Button("Open Its Session") { flows.panel = nil; AppStore.shared.jump(to: id, cwd: t.project) }
+        }
+    }
 
     private func head(_ name: LocalizedStringKey, _ about: String?) -> some View {
         HStack(spacing: sp(8)) {

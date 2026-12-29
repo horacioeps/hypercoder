@@ -502,11 +502,16 @@ Una cola de tareas largas que los agentes hacen una detrás de otra mientras due
 
 Hay dos formas de llenar la cola. En **Objetivos**, pulsa «Dejarlo para la noche» en la opción que te guste. O pulsa «Buscar tareas largas en mis proyectos»: un agente lee las listas de pendientes de tus proyectos (ficheros como TODO o ROADMAP, y el histórico) y propone las largas; tú añades las que quieras.
 
+Cada tarea es una sesión nueva de su propio proyecto. Mientras trabaja, está en «Trabajando» en el panel derecho, con una luna junto a su nombre: haz clic en ella para verla. Cuando acaba pasa a «Te esperan», y puedes seguir con ella como con cualquier otra sesión.
+
+- **Las hace** dice qué agente hace las tareas y dónde: Claude, Codex o Cursor, en este Mac o en uno de tus servidores. Cada tarea de la cola tiene su propio menú, para cambiarlo solo en ella antes de que empiece.
 - **Cada noche** hace que empiece sola a la hora que elijas. «Empezar ahora» la pone en marcha en cualquier momento, y «Hacer solo esta» hace una sola tarea.
-- Cuando acaba la noche, o un plan pasa del límite que permites, no empieza otra tarea. La que está en marcha termina su ronda y acaba con lo que tiene. Cursor no dice cuánto de su plan se ha gastado, así que no tiene ese freno.
+- Cuando acaba la noche, o un plan pasa del límite que permites, no empieza otra tarea. A la que está en marcha se le pide que acabe con lo que tenga. Cursor no dice cuánto de su plan se ha gastado, así que no tiene ese freno.
+- Solo una tarea marcada «Cambia ficheros» puede cambiarlos; las demás solo leen y buscan en la web. Ninguna puede usar tu correo ni otros conectores en este Mac. Si una se para a preguntarte algo, empieza la siguiente y su sesión te espera.
+- En un servidor, una tarea trabaja sobre la última versión subida al repositorio, y sigue allí aunque el Mac se duerma.
 - Una tarea que cambia ficheros espera mientras una de tus sesiones trabaja en el mismo proyecto. Los cambios se quedan sin commit, para que los revises.
 - El Mac no se duerme mientras trabaja. Tiene que estar abierto, y enchufado para empezar sola.
-- Si Hypercoder se cierra a medias, la tarea vuelve a la cola y sigue cuando lo abres otra vez.
+- Si Hypercoder se cierra a medias, la tarea vuelve a la cola y sigue en su misma sesión cuando lo abres otra vez.
 
 Por la mañana, una notificación y un punto naranja en el botón te avisan de que hay resultados. Cada uno dice qué se ha hecho, qué queda y qué tienes que decidir.
 

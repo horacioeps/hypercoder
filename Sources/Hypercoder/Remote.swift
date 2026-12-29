@@ -71,10 +71,11 @@ enum Remote {
     static let sshOptions = ["-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
 
     /// What the terminal runs: connects, and connects again whenever the connection (not the session) is lost.
+    /// `extra`: more arguments for the agent, in one line each; they only count when it starts.
     /// `setup`: what prepares the server before the first time; it is tried again, too, until there is connection.
-    static func command(_ r: RemoteSession, setup: [String] = [], trusts: Bool = false) -> (path: String, args: [String]) {
+    static func command(_ r: RemoteSession, setup: [String] = [], trusts: Bool = false, extra: [String] = []) -> (path: String, args: [String]) {
         let b64 = Data(script.utf8).base64EncodedString()
-        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark") \(trusts ? "trust" : "ask")"
+        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark") \(trusts ? "trust" : "ask") \(extra.isEmpty ? "-" : Data(extra.map { $0 + "\n" }.joined().utf8).base64EncodedString())"
         let lost = tr("No connection to \(r.host). Trying again in 5 seconds… (does it need a VPN?)")
         let loop = """
         said=$(mktemp); trap 'rm -f "$said"' EXIT
@@ -350,7 +351,7 @@ enum Remote {
     }
 
     inner() {
-      kind=$1 id=$2 dir=$3 theme=$4
+      kind=$1 id=$2 dir=$3 theme=$4 more=${6:--}
       export COLORTERM=truecolor
       export HYPERCODER_SESSION=$id
       cd -P "$HOME/$dir" || exit 1
@@ -382,6 +383,9 @@ enum Remote {
           if ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$id" >/dev/null 2>&1; then set -- --resume "$id"
           elif [ -n "$exe" ] && "$exe" --help 2>/dev/null | grep -q -- --session-id; then set -- --session-id "$id"; fi;;
       esac
+      if [ "$more" != - ]; then
+        while IFS= read -r a; do set -- "$@" "$a"; done < <(printf %s "$more" | base64 -d)
+      fi
       if [ -z "$exe" ]; then echo "$name: not installed on $(hostname)"; read -r _; exit 1; fi
       if [ "$kind" = codex ] && [ -z "$saved" ]; then : > "$H/ids/$id.start"; watch_codex $$ "$id" & fi
       began=$SECONDS
@@ -410,7 +414,7 @@ enum Remote {
     set -g focus-events on
     set -g history-limit 50000
     CONF
-      safe=${5:-ask}
+      safe=${5:-ask} more=${6:--}
       set -- "$1" "$2" "$3" "$4" tmux -u -S "$H/tmux.sock" -f "$H/tmux.conf"
       k=$1 i=$2 d=$3 t=$4; shift 4
       tm=("$@") live= marked=unknown
@@ -422,7 +426,7 @@ enum Remote {
       fi
       if "$@" has-session -t "=hc-$i" 2>/dev/null; then link alive; exec "$@" attach-session -d -t "=hc-$i"; fi
       if has_conversation "$k" "$i"; then link "resumed|$(cut -d. -f1 /proc/uptime 2>/dev/null)"; else link new; fi
-      exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t $safe"
+      exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t $safe $more"
     }
 
     cmd=$1; shift

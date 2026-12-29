@@ -256,13 +256,14 @@ struct RightPanel: View {
         let back = store.shownReturned
         let cut = store.shownCut, cutIds = Set(cut.map(\.info.sessionId) + back.map(\.id))
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
-        let working = all.filter { $0.status == "busy" }
+        let night = NightStore.shared
+        let working = all.filter { $0.status == "busy" || night.isWorking($0.sessionId) }
         let waiting = all.filter { l in
-            l.status != "busy" && !cutIds.contains(l.sessionId) && (store.attention.contains(l.sessionId) || l.status != "idle"
+            l.status != "busy" && !night.isWorking(l.sessionId) && !cutIds.contains(l.sessionId) && (store.attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
         let waitingIds = Set(waiting.map(\.sessionId))
-        let idle = all.filter { $0.status != "busy" && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
+        let idle = all.filter { $0.status != "busy" && !night.isWorking($0.sessionId) && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
         let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
         return card("Open sessions · \(all.count)", key: "sesiones", icon: "waveform.path.ecg", hint: "⌥⌘↑ ⌥⌘↓") {
             ReviewButton()
@@ -390,6 +391,7 @@ struct RightPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
                         if bell { SnoozeMark(id: id) }
+                        NightMark(id: id)
                         ContinuedMark(id: id)
                         if store.toReview.contains(id) { ReviewTag() }
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }

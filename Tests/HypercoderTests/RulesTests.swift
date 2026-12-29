@@ -1279,9 +1279,9 @@ struct OutboxTests {
 struct NightTests {
     private var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Madrid")!; return c }
     private func date(_ d: Int, _ h: Int, _ m: Int = 0) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))! }
-    private func task(_ goal: String, _ team: [AgentKind] = [.claude], edits: Bool = false, project: String = "/garden") -> NightTask {
+    private func task(_ goal: String, _ way: NightWay? = nil, edits: Bool = false, project: String = "/garden") -> NightTask {
         let o = GoalOption(name: goal, delivers: "d", agents: 2, rounds: 2)
-        return NightTask(goal: goal, project: project, option: o, setup: o.setup(coordinator: .claude, team: team, canEdit: edits))
+        return NightTask(goal: goal, project: project, option: o, setup: o.setup(coordinator: .claude, team: [.claude], canEdit: edits), way: way)
     }
 
     @Test func theNightGoesOverMidnight() {
@@ -1298,9 +1298,12 @@ struct NightTests {
     }
 
     @Test func itPicksTheFirstThatHasRoomAndDisturbsNobody() {
-        let a = task("a", [.claude, .codex]), b = task("b", edits: true, project: "/meadow"), c = task("c")
-        func pick(_ used: [AgentKind: Double], busy: Bool = false) -> String? { NightRules.pick([a, b, c], used: used, most: 80, busy: { busy && $0 == "/meadow" })?.goal }
-        #expect(pick([:]) == "a" && pick([.codex: 80]) == "b" && pick([.codex: 95], busy: true) == "c" && pick([.claude: 80]) == nil)
+        let a = task("a", NightWay(agent: .codex)), b = task("b", edits: true, project: "/meadow"), c = task("c")
+        func pick(_ used: [AgentKind: Double], busy: Bool = false) -> String? { NightRules.pick([a, b, c], used: used, most: 80, way: { $0.way ?? NightWay() }, busy: { busy && $0 == "/meadow" })?.goal }
+        #expect(pick([:]) == "a" && pick([.codex: 80]) == "b" && pick([.codex: 95], busy: true) == "c" && pick([.claude: 80]) == "a" && pick([.claude: 80, .codex: 80]) == nil)
+        // On a server it disturbs nobody here.
+        let far = task("far", NightWay(host: "labserver"), edits: true)
+        #expect(NightRules.pick([far], used: [:], most: 80, way: { $0.way! }, busy: { _ in true })?.goal == "far")
     }
 
     @Test func whatWasCutGoesBackToTheQueueButNotForEver() {
@@ -1310,6 +1313,22 @@ struct NightTests {
         once.state = .running; once.cuts = 2
         #expect(NightRules.recovered([once])[0].state == .failed)
         #expect(NightRules.recovered([task("q")])[0].cuts == 0)
+        // On a server its session never stopped.
+        var far = task("far", NightWay(agent: .codex, host: "labserver")); far.state = .running; far.session = "s"
+        #expect(NightRules.recovered([far])[0].cuts == 0 && NightRules.recovered([far])[0].session == "s")
+    }
+
+    @Test func itsSessionEndsWhenItSaysSo() throws {
+        func look(_ s: String, _ marked: Bool = false, _ minutes: Double = 1) -> NightRules.Look { NightRules.look(status: s, marked: marked, quiet: minutes * 60) }
+        #expect(look("busy", true, 99) == .goesOn && look("idle") == .goesOn && look("idle", true) == .done && look("idle", false, 31) == .silent)
+        #expect(look("waiting") == .goesOn && look("waiting", false, 11) == .needsYou)
+        // What it is told doesn't look like the end.
+        #expect(!NightRules.instructions(task("a")).contains(NightRules.mark))
+        #expect(NightRules.clean("Two beds.\n\n**NIGHT-WORK-DONE**\n") == "Two beds.")
+        for k in [AgentKind.claude, .codex, .cursor] { #expect(!NightRules.flags(k, canEdit: true).contains { $0.lowercased().contains("bypass") } && NightRules.flags(k, canEdit: false) != NightRules.flags(k, canEdit: true)) }
+        // A queue saved by an earlier version.
+        let d = try JSONEncoder().encode(NightSettings())
+        #expect(try JSONDecoder().decode(NightSettings.self, from: d).way == nil)
     }
 
     @Test func itReadsTheListsOfThingsToDoAndTheProposals() throws {

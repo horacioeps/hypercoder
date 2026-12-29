@@ -5,8 +5,27 @@ import Testing
 @Suite struct RemoteTrustTests {
     @Test func itIsAskedUnlessYouChoseIt() {
         let r = RemoteSession(id: "a", project: "/w/Garden", host: "labserver", kind: .claude, light: false)
-        #expect(Remote.command(r).args.last?.hasSuffix(" dark ask") == true)
-        #expect(Remote.command(r, trusts: true).args.last?.hasSuffix(" dark trust") == true)
+        #expect(Remote.command(r).args.last?.hasSuffix(" dark ask -") == true)
+        #expect(Remote.command(r, trusts: true).args.last?.hasSuffix(" dark trust -") == true)
+    }
+
+    /// What a session is started with there reaches the agent as it is.
+    @Test func moreArgumentsArrive() throws {
+        let home = MacFiles.realPath(NSTemporaryDirectory())! + "/hc-args-" + UUID().uuidString.prefix(8)
+        defer { try? FileManager.default.removeItem(atPath: home) }
+        try FileManager.default.createDirectory(atPath: home + "/bin", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: home + "/w", withIntermediateDirectories: true)
+        for (n, t) in [("claude", "[ \"$1\" = --version ] && echo 1.2.3 || printf '<%s>' \"$@\""), ("timeout", "shift; exec \"$@\"")] {
+            try "#!/bin/bash\n\(t)\n".write(toFile: home + "/bin/" + n, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: home + "/bin/" + n)
+        }
+        let flags = NightRules.flags(.claude, canEdit: false)
+        let there = try #require(Remote.command(RemoteSession(id: "a", project: "/w/Garden", host: "labserver", kind: .claude, light: false), extra: flags).args.last)
+        let word = String(there.split(separator: " ").last!)
+        func run(_ more: String) -> String {
+            ServerFiles.program("/usr/bin/env", ["-i", "HOME=" + home, "PATH=" + home + "/bin:/usr/bin:/bin", "/bin/bash", "-c", Remote.script, "run.sh", "inner", "claude", "a", "w", "dark", "ask", more], Data()).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        }
+        #expect(run(word).hasSuffix(flags.map { "<\($0)>" }.joined()) && run("-").contains("<--session-id>") && !run("-").contains("dontAsk"))
     }
 
     /// The real function, in a home of its own.

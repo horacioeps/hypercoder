@@ -626,6 +626,7 @@ final class AppStore {
     private func updateAttention() {
         for (id, t) in terminals where t.running {
             guard let info = live.first(where: { $0.pid == t.pid }) else { continue }
+            if NightStore.shared.isWorking(id) { handledPrompt[id] = info.promptedAt; lastStatus[id] = "idle"; continue }
             let before = lastStatus[id]
             lastStatus[id] = info.status
             guard let handled = handledPrompt[id] else {
@@ -652,7 +653,7 @@ final class AppStore {
         if let t = terminals[id], t.running {
             if attention.contains(id) { return .waiting }
             let st = live.first { $0.pid == t.pid }?.status
-            return st == "busy" ? .working : .idleHere
+            return st == "busy" || NightStore.shared.isWorking(id) ? .working : .idleHere
         }
         let ours = ourPids()
         if let l = live.first(where: { $0.sessionId == id && !ours.contains($0.pid) }) {
@@ -1376,6 +1377,65 @@ final class AppStore {
         tick += 1
     }
 
+    // MARK: Night
+
+    /// Starts the session of a long task, or goes on with the one that was cut, without changing what you are looking at. nil: it can't.
+    func startNight(_ n: NightTask, _ w: NightWay) -> String? {
+        if w.host.isEmpty { guard w.agent == .claude ? !claudeProgram.isEmpty : AgentProgram.command(w.agent, id: nil, env: ShellEnv.get().env) != nil else { return nil } }
+        else { guard remoteHosts.contains(w.host) else { return nil } }
+        let text = NightRules.instructions(n), flags = NightRules.flags(w.agent, canEdit: n.setup.canEdit)
+        if !projects.contains(where: { $0.path == n.project }) {
+            // Without going to it or asking anything: you may be asleep.
+            projects.append(Project(path: n.project))
+            save()
+        }
+        if let id = n.session {
+            forgetCut(id)
+            sleeping[id] = nil
+            if let t = terminals[id], t.running {
+                // On a server it never stopped.
+                if t.remote == nil { setReopening(t, opening: flags + ["--", text]); t.stop() }
+                return id
+            }
+            if remotes[id] != nil || file(of: id, in: n.project) != nil {
+                quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: true, kind: w.agent, opening: w.host.isEmpty ? flags + ["--", text] : flags) }
+                return id
+            }
+        }
+        let id = UUID().uuidString.lowercased()
+        if w.host.isEmpty {
+            let name = w.agent == .claude ? ["--name", n.option.name] : []
+            quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags + name + ["--", text]) }
+        } else {
+            remotes[id] = RemoteSession(id: id, project: n.project, host: w.host, kind: w.agent, light: terminalIsLight, title: n.option.name, named: true,
+                                        folder: Remote.sessionFolder(project: n.project, id: id), fresh: true)
+            quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags) }
+            send(text, to: id) // it waits until the agent is ready
+        }
+        return id
+    }
+
+    /// Its work ended: the session opens again as any other, without the limits it had, and waits for you.
+    func endNight(_ id: String, asks: Bool) {
+        guard let t = terminals[id], t.running, !t.unidentified, !t.draft.hasDraft, !asks else { attention.insert(id); return }
+        if let r = remotes[id] { reopenThere(t, r, calls: true) } else { setReopening(t, calls: true); t.stop() }
+    }
+
+    /// The last thing said in a session of this Mac.
+    func lastAnswer(_ id: String) -> String? {
+        guard remotes[id] == nil, let t = terminals[id], let f = file(of: id, in: t.project) ?? file(of: id, in: t.cwd) else { return nil }
+        return messages(of: t.kind, file: f).last { $0.kind == .assistant }?.text
+    }
+
+    private func quietly(_ project: String, _ start: () -> Void) {
+        let was = (selection[project], showThreads, manualAt)
+        start()
+        // With nothing chosen in the project, the new one is as good as any.
+        if let s = was.0 { selection[project] = s }
+        showThreads = was.1; manualAt = was.2
+        save()
+    }
+
     /// Gives new Codex and Cursor sessions their real id as soon as the program has chosen it.
     private func identifyNewSessions() {
         for t in terminals.values where t.unidentified && t.running {
@@ -1387,6 +1447,7 @@ final class AppStore {
             t.identify(id)
             DayStore.shared.move(old, to: id)
             Journal.shared.move(old, to: id)
+            NightStore.shared.move(old, to: id)
             live.removeAll { $0.pid == t.pid } // comes back with its real id
             terminals[old] = nil
             terminals[id] = t
@@ -1482,7 +1543,7 @@ final class AppStore {
         let minutes = sleepMinutes
         guard minutes > 0, !inspecting else { return }
         let due = terminals.values.filter { t in
-            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId)
+            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId) && !NightStore.shared.isWorking(t.sessionId)
                 && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, statusDate(t)])
         }
         guard !due.isEmpty else { return }
@@ -1961,13 +2022,14 @@ final class AppStore {
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
+        func works(_ l: LiveInfo) -> Bool { l.status == "busy" || NightStore.shared.isWorking(l.sessionId) }
         func waiting(_ l: LiveInfo) -> Bool {
-            l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
+            !works(l) && (attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
         let back = shownReturned.map(\.id), cut = shownCut.map(\.info.sessionId).filter { !back.contains($0) }, rest = all.filter { !cut.contains($0.sessionId) && !back.contains($0.sessionId) }
         func these(_ ids: [String]) -> [LiveInfo] { ids.compactMap { id in all.first { $0.sessionId == id } } }
-        return these(cut) + rest.filter { $0.status == "busy" } + these(back) + rest.filter(waiting) + rest.filter { $0.status != "busy" && !waiting($0) }
+        return these(cut) + rest.filter(works) + these(back) + rest.filter(waiting) + rest.filter { !works($0) && !waiting($0) }
     }
 
     /// ⌥⌘↓ / ⌥⌘↑: next / previous open session in any project (the right panel list).
@@ -2014,9 +2076,9 @@ final class AppStore {
     }
 
     /// The program on the other machine keeps its theme while it lives: it is ended there and resumed.
-    private func reopenThere(_ t: TerminalSession, _ r: RemoteSession) {
+    private func reopenThere(_ t: TerminalSession, _ r: RemoteSession, calls: Bool = false) {
         let before = t.onExit, light = terminalIsLight
-        setReopening(t) { AppStore.shared.remotes[r.id]?.light = light }
+        setReopening(t, calls: calls) { AppStore.shared.remotes[r.id]?.light = light }
         Remote.end(r) { ok in
             guard !ok else { return } // the connection closes by itself, and that reopens it
             DispatchQueue.main.async { MainActor.assumeIsolated { if t.running { t.onExit = before } } }
@@ -2029,7 +2091,8 @@ final class AppStore {
     }
 
     /// When its program ends, it opens again without changing what you are looking at.
-    private func setReopening(_ t: TerminalSession, first: @escaping @MainActor () -> Void = {}) {
+    /// `opening`: more arguments for it. `calls`: it is marked as waiting for you.
+    private func setReopening(_ t: TerminalSession, opening: [String] = [], calls: Bool = false, first: @escaping @MainActor () -> Void = {}) {
         let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
         t.onExit = { _ in
             MainActor.assumeIsolated {
@@ -2037,7 +2100,8 @@ final class AppStore {
                 let shown = s.selection[project]
                 first()
                 s.terminals[id] = nil
-                s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind)
+                s.quietly(project) { s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind, opening: opening) }
+                if calls { s.attention.insert(id); s.updateBadge() }
                 if let shown, shown != id { s.selection[project] = shown; s.save() }
             }
         }

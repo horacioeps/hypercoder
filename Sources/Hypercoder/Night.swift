@@ -3,7 +3,15 @@ import UserNotifications
 import IOKit.ps
 
 // Night: long goals, already estimated and approved by you, wait in a queue and are done one at a time while you sleep,
-// or whenever you say. Each one runs as a goal (Goals.swift), so its result can be opened there.
+// or whenever you say. Each one is a session of its project, that you can open while it works and go on with afterwards.
+
+/// Which agent does a task, and where.
+struct NightWay: Codable, Hashable {
+    var agent = AgentKind.claude
+    /// A server; empty, this Mac.
+    var host = ""
+    var label: String { agent.label + " · " + (host.isEmpty ? tr("This Mac") : host) }
+}
 
 struct NightTask: Codable, Identifiable, Equatable {
     enum State: String, Codable { case queued, running, done, failed, stopped }
@@ -14,7 +22,10 @@ struct NightTask: Codable, Identifiable, Equatable {
     var option: GoalOption
     var setup: SwarmSetup
     var state = State.queued
-    /// Its run in Goals.
+    /// nil: the one for all of them, in the settings.
+    var way: NightWay?
+    /// Its session. Until version 0.45 it was a run in Goals, without a session.
+    var session: String?
     var run: String?
     var started: Date?, ended: Date?
     var result = ""
@@ -23,7 +34,6 @@ struct NightTask: Codable, Identifiable, Equatable {
     var cuts = 0
     /// Told to finish early, with what it had.
     var shortened = false
-    var agents: Set<AgentKind> { Set(setup.team + [setup.coordinator]) }
 }
 
 /// A long task found in your projects, for you to approve.
@@ -44,6 +54,8 @@ struct NightSettings: Codable, Equatable {
     var onlyPlugged = true
     var reminds = true
     var remindAt = 21 * 60
+    /// For the tasks without one of their own. Optional: settings saved by earlier versions don’t have it.
+    var way: NightWay?
 }
 
 enum NightRules {
@@ -65,17 +77,20 @@ enum NightRules {
     static func at(_ minutes: Int, _ day: Date, _ calendar: Calendar) -> Date? { calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day) }
 
     /// The first that can go now: its agents have room in their plans, and nobody is working in a project it would change.
-    static func pick(_ tasks: [NightTask], used: [AgentKind: Double], most: Int, busy: (String) -> Bool) -> NightTask? {
-        tasks.first { t in t.state == .queued && hasRoom(t, used, most) && !(t.setup.canEdit && busy(t.project)) }
+    static func pick(_ tasks: [NightTask], used: [AgentKind: Double], most: Int, way: (NightTask) -> NightWay, busy: (String) -> Bool) -> NightTask? {
+        tasks.first { t in t.state == .queued && hasRoom(way(t), used, most) && !(t.setup.canEdit && way(t).host.isEmpty && busy(t.project)) }
     }
-    static func hasRoom(_ t: NightTask, _ used: [AgentKind: Double], _ most: Int) -> Bool { t.agents.allSatisfy { (used[$0] ?? 0) < Double(most) } }
+    static func hasRoom(_ w: NightWay, _ used: [AgentKind: Double], _ most: Int) -> Bool { (used[w.agent] ?? 0) < Double(most) }
 
     /// What was running when Hypercoder closed goes back to the queue, but not for ever.
     static func recovered(_ tasks: [NightTask]) -> [NightTask] {
         tasks.map { t in
             guard t.state == .running else { return t }
             var t = t
-            t.cuts += 1; t.run = nil; t.started = nil
+            t.run = nil
+            // On a server the session goes on by itself.
+            if t.session != nil, t.way?.host.isEmpty == false { t.state = .queued; return t }
+            t.cuts += 1; t.started = nil
             t.state = t.cuts > 2 ? .failed : .queued
             if t.state == .failed { t.ended = Date(); t.result = tr("It was cut several times because Hypercoder closed.") }
             return t
@@ -86,7 +101,35 @@ enum NightRules {
         var p = GoalPlan.agreed(goal: t.goal, done: t.before, t.option)
         p += "\n\n" + tr("Nobody is watching this work: do not send messages, publish, commit, push or delete anything of the person, and leave written for the end whatever needs their decision.")
         if t.cuts > 0 { p += " " + tr("An earlier attempt was cut halfway: look first at what is already done.") }
-        return p
+        p += "\n\n" + (t.setup.canEdit ? tr("You may change the files of this project.") : tr("Do not change any file: the whole result goes in your last message."))
+        p += " " + tr("If you can give work to agents of your own, use \(t.setup.agents) at the same time at most, in \(t.setup.rounds) rounds at most, and wait for all of them. Don't save the session or write logs or histories.")
+        // Not written as it has to be, so that this message is not taken for the end.
+        return p + "\n\n" + tr("When everything is finished, and only then, end your last message with a line that has only the words NIGHT, WORK and DONE, in capitals and joined by hyphens.")
+    }
+
+    static let mark = "NIGHT-WORK-DONE"
+    static func clean(_ s: String) -> String {
+        s.replacingOccurrences(of: "[*_`]*" + mark + "[*_`.]*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// What it may do while nobody is there to approve anything. Reading: only that, and what is not in the list is refused without asking.
+    static func flags(_ kind: AgentKind, canEdit: Bool) -> [String] {
+        let read = "Read,Grep,Glob,WebSearch,WebFetch,Agent"
+        switch (kind, canEdit) {
+        case (.claude, false): return ["--strict-mcp-config", "--permission-mode", "dontAsk", "--tools", read, "--allowedTools", read]
+        case (.claude, true): return ["--strict-mcp-config", "--permission-mode", "auto", "--disallowedTools", "AskUserQuestion"]
+        case (.codex, _): return ["-s", canEdit ? "workspace-write" : "read-only", "-a", "never"]
+        case (.cursor, false): return ["--sandbox", "read-only", "--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool"]
+        case (.cursor, true): return ["--sandbox", "workspace", "--permission-mode", "auto"]
+        }
+    }
+
+    enum Look: Equatable { case goesOn, done, needsYou, silent }
+    /// `quiet`: seconds without working. Its own agents may still be at it, so silence takes long to count.
+    static func look(status: String, marked: Bool, quiet: Double) -> Look {
+        if status == "busy" { return .goesOn }
+        if status == "idle" { return marked ? .done : quiet > 30 * 60 ? .silent : .goesOn }
+        return quiet > 10 * 60 ? .needsYou : .goesOn
     }
 }
 
@@ -175,7 +218,8 @@ final class NightStore {
     private(set) var searchNote: String?
     @ObservationIgnored private var searchProcess: Process?
     @ObservationIgnored private var awake: NSObjectProtocol?
-    @ObservationIgnored private var run: FlowRun?
+    /// Since when the one in progress is not working.
+    @ObservationIgnored private var quietSince: Date?
     @ObservationIgnored private var closing = false
 
     var queued: [NightTask] { tasks.filter { $0.state == .queued } }
@@ -233,6 +277,17 @@ final class NightStore {
               let a = file.tasks.firstIndex(where: { $0.id == t.id }), let b = file.tasks.firstIndex(where: { $0.id == q[at + by].id }) else { return }
         file.tasks.swapAt(a, b); save()
     }
+    func way(_ t: NightTask) -> NightWay { t.way ?? usual }
+    /// For the tasks without one of their own.
+    var usual: NightWay { settings.way ?? NightWay() }
+    func setWay(_ w: NightWay?, for t: NightTask) { change(t.id) { $0.way = w } }
+    /// It works by itself in that session: it is not for you yet.
+    func isWorking(_ session: String) -> Bool { current?.session == session }
+    /// It will go on with it by itself after a restart.
+    func keeps(_ session: String) -> Bool { file.work != nil && tasks.contains { $0.session == session && [.queued, .running].contains($0.state) } }
+    /// A session got its final id.
+    func move(_ old: String, to new: String) { if let t = tasks.first(where: { $0.session == old }) { change(t.id) { $0.session = new } } }
+
     func seen() { if file.news { file.news = false; save() } }
 
     // MARK: Work
@@ -255,7 +310,7 @@ final class NightStore {
     func stopAfterThis() { work?.last = true }
     func stopNow() {
         work?.last = true
-        if let run { run.stop() } else { end(nil) }
+        if let t = current { finish(t, .stopped) } else { end(nil) }
     }
 
     /// Every few seconds.
@@ -281,22 +336,23 @@ final class NightStore {
     private func advance(now: Date = Date()) {
         guard let w = work else { return }
         let used = Self.used(), isLate = w.until.map { now >= $0 } ?? false
-        if let run {
-            // The one in progress ends with what it has, instead of going on with more rounds.
-            guard let t = current, !t.shortened, isLate || !NightRules.hasRoom(t, used, settings.most) else { return }
-            run.wrapUp()
+        if let t = current {
+            watch(t, now)
+            // The one in progress ends with what it has, instead of going on.
+            guard let t = current, let id = t.session, !t.shortened, isLate || !NightRules.hasRoom(way(t), used, settings.most) else { return }
             change(t.id) { $0.shortened = true }
+            AppStore.shared.send(tr("The time or the use allowed is over: begin nothing else and write now the final answer with what you have, ending it as agreed."), to: id)
             return
         }
         if isLate { return end(queued.isEmpty ? nil : tr("The night was over.")) }
         if w.last { return end(nil) }
         // Claude's limits take a moment to arrive when Hypercoder has just opened.
-        if AppStore.shared.planUsage.isEmpty, now.timeIntervalSince(w.since) < 60, queued.contains(where: { $0.agents.contains(.claude) }) { return }
+        if AppStore.shared.planUsage.isEmpty, now.timeIntervalSince(w.since) < 60, queued.contains(where: { way($0).agent == .claude }) { return }
         let list = w.only.map { id in tasks.filter { $0.id == id } } ?? tasks
         guard list.contains(where: { $0.state == .queued }) else { return end(nil) }
-        guard let t = NightRules.pick(list, used: used, most: settings.most, busy: Self.isBusy) else {
+        guard let t = NightRules.pick(list, used: used, most: settings.most, way: way, busy: Self.isBusy) else {
             // Someone working in the project may finish; a plan won't have more room for hours.
-            if list.contains(where: { $0.state == .queued && NightRules.hasRoom($0, used, settings.most) }) { return }
+            if list.contains(where: { $0.state == .queued && NightRules.hasRoom(way($0), used, settings.most) }) { return }
             return end(tr("Your plans had reached the \("\(settings.most) %") you allow."))
         }
         start(t)
@@ -307,24 +363,54 @@ final class NightStore {
             change(t.id) { $0.state = .failed; $0.ended = Date(); $0.result = tr("The folder of the project is not there.") }
             return
         }
-        let r = FlowRun(swarm: t.setup, goal: NightRules.instructions(t), project: t.project)
-        r.markAsGoal(t.goal)
-        run = r
-        change(t.id) { $0.state = .running; $0.started = Date(); $0.run = r.id; $0.shortened = false }
-        FlowStore.shared.startNight(r) { [weak self] in self?.ended(t.id, r) }
+        let w = way(t)
+        guard let id = AppStore.shared.startNight(t, w) else {
+            change(t.id) { $0.state = .failed; $0.ended = Date(); $0.result = tr("\(w.label) could not begin: the agent or the server is not there.") }
+            return
+        }
+        quietSince = nil
+        change(t.id) { $0.state = .running; $0.started = $0.started ?? Date(); $0.session = id; $0.way = w; $0.shortened = false }
+        launched = Date()
     }
 
-    private func ended(_ id: String, _ r: FlowRun) {
-        guard !closing else { return } // it goes back to the queue
-        run = nil
-        let last = r.data.results.values.max { ($0.ended ?? .distantPast) < ($1.ended ?? .distantPast) }
-        change(id) {
-            $0.ended = Date()
-            $0.tokens = r.data.results.values.compactMap(\.tokens).reduce(0, +)
-            $0.state = r.wasStopped ? .stopped : r.final.isEmpty ? .failed : .done
-            $0.result = String((r.final.isEmpty ? last?.text ?? "" : r.final).prefix(60_000))
+    @ObservationIgnored private var launched = Date()
+
+    /// Whether the one in progress has ended.
+    private func watch(_ t: NightTask, _ now: Date) {
+        let s = AppStore.shared
+        guard let id = t.session, let x = s.terminals[id], x.running else {
+            // Opening again takes a moment.
+            if now.timeIntervalSince(launched) > 60 { finish(t, .stopped, tr("Its session was closed.")) }
+            return
         }
+        // A session of Claude that publishes nothing is asking something before it begins.
+        let status = x.kind == .claude && x.remote == nil ? s.live.first { $0.pid == x.pid }?.status ?? "waiting" : x.liveInfo.status
+        if status == "busy" { quietSince = nil; return }
+        let since = quietSince ?? now
+        quietSince = since
+        let marked = status == "idle" && (x.shows(NightRules.mark) || s.lastAnswer(id)?.contains(NightRules.mark) == true)
+        switch NightRules.look(status: status, marked: marked, quiet: now.timeIntervalSince(since)) {
+        case .goesOn: break
+        case .done: finish(t, .done)
+        case .needsYou: finish(t, .stopped, tr("It is waiting for an answer of yours in its session."))
+        case .silent: finish(t, .done, tr("It ended without saying whether it had finished: look at its session."))
+        }
+    }
+
+    private func finish(_ t: NightTask, _ state: NightTask.State, _ note: String? = nil) {
+        let s = AppStore.shared, id = t.session ?? ""
+        let text = NightRules.clean(s.lastAnswer(id) ?? "")
+        func whole(_ x: String) -> String { String([note, x].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n").prefix(60_000)) }
+        change(t.id) { $0.ended = Date(); $0.state = state; $0.result = whole(text) }
+        quietSince = nil
         file.news = true; save()
+        if text.isEmpty, let r = s.remotes[id] {
+            Task {
+                guard let x = await Task.detached(operation: { DailySources.lastAnswer(r) }).value else { return }
+                change(t.id) { $0.result = whole(NightRules.clean(x)) }
+            }
+        }
+        s.endNight(id, asks: s.terminals[id]?.menuPrompt != nil)
         advance()
     }
 

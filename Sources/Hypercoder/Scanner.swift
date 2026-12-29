@@ -37,7 +37,7 @@ struct LiveInfo: Equatable, Codable {
     /// Automatic sessions (scripts using `claude -p`, or launched by another app from the temp folder):
     /// they aren't your conversations and aren't shown in the activity list.
     var isAutomatic: Bool {
-        entrypoint.hasPrefix("sdk") || cwd.contains("/var/folders/") || cwd.hasPrefix("/tmp/") || cwd.hasPrefix("/private/tmp/")
+        entrypoint.hasPrefix("sdk") || !DebugSnapshot.isOn && (cwd.contains("/var/folders/") || cwd.hasPrefix("/tmp/") || cwd.hasPrefix("/private/tmp/"))
     }
 
     /// Where it's open, in human terms.

@@ -189,6 +189,8 @@ enum DebugSnapshot {
                             switch w.count > 1 ? w[1] : "" {
                             case "search": n.search()
                             case "add": for i in n.ideas { n.add(i) }
+                            case "task": n.add(GoalStore.Asked(goal: w.dropFirst(2).joined(separator: " "), done: "", project: s.currentPath ?? "", canEdit: false), GoalOption(name: "Watering", delivers: "a word", agents: 1, rounds: 1))
+                            case "way": n.settings.way = NightWay(agent: AgentKind(rawValue: w[2]) ?? .claude, host: w.count > 3 ? w[3] : "")
                             case "start": n.startNow()
                             case "stop": n.stopNow()
                             case "last": n.stopAfterThis()
@@ -196,7 +198,7 @@ enum DebugSnapshot {
                             case "on": n.settings.isOn.toggle(); n.settings.from = 0; n.settings.to = 0
                             default: break
                             }
-                            try? "\(n.work.map { "\($0)" } ?? "-") | \(n.note ?? "-") | \(NightStore.used()) | \(n.searching != nil) \(n.searchNote ?? "-")\n\(n.tasks.map { "\($0.state) \($0.option.name) \($0.tokens ?? 0) short=\($0.shortened) cuts=\($0.cuts) \($0.result.prefix(300))" }.joined(separator: "\n"))\nIDEAS \(n.ideas.count)".write(toFile: path + ".night.txt", atomically: true, encoding: .utf8)
+                            try? "\(n.work.map { "\($0)" } ?? "-") | \(n.note ?? "-") | \(NightStore.used()) | \(n.searching != nil) \(n.searchNote ?? "-")\n\(n.tasks.map { "\($0.state) \($0.option.name) \($0.tokens ?? 0) short=\($0.shortened) cuts=\($0.cuts) way=\(n.way($0).label) session=\($0.session ?? "-") \($0.result.prefix(300))" }.joined(separator: "\n"))\nIDEAS \(n.ideas.count)".write(toFile: path + ".night.txt", atomically: true, encoding: .utf8)
                         case "flow-stop": FlowStore.shared.stopAll()
                         case "flow-insert": if w.count > 1, let r = FlowStore.shared.runs.first { FlowStore.shared.insert(r.final, into: w[1]) }
                         case "mouse": // from and to, in points from the top left of the window

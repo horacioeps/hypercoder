@@ -98,7 +98,7 @@
 - **Quick Chat (⌥⌘C):** chats for questions of no project, all in one place, with an agent that knows where your projects are and can read them.
 - **Consensus (⌥⌘E):** a switch in the bar under the prompt. Claude, Codex and Cursor answer each message on their own, and the session tells you where they agree and where they differ.
 - **Projects from nothing (⌥⌘N):** write a name and an idea, and it creates the folder, git and, if you want, a repository on GitHub, and opens the first session with the idea.
-- **Night (⌥⌘B):** a queue of long tasks, estimated and approved by you, that the agents do one at a time while you sleep, within the plan limits you allow; it can also look for them in your projects' to-do lists.
+- **Night (⌥⌘B):** a queue of long tasks, estimated and approved by you, that Claude, Codex or Cursor do one at a time while you sleep, each in a session of its project you can go on with, on your Mac or a server, within the plan limits you allow; it can also look for them in your projects' to-do lists.
 - **Plan (⌥⌘K):** with Faena, the open tasks of a project as a tree or a calendar, in the order they can be done; an agent can propose the order, and it is written in your notes with the signs of Obsidian's Tasks plugin.
 - **Session Summary (⌥⌘Y):** the note of a session, at four depths: one line, its main points, each request with its result, or the whole conversation. Those of a project can be read together and saved as one Markdown note.
 - **Daily Summary (⇧⌘Y):** what was done in a day in all your projects, as text: the day in a few sentences, then each project with its results and what is left to do. It also reads the sessions on your servers and in Cursor’s cloud. Written when you ask, or by itself once the day is over.

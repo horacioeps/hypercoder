@@ -502,11 +502,16 @@ A queue of long tasks that the agents do one after another while you sleep, or w
 
 There are two ways to fill the queue. In **Goals**, press “Leave It for the Night” in the option you like. Or press “Look for Long Tasks in My Projects”: an agent reads the lists of things to do of your projects (files such as TODO or ROADMAP, and the history) and proposes the long ones; you add those you want.
 
+Each task is a new session of its own project. While it works, it is under “Working” in the right panel, with a moon beside its name: click it to watch it. When it ends, it goes to “Waiting for you”, and you can go on with it as with any other session.
+
+- **Done by** says which agent does the tasks and where: Claude, Codex or Cursor, on this Mac or on one of your servers. Each task in the queue has its own menu, to change it only there before it begins.
 - **Every night** makes it begin by itself at the time you choose. “Start Now” begins at any moment, and “Run Only This One” does a single task.
-- When the night ends, or a plan goes over the limit you allow, no other task begins. The one in progress finishes its round and ends with what it has. Cursor doesn't say how much of its plan is used, so it has no such brake.
+- When the night ends, or a plan goes over the limit you allow, no other task begins. The one in progress is told to end with what it has. Cursor doesn't say how much of its plan is used, so it has no such brake.
+- Only a task marked “Changes files” may change them; the others only read and search the web. None can use your mail or other connectors on this Mac. If one stops to ask you something, the next one begins and its session waits for you.
+- On a server, a task works on the last version pushed to the repository, and it goes on there even if the Mac sleeps.
 - A task that changes files waits while one of your sessions is working in the same project. The changes are left without commit, for you to review.
 - The Mac doesn't go to sleep while it works. It has to be open, and plugged in to begin by itself.
-- If Hypercoder closes halfway, the task goes back to the queue and it goes on when you open it again.
+- If Hypercoder closes halfway, the task goes back to the queue and goes on in its same session when you open it again.
 
 In the morning, a notification and an orange dot on the button tell you that there are results. Each one shows what was done, what is left and what you have to decide.
 

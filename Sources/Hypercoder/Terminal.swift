@@ -376,6 +376,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         return (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
     }
 
+    func shows(_ text: String) -> Bool { screenRows.contains { $0.contains(text) } }
+
     let kind: AgentKind
 
     // Codex and Cursor don't publish what they are doing, but they spin a wheel in the terminal's title while they work.
@@ -560,8 +562,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             (exe, args) = (c.path, c.args)
             unidentified = c.opensSession
         } else if let remote {
-            (exe, args) = Remote.command(remote, setup: setup, trusts: MainActor.assumeIsolated { AppStore.shared.serverTrusts })
-            asked = resume // it may be working since before connecting
+            (exe, args) = Remote.command(remote, setup: setup, trusts: MainActor.assumeIsolated { AppStore.shared.serverTrusts }, extra: opening)
+            asked = resume || !opening.isEmpty // it may be working since before connecting
         } else if kind == .claude {
             exe = AppStore.shared.claudeProgram
             args = resume ? ["--resume", sessionId] : ["--session-id", sessionId]
