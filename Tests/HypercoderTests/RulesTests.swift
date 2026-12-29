@@ -755,6 +755,21 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(en.first?.version == (try text("VERSION")).trimmingCharacters(in: .whitespacesAndNewlines))
         #expect(en.map { "\($0.version) \($0.date) \($0.changes.count)" } == es.map { "\($0.version) \($0.date) \($0.changes.count)" })
         #expect(en.allSatisfy { !$0.changes.isEmpty && $0.date.count == 10 })
+        // Each change ends with its section of the manual, `{#chat}`: it is its topic in the list.
+        let known = Set(ManualBook(try text("Resources/en.lproj/MANUAL.md")).sections.map(\.id))
+        for r in en { for c in r.changes { #expect(known.contains(c.topic), "\(r.version): \(c.text)") } }
+        #expect(en.map { $0.changes.map(\.topic) } == es.map { $0.changes.map(\.topic) })
+    }
+
+    @Test func theSearchLooksInTextVersionAndTopic() {
+        let all = Release.parse("## 0.2.0 · 2026-01-02\n\n- Press **Dictar** to speak {#chat}\n- Faster {#start}\n\n## 0.1.0 · 2026-01-01\n\n- First")
+        func found(_ q: String, _ t: Set<String>? = nil) -> [String] { Release.find(q, topics: t, in: all) { $0 == "chat" ? "Writing" : "" }.flatMap(\.changes).map(\.text) }
+        #expect(all[0].changes[1] == .init(text: "Faster", topic: "start") && all[1].changes[0].topic == "")
+        #expect(found("díctar speak").count == 1 && found("writing").count == 1 && found("0.2").count == 2 && found("dictar faster").isEmpty)
+        #expect(found("", ["start"]) == ["Faster"] && found("").count == 3)
+        #expect(Release.plain("Press **Dictar**") == "Press Dictar")
+        let marked = Release.styled("Díctalo: `dictalo`", marking: "dictalo x")
+        #expect(marked.runs.filter { $0.backgroundColor != nil }.count == 2)
     }
 }
 

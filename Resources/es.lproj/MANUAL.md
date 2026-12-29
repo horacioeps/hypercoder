@@ -520,7 +520,7 @@ El estado del repositorio del proyecto: la rama, los ficheros sin commit y lo qu
 
 ### Versión {#version}
 
-La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista. Cambia el tamaño de su letra con los botones A, o con ⌘+ y ⌘−.
+La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista. A la izquierda, elige una versión o un tema, o busca una palabra. Cambia el tamaño de su letra con los botones A, o con ⌘+ y ⌘−.
 
 ## Memoria {#memory}
 
@@ -611,7 +611,7 @@ Lo que hiciste cada día: en qué proyectos y sesiones trabajaste, cuánto tiemp
 
 ### Ayuda en los botones {#help}
 
-Deja el ratón quieto 4 segundos sobre un botón y una tarjeta explica lo que es. Haz clic en la tarjeta para abrir este manual por ese apartado. La interrogación de la barra superior también abre el manual.
+Deja el ratón quieto 4 segundos sobre un botón y una tarjeta explica lo que es. Haz clic en la tarjeta para abrir este manual por ese apartado. El botón «Manual» de la barra superior también lo abre.
 
 La tarjeta se va cuando sacas el ratón del botón, haces clic o pulsas una tecla. En Ajustes → Ayuda puedes cambiar el tiempo o quitarla.
 

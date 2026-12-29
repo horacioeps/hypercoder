@@ -1,252 +1,257 @@
 # Novedades de Hypercoder
 
+## 0.34.0 · 2026-12-29
+
+- La lista de cambios tiene un buscador y, a la izquierda, un índice para ir directo a una versión o a un tema, con los mismos apartados que el manual. {#version}
+- Botón «Manual» en la barra superior, al lado de «Cambios». Sustituye al signo de interrogación. {#help}
+
 ## 0.33.0 · 2026-12-29
 
-- «Proyecto nuevo…» (⌥⌘N, o al pie del buscador de ⌘O): crea la carpeta, git y, si quieres, un repositorio privado o público en GitHub, y abre la primera sesión con tu idea.
+- «Proyecto nuevo…» (⌥⌘N, o al pie del buscador de ⌘O): crea la carpeta, git y, si quieres, un repositorio privado o público en GitHub, y abre la primera sesión con tu idea. {#new-project}
 
 ## 0.32.0 · 2026-12-29
 
-- «Continuar en…» también lleva las sesiones de Cursor a tu servidor y las trae, con toda su conversación.
+- «Continuar en…» también lleva las sesiones de Cursor a tu servidor y las trae, con toda su conversación. {#continue-on}
 
 ## 0.31.1 · 2026-12-29
 
-- Las tarjetas que explican un botón vuelven a tener su tamaño: con la norma «Tipografía» de Apariencia activada salían muy estrechas y muy altas.
-- La lista de cambios tiene la letra más grande, y se regula con los botones A de arriba o con ⌘+ y ⌘−.
+- Las tarjetas que explican un botón vuelven a tener su tamaño: con la norma «Tipografía» de Apariencia activada salían muy estrechas y muy altas. {#help}
+- La lista de cambios tiene la letra más grande, y se regula con los botones A de arriba o con ⌘+ y ⌘−. {#version}
 
 ## 0.31.0 · 2026-12-29
 
-- «Continuar en…» → «Este Mac» trae una sesión de Claude o Codex de tu servidor, con toda su conversación.
-- Antes de cambiar una sesión de sitio, un aviso dice qué está sin commit o sin subir.
+- «Continuar en…» → «Este Mac» trae una sesión de Claude o Codex de tu servidor, con toda su conversación. {#continue-on}
+- Antes de cambiar una sesión de sitio, un aviso dice qué está sin commit o sin subir. {#continue-on}
 
 ## 0.30.0 · 2026-12-29
 
-- «Sugerir» (⌥⌘G), en la barra bajo el prompt: cuatro maneras de seguir lo que escribes, según la sesión, el proyecto y tus otros proyectos. Elige una del 1 al 4 y se escribe, sin enviarse.
-- Aprende de lo que eliges, y lo guarda en un fichero de texto que puedes leer y corregir.
-- Botón «Cambios» en la barra superior, junto a «Agentic Swarms», para ver lo que trajo cada versión.
+- «Sugerir» (⌥⌘G), en la barra bajo el prompt: cuatro maneras de seguir lo que escribes, según la sesión, el proyecto y tus otros proyectos. Elige una del 1 al 4 y se escribe, sin enviarse. {#suggest}
+- Aprende de lo que eliges, y lo guarda en un fichero de texto que puedes leer y corregir. {#suggest}
+- Botón «Cambios» en la barra superior, junto a «Agentic Swarms», para ver lo que trajo cada versión. {#version}
 
 ## 0.29.0 · 2026-12-29
 
-- Las sesiones nuevas en un servidor empiezan preparadas: el proyecto clonado desde su repositorio y, para Claude, tus reglas, tus skills y lo que recuerda del proyecto. Lo que aprende allí vuelve a este Mac. Las dos cosas se pueden apagar en Ajustes → Terminal.
+- Las sesiones nuevas en un servidor empiezan preparadas: el proyecto clonado desde su repositorio y, para Claude, tus reglas, tus skills y lo que recuerda del proyecto. Lo que aprende allí vuelve a este Mac. Las dos cosas se pueden apagar en Ajustes → Terminal. {#servers}
 
 ## 0.27.0 · 2026-12-29
 
-- Acceso a este Mac: una sesión de un servidor puede leer los ficheros de este Mac, si la dejas. Una sección nueva del panel derecho compara lo que puede hacer con una sesión de aquí, y te avisa de lo que pidió y no se le dio, para permitirlo con un clic. Empieza apagado.
-- «Igual que en local» le da los mismos permisos que a una sesión de este Mac, hasta que lo apagues o la cierres.
-- Cada sesión nueva en un servidor tiene su propia carpeta, `~/Hypercoder-remote-mac/<proyecto>/<sesión>`.
+- Acceso a este Mac: una sesión de un servidor puede leer los ficheros de este Mac, si la dejas. Una sección nueva del panel derecho compara lo que puede hacer con una sesión de aquí, y te avisa de lo que pidió y no se le dio, para permitirlo con un clic. Empieza apagado. {#mac-access}
+- «Igual que en local» le da los mismos permisos que a una sesión de este Mac, hasta que lo apagues o la cierres. {#mac-access}
+- Cada sesión nueva en un servidor tiene su propia carpeta, `~/Hypercoder-remote-mac/<proyecto>/<sesión>`. {#servers}
 
 ## 0.26.0 · 2026-12-29
 
-- «Tus días» (⌥⌘J, o las barras de la barra superior): en cada uno de los últimos 14 días, los proyectos y sesiones en los que trabajaste, el tiempo en cada uno, cuántas veces cambiaste de proyecto y los tokens de cada modelo.
-- Dice lo que llama la atención, como las sesiones que gastan casi todos los tokens, y «Preguntar a Claude…» abre una sesión que propone qué cambiar.
-- Ahora se guarda el tiempo en cada proyecto y sesión, solo en este Mac. Cuenta con Hypercoder delante y tú usando el Mac.
+- «Tus días» (⌥⌘J, o las barras de la barra superior): en cada uno de los últimos 14 días, los proyectos y sesiones en los que trabajaste, el tiempo en cada uno, cuántas veces cambiaste de proyecto y los tokens de cada modelo. {#journal}
+- Dice lo que llama la atención, como las sesiones que gastan casi todos los tokens, y «Preguntar a Claude…» abre una sesión que propone qué cambiar. {#journal}
+- Ahora se guarda el tiempo en cada proyecto y sesión, solo en este Mac. Cuenta con Hypercoder delante y tú usando el Mac. {#journal}
 
 ## 0.25.0 · 2026-12-29
 
-- «Revisar con otro modelo» (⌥⌘R, o el botón encima de las sesiones abiertas) hace que otro agente compruebe el último trabajo de las sesiones que te esperan, o de las que elijas, y dice cuántos fallos ha encontrado en cada una. Luego llevas la revisión a la sesión con un clic.
+- «Revisar con otro modelo» (⌥⌘R, o el botón encima de las sesiones abiertas) hace que otro agente compruebe el último trabajo de las sesiones que te esperan, o de las que elijas, y dice cuántos fallos ha encontrado en cada una. Luego llevas la revisión a la sesión con un clic. {#review-sessions}
 
 ## 0.24.0 · 2026-12-29
 
-- Una barra bajo el prompt, en el chat y en la terminal, con lo que más haces y su atajo: dictar (⌃⌘V), adjuntar (⇧⌘A), tus frases (⌥⌘1 a ⌥⌘9), el modo y el modelo del agente, compactar y parar.
-- Las frases son textos que envías a menudo. Escribe las tuyas en Ajustes → Prompt; la que acaba en «…» solo se escribe, para que la termines.
+- Una barra bajo el prompt, en el chat y en la terminal, con lo que más haces y su atajo: dictar (⌃⌘V), adjuntar (⇧⌘A), tus frases (⌥⌘1 a ⌥⌘9), el modo y el modelo del agente, compactar y parar. {#prompt-bar}
+- Las frases son textos que envías a menudo. Escribe las tuyas en Ajustes → Prompt; la que acaba en «…» solo se escribe, para que la termines. {#phrases}
 
 ## 0.23.0 · 2026-12-29
 
-- Las sesiones enviadas desde Faena llevan una etiqueta morada, «Por revisar», en todas las listas, hasta que pulses «Revisada» encima de la sesión. Con un clic derecho se la puedes poner a cualquiera.
+- Las sesiones enviadas desde Faena llevan una etiqueta morada, «Por revisar», en todas las listas, hasta que pulses «Revisada» encima de la sesión. Con un clic derecho se la puedes poner a cualquiera. {#to-review}
 
 ## 0.22.1 · 2026-12-29
 
-- Las listas de proyectos de ⌘O dicen también cuántas tareas abiertas tiene cada uno, de su nota de Obsidian y de Faena, para ver cuáles están vivos.
+- Las listas de proyectos de ⌘O dicen también cuántas tareas abiertas tiene cada uno, de su nota de Obsidian y de Faena, para ver cuáles están vivos. {#project-lists}
 
 ## 0.22.0 · 2026-12-29
 
-- Cada proyecto tiene su nota de Obsidian: en «Proyecto», encima de las sesiones, un clic la abre y ves cuántas tareas hay abiertas. Hypercoder propone la nota que más se parece al proyecto, y tú la confirmas, eliges otra o la creas.
-- Un proyecto sin nota, o con menos de 2 tareas abiertas en ella, sale marcado en rojo. Se puede quitar en Ajustes → Obsidian.
+- Cada proyecto tiene su nota de Obsidian: en «Proyecto», encima de las sesiones, un clic la abre y ves cuántas tareas hay abiertas. Hypercoder propone la nota que más se parece al proyecto, y tú la confirmas, eliges otra o la creas. {#project-note}
+- Un proyecto sin nota, o con menos de 2 tareas abiertas en ella, sale marcado en rojo. Se puede quitar en Ajustes → Obsidian. {#project-note}
 
 ## 0.21.0 · 2026-12-29
 
-- Sigue una sesión en otro agente: clic derecho → «Continuar con…» y elige Claude, Codex o Cursor. La sesión nueva recibe lo último que pediste, la última respuesta y dónde está la conversación entera, te dice qué falta y espera. La primera se queda como estaba.
+- Sigue una sesión en otro agente: clic derecho → «Continuar con…» y elige Claude, Codex o Cursor. La sesión nueva recibe lo último que pediste, la última respuesta y dónde está la conversación entera, te dice qué falta y espera. La primera se queda como estaba. {#continue-with}
 
 ## 0.20.0 · 2026-12-28
 
-- Si dejas el ratón quieto 4 segundos sobre un botón, una tarjeta explica lo que es. Haz clic en la tarjeta para leer más en el manual. El tiempo se cambia, o se quita, en Ajustes → Ayuda.
-- La app tiene un manual: la interrogación de la barra superior, o el menú Ayuda. Tiene índice, buscador y su propio tamaño de letra (A− y A+, o ⌘+ y ⌘− mientras está abierto).
+- Si dejas el ratón quieto 4 segundos sobre un botón, una tarjeta explica lo que es. Haz clic en la tarjeta para leer más en el manual. El tiempo se cambia, o se quita, en Ajustes → Ayuda. {#help}
+- La app tiene un manual: la interrogación de la barra superior, o el menú Ayuda. Tiene índice, buscador y su propio tamaño de letra (A− y A+, o ⌘+ y ⌘− mientras está abierto). {#help}
 
 ## 0.19.6 · 2026-12-28
 
-- Al añadir un proyecto (⌘O) salen también, a la izquierda, los que más abres, con las veces que has abierto cada uno desde que Hypercoder lleva la cuenta.
+- Al añadir un proyecto (⌘O) salen también, a la izquierda, los que más abres, con las veces que has abierto cada uno desde que Hypercoder lleva la cuenta. {#project-lists}
 
 ## 0.19.5 · 2026-12-28
 
-- Las sesiones abiertas de Claude y Cursor cambian con el Mac entre claro y oscuro al momento, también mientras trabajan. Antes se quedaban con los colores con los que se abrieron.
-- Codex no puede cambiar abierto: se reabre solo cuando está parado y sin nada a medio escribir.
+- Las sesiones abiertas de Claude y Cursor cambian con el Mac entre claro y oscuro al momento, también mientras trabajan. Antes se quedaban con los colores con los que se abrieron. {#theme}
+- Codex no puede cambiar abierto: se reabre solo cuando está parado y sin nada a medio escribir. {#theme}
 
 ## 0.19.4 · 2026-12-28
 
-- Vuelve a poderse pegar imágenes en la vista de chat, con ⌘V o ⌃V, y arrastrarlas desde una web u otra app. Salen encima de lo que escribes, cada una con su ✕, y van con el mensaje.
-- Al abrir la vista de chat, el cursor ya está en el cuadro.
-- Los mensajes de Codex que llevan una imagen se ven en el chat.
+- Vuelve a poderse pegar imágenes en la vista de chat, con ⌘V o ⌃V, y arrastrarlas desde una web u otra app. Salen encima de lo que escribes, cada una con su ✕, y van con el mensaje. {#attach}
+- Al abrir la vista de chat, el cursor ya está en el cuadro. {#chat}
+- Los mensajes de Codex que llevan una imagen se ven en el chat. {#attach}
 
 ## 0.19.3 · 2026-12-28
 
-- Los textos de dentro del código también están ya en inglés, y el español es la traducción. En pantalla no cambia nada, salvo que «Nuevo» en Workflows dice ahora «Nuevo workflow».
+- Los textos de dentro del código también están ya en inglés, y el español es la traducción. En pantalla no cambia nada, salvo que «Nuevo» en Workflows dice ahora «Nuevo workflow». {#settings}
 
 ## 0.19.2 · 2026-12-27
 
-- Hypercoder sale ahora en inglés desde el primer arranque, esté el Mac en el idioma que esté. El español sigue en Ajustes → Idioma.
+- Hypercoder sale ahora en inglés desde el primer arranque, esté el Mac en el idioma que esté. El español sigue en Ajustes → Idioma. {#settings}
 
 ## 0.19.1 · 2026-12-27
 
-- Al añadir un proyecto (⌘O o «Añadir»), el cursor ya está en el buscador: escribe directamente. Igual al elegir una tarea. Al cerrar, el teclado vuelve a la sesión.
+- Al añadir un proyecto (⌘O o «Añadir»), el cursor ya está en el buscador: escribe directamente. Igual al elegir una tarea. Al cerrar, el teclado vuelve a la sesión. {#add-project}
 
 ## 0.19.0 · 2026-12-27
 
-- Desde Faena, el botón «Abrir en Hypercoder» abre aquí una sesión nueva de Claude en el proyecto elegido, con la tarea y su nota ya enviadas. La sesión queda enlazada con la tarea.
+- Desde Faena, el botón «Abrir en Hypercoder» abre aquí una sesión nueva de Claude en el proyecto elegido, con la tarea y su nota ya enviadas. La sesión queda enlazada con la tarea. {#faena}
 
 ## 0.18.0 · 2026-12-27
 
-- Clic derecho en una sesión → «Posponer…»: un panel con lo que más usas, los momentos habituales y un calendario de tres meses. Con un clic queda hecho; también valen las flechas, Intro y Esc.
-- Las sesiones pospuestas salen de la lista del proyecto y esperan plegadas al final, en «Pospuestas».
-- Ese día, la sesión vuelve la primera de su lista y en «Vuelven hoy», con un aviso. Al abrirla ves lo último que pediste y lo último que hizo, y eliges: que te lo resuma y te pregunte, posponerla otra vez o archivarla.
+- Clic derecho en una sesión → «Posponer…»: un panel con lo que más usas, los momentos habituales y un calendario de tres meses. Con un clic queda hecho; también valen las flechas, Intro y Esc. {#snooze}
+- Las sesiones pospuestas salen de la lista del proyecto y esperan plegadas al final, en «Pospuestas». {#snooze}
+- Ese día, la sesión vuelve la primera de su lista y en «Vuelven hoy», con un aviso. Al abrirla ves lo último que pediste y lo último que hizo, y eliges: que te lo resuma y te pregunte, posponerla otra vez o archivarla. {#snooze}
 
 ## 0.17.2 · 2026-12-26
 
-- Los nombres largos de las sesiones, sean del agente que sean, ya no se cortan en la segunda línea: usan todo el ancho y siguen debajo. El agente, el servidor y la memoria van bajo el nombre.
-- Si el nombre sale de tu primer mensaje y es demasiado largo, termina en una palabra entera.
+- Los nombres largos de las sesiones, sean del agente que sean, ya no se cortan en la segunda línea: usan todo el ancho y siguen debajo. El agente, el servidor y la memoria van bajo el nombre. {#open-sessions}
+- Si el nombre sale de tu primer mensaje y es demasiado largo, termina en una palabra entera. {#open-sessions}
 
 ## 0.17.1 · 2026-12-26
 
-- Las sesiones de Cursor siguen el tema claro u oscuro, también en un servidor. Antes salían siempre en negro. Si elegiste un tema en los ajustes de Cursor, se respeta.
-- «Aplicar a las abiertas», en el tema de la terminal, incluye ahora las que están en un servidor.
+- Las sesiones de Cursor siguen el tema claro u oscuro, también en un servidor. Antes salían siempre en negro. Si elegiste un tema en los ajustes de Cursor, se respeta. {#theme}
+- «Aplicar a las abiertas», en el tema de la terminal, incluye ahora las que están en un servidor. {#theme}
 
 ## 0.17.0 · 2026-12-26
 
-- En una sesión de tu servidor, un clic en la ruta de un archivo que escriba el agente lo baja a Descargas y lo enseña en el Finder.
-- Botón de carpeta en esas sesiones: abre en el Finder la carpeta del proyecto en el servidor y monta el disco si hace falta. Se configura en Ajustes → Terminal.
+- En una sesión de tu servidor, un clic en la ruta de un archivo que escriba el agente lo baja a Descargas y lo enseña en el Finder. {#server-files}
+- Botón de carpeta en esas sesiones: abre en el Finder la carpeta del proyecto en el servidor y monta el disco si hace falta. Se configura en Ajustes → Terminal. {#server-files}
 
 ## 0.16.1 · 2026-12-26
 
-- Arreglado: una sesión de Claude en tu servidor salía como inactiva mientras trabajaba. Ahora se ve si trabaja o si te espera.
-- Pegar una imagen o un archivo en una sesión de tu servidor funciona con ⌘V y con Ctrl+V: se copia allí y Claude recibe la imagen adjunta.
-- Al pegar un archivo copiado en el Finder se escribe su ruta, no solo su nombre.
+- Arreglado: una sesión de Claude en tu servidor salía como inactiva mientras trabajaba. Ahora se ve si trabaja o si te espera. {#states}
+- Pegar una imagen o un archivo en una sesión de tu servidor funciona con ⌘V y con Ctrl+V: se copia allí y Claude recibe la imagen adjunta. {#server-files}
+- Al pegar un archivo copiado en el Finder se escribe su ruta, no solo su nombre. {#attach}
 
 ## 0.16.0 · 2026-12-25
 
-- Tras un corte de luz, un cuelgue o un cierre, el panel derecho recuerda arriba qué sesiones se quedaron a medias, hasta que escribas en ellas o las quites.
-- Un clic en el número de versión enseña las novedades de cada una; también en el menú Ayuda.
-- Arreglado: tras reiniciar el Mac, una sesión ya cerrada podía salir como abierta.
+- Tras un corte de luz, un cuelgue o un cierre, el panel derecho recuerda arriba qué sesiones se quedaron a medias, hasta que escribas en ellas o las quites. {#cut}
+- Un clic en el número de versión enseña las novedades de cada una; también en el menú Ayuda. {#version}
+- Arreglado: tras reiniciar el Mac, una sesión ya cerrada podía salir como abierta. {#states}
 
 ## 0.15.2 · 2026-12-25
 
-- El menú «Nueva» enseña cada agente en cada sitio, por ejemplo Cursor en tu servidor, y se elige con un clic.
+- El menú «Nueva» enseña cada agente en cada sitio, por ejemplo Cursor en tu servidor, y se elige con un clic. {#new-session}
 
 ## 0.15.1 · 2026-12-25
 
-- Contexto, tokens y límites del plan de Codex cuando la sesión elegida es de Codex.
+- Contexto, tokens y límites del plan de Codex cuando la sesión elegida es de Codex. {#tokens}
 
 ## 0.15.0 · 2026-12-25
 
-- Al abrir un proyecto (⌘O) salen los usados hace poco y los que llevan más de 30 días sin abrir.
-- Un botón manda a la Papelera los que no usas, y se puede deshacer.
+- Al abrir un proyecto (⌘O) salen los usados hace poco y los que llevan más de 30 días sin abrir. {#project-lists}
+- Un botón manda a la Papelera los que no usas, y se puede deshacer. {#project-lists}
 
 ## 0.14.0 · 2026-12-25
 
-- Ajuste para ver solo el resultado de Claude, sin los pasos intermedios.
-- Arreglado: algunas sesiones nuevas no se dormían.
+- Ajuste para ver solo el resultado de Claude, sin los pasos intermedios. {#only-results}
+- Arreglado: algunas sesiones nuevas no se dormían. {#sleep}
 
 ## 0.13.0 · 2026-12-25
 
-- Empezar una sesión desde una tarea o una nota de Faena (⇧⌘N).
-- El tiempo en reposo cuenta desde el último mensaje, también tras reiniciar.
+- Empezar una sesión desde una tarea o una nota de Faena (⇧⌘N). {#faena}
+- El tiempo en reposo cuenta desde el último mensaje, también tras reiniciar. {#time}
 
 ## 0.12.4 · 2026-12-25
 
-- Cada grupo de sesiones abiertas se pliega y conserva su título y su número.
+- Cada grupo de sesiones abiertas se pliega y conserva su título y su número. {#fold}
 
 ## 0.12.3 · 2026-12-25
 
-- Las sesiones cerradas siguen en la lista 24 horas, también tras reiniciar.
+- Las sesiones cerradas siguen en la lista 24 horas, también tras reiniciar. {#open-sessions}
 
 ## 0.12.2 · 2026-12-25
 
-- Los nombres largos ocupan dos líneas en los paneles.
+- Los nombres largos ocupan dos líneas en los paneles. {#panel-text}
 
 ## 0.12.1 · 2026-12-25
 
-- Las sesiones paradas en una pregunta de arranque salen en «Te esperan».
+- Las sesiones paradas en una pregunta de arranque salen en «Te esperan». {#states}
 
 ## 0.12.0 · 2026-12-25
 
-- El botón de sesión nueva dice en qué proyecto se abre.
-- Registro de actividad en este Mac: proyectos visitados y sesiones abiertas.
+- El botón de sesión nueva dice en qué proyecto se abre. {#new-session}
+- Registro de actividad en este Mac: proyectos visitados y sesiones abiertas. {#data}
 
 ## 0.11.0 · 2026-12-25
 
-- Enlazar una sesión con una tarea de Faena.
-- Ponerle a un proyecto otro nombre visible.
+- Enlazar una sesión con una tarea de Faena. {#faena}
+- Ponerle a un proyecto otro nombre visible. {#project-options}
 
 ## 0.10.0 · 2026-12-25
 
-- Posponer sesiones y ponerles un tiempo máximo para hoy.
+- Posponer sesiones y ponerles un tiempo máximo para hoy. {#snooze}
 
 ## 0.9.0 · 2026-12-25
 
-- Hilos del proyecto (⌥⌘T) y sesiones hijas desde cualquier mensaje.
-- Se ve cuánto lleva dormida cada sesión.
+- Hilos del proyecto (⌥⌘T) y sesiones hijas desde cualquier mensaje. {#threads}
+- Se ve cuánto lleva dormida cada sesión. {#sleep}
 
 ## 0.8.0 · 2026-12-25
 
-- Un botón (⌃⌘H) esconde los proyectos personales.
+- Un botón (⌃⌘H) esconde los proyectos personales. {#work-view}
 
 ## 0.7.1 · 2026-12-25
 
-- Abrir la carpeta del proyecto en el Finder (⌥⌘O).
-- Los textos largos de las sesiones, en dos líneas.
+- Abrir la carpeta del proyecto en el Finder (⌥⌘O). {#project-finder}
+- Los textos largos de las sesiones, en dos líneas. {#panel-text}
 
 ## 0.7.0 · 2026-12-25
 
-- Elegir agente y sitio para cada sesión nueva, con una tabla de lo instalado y sus versiones.
+- Elegir agente y sitio para cada sesión nueva, con una tabla de lo instalado y sus versiones. {#installed}
 
 ## 0.6.0 · 2026-12-24
 
-- Workflows dibujados con cajas y flechas, y Agentic Swarms.
+- Workflows dibujados con cajas y flechas, y Agentic Swarms. {#workflows}
 
 ## 0.5.5 · 2026-12-24
 
-- Escribir en una sesión archivada la saca del archivo.
+- Escribir en una sesión archivada la saca del archivo. {#session-actions}
 
 ## 0.5.4 · 2026-12-24
 
-- Los proyectos se ordenan por último uso.
+- Los proyectos se ordenan por último uso. {#project-lists}
 
 ## 0.5.3 · 2026-12-24
 
-- Las sesiones archivadas salen en el panel derecho mientras están abiertas.
+- Las sesiones archivadas salen en el panel derecho mientras están abiertas. {#open-sessions}
 
 ## 0.5.2 · 2026-12-24
 
-- Memoria total encima de la lista de proyectos.
+- Memoria total encima de la lista de proyectos. {#memory}
 
 ## 0.5.1 · 2026-12-24
 
-- Siempre a la vista qué agente usa cada sesión y dónde corre.
+- Siempre a la vista qué agente usa cada sesión y dónde corre. {#agent-place}
 
 ## 0.5.0 · 2026-12-24
 
-- Los proyectos, encima de sus sesiones en el panel izquierdo.
+- Los proyectos, encima de sus sesiones en el panel izquierdo. {#window}
 
 ## 0.4.0 · 2026-12-23
 
-- Elegir dónde corren las sesiones: este Mac, otra máquina o la nube.
+- Elegir dónde corren las sesiones: este Mac, otra máquina o la nube. {#places}
 
 ## 0.3.0 · 2026-12-23
 
-- Sesiones en otra máquina por SSH, con Claude, Codex y Cursor CLI.
+- Sesiones en otra máquina por SSH, con Claude, Codex y Cursor CLI. {#servers}
 
 ## 0.2.0 · 2026-12-23
 
-- Proporción áurea en los paneles y versión en el panel derecho.
-- Avisos cuando Codex o Cursor piden permiso.
+- Proporción áurea en los paneles y versión en el panel derecho. {#panels}
+- Avisos cuando Codex o Cursor piden permiso. {#notifications}
 
 ## 0.1.0 · 2026-12-22
 
-- Primera versión: proyectos en pestañas, sus sesiones y la terminal de Claude Code.
+- Primera versión: proyectos en pestañas, sus sesiones y la terminal de Claude Code. {#start}

@@ -130,7 +130,6 @@ struct TabBar: View {
         }
         .buttonStyle(.plain).help("Your days: projects, sessions, time and tokens (⌥⌘J)").explains("journal").accessibilityLabel(Text("Your Days"))
         .padding(.trailing, sp(12))
-        ManualButton().padding(.trailing, sp(12))
         ZoomButtons().explains("text-size").padding(.trailing, sp(4))
         Hint("⌘− ⌘+").padding(.trailing, sp(10)).help("Chat and terminal text")
         PanelButtons().explains("panels").padding(.trailing, sp(10))

@@ -20,6 +20,7 @@ struct FlowButtons: View {
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Runs a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("A coordinator divides the work among several agents"))
             ChangelogButton()
+            ManualButton()
         }
         .fixedSize()
     }

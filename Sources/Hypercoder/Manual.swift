@@ -97,9 +97,7 @@ struct ManualButton: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         Button { if store.manualAt == nil { store.openManual() } else { store.closeManual() } } label: {
-            Image(systemName: "questionmark.circle").font(.system(size: fs(12)))
-                .foregroundStyle(store.manualAt == nil ? Color.secondary : Color.accentColor)
-                .frame(width: 20, height: 20).contentShape(Rectangle())
+            TopTab(icon: "book", name: "Manual", on: store.manualAt != nil)
         }
         .buttonStyle(.plain)
         .help("Hypercoder Manual").explains("help")

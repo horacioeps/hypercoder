@@ -520,7 +520,7 @@ The state of the project's repository: the branch, the files not committed yet, 
 
 ### Version {#version}
 
-The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list. Change its text size with the A buttons, or with ⌘+ and ⌘−.
+The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list. On the left, choose a version or a topic, or search for a word. Change its text size with the A buttons, or with ⌘+ and ⌘−.
 
 ## Memory {#memory}
 
@@ -611,7 +611,7 @@ Open it with ⌥⌘J or the bars in the top bar. Choose a day on the left. The c
 
 ### Help on the buttons {#help}
 
-Leave the mouse still on a button for 4 seconds and a card explains what it is. Click the card to open this manual at that section. The question mark in the top bar also opens the manual.
+Leave the mouse still on a button for 4 seconds and a card explains what it is. Click the card to open this manual at that section. The “Manual” button in the top bar also opens it.
 
 The card goes away when you move the mouse off the button, click or press a key. In Settings → Help you can change the time or turn it off.
 
