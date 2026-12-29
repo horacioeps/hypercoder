@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.45.2 · 2026-12-29
+
+- «Confiar en la carpeta de cada sesión de allí, sin preguntar», en Ajustes → Terminal, vale ahora también para Codex, que entonces trabaja en esa carpeta sin pedir aprobación. {#servers}
+
 ## 0.45.1 · 2026-12-29
 
 - En Ajustes → Terminal puedes elegir confiar en la carpeta de cada sesión de un servidor: Claude y Cursor ya no preguntan al empezar. Viene apagado. {#servers}

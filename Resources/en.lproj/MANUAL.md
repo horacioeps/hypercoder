@@ -402,7 +402,7 @@ A new session starts prepared, and its terminal shows how it goes:
 
 Each part can be turned off in Settings → Terminal.
 
-Claude and Cursor may ask, the first time, whether you trust the folder of the session. With “Trust the folder of each session there, without asking”, in Settings → Terminal, Hypercoder notes that folder as trusted, and no other. It comes switched off, because what is in the folder, such as a cloned repository, can then run code as soon as the session opens. Codex still asks: its question is about working without your approval.
+Claude, Codex and Cursor may ask, the first time, whether you trust the folder of the session. With “Trust the folder of each session there, without asking”, in Settings → Terminal, Hypercoder notes that folder as trusted, and no other. It comes switched off, because what is in the folder, such as a cloned repository, can then run code as soon as the session opens. For Codex it is the same as choosing that it can work in that folder without asking for approval.
 
 ### If the connection is lost {#reconnection}
 

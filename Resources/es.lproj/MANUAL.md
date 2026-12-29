@@ -402,7 +402,7 @@ Una sesión nueva empieza preparada, y su terminal muestra cómo va:
 
 Cada parte se puede apagar en Ajustes → Terminal.
 
-Claude y Cursor pueden preguntar, la primera vez, si confías en la carpeta de la sesión. Con «Confiar en la carpeta de cada sesión de allí, sin preguntar», en Ajustes → Terminal, Hypercoder anota esa carpeta como de confianza, y ninguna otra. Viene apagado, porque lo que hay en la carpeta, como un repositorio clonado, puede entonces ejecutar código en cuanto se abre la sesión. Codex sigue preguntando: su pregunta es si puede trabajar sin tu aprobación.
+Claude, Codex y Cursor pueden preguntar, la primera vez, si confías en la carpeta de la sesión. Con «Confiar en la carpeta de cada sesión de allí, sin preguntar», en Ajustes → Terminal, Hypercoder anota esa carpeta como de confianza, y ninguna otra. Viene apagado, porque lo que hay en la carpeta, como un repositorio clonado, puede entonces ejecutar código en cuanto se abre la sesión. En Codex es lo mismo que elegir que pueda trabajar en esa carpeta sin pedir aprobación.
 
 ### Si se pierde la conexión {#reconnection}
 

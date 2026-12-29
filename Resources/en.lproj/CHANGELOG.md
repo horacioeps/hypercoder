@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.45.2 · 2026-12-29
+
+- “Trust the folder of each session there, without asking”, in Settings → Terminal, now covers Codex too, which then works in that folder without asking for approval. {#servers}
+
 ## 0.45.1 · 2026-12-29
 
 - In Settings → Terminal you can choose to trust the folder of each session on a server: Claude and Cursor no longer ask when it starts. It comes switched off. {#servers}

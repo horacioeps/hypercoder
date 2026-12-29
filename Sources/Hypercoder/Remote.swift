@@ -287,12 +287,12 @@ enum Remote {
       esac >/dev/null 2>&1
     }
 
-    # Only if you chose it in Settings: notes the session's folder, and no other, as trusted where Claude and Cursor
-    # note it when you answer. If anything is unexpected nothing is written, and they ask.
+    # Only if you chose it in Settings: notes the session's folder, and no other, as trusted where each agent
+    # notes it when you answer. If anything is unexpected nothing is written, and they ask.
     trust() {
       command -v python3 >/dev/null || return 0
       python3 -I - "$1" "$PWD" <<'PY' 2>/dev/null
-    import json, os, subprocess, sys, tempfile, time
+    import json, os, re, subprocess, sys, tempfile, time
     kind, folder = sys.argv[1:]
     home = os.path.realpath(os.path.expanduser("~"))
     if not folder.startswith(home + "/"): sys.exit()
@@ -305,11 +305,12 @@ enum Remote {
         except BaseException:
             os.unlink(new); raise
 
-    if kind == "claude":
-        path = os.path.realpath(home + "/.claude.json")
+    if kind != "cursor":
         # In a repository it is noted for its root. One that begins above this folder holds more than the session: it asks.
         r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--show-toplevel"], cwd=folder, capture_output=True, text=True)
         if r.returncode == 0 and os.path.realpath(r.stdout.strip()) != folder: sys.exit()
+    if kind == "claude":
+        path = os.path.realpath(home + "/.claude.json")
         lock = home + "/.claude.json.lock" # the one Claude takes to write it
         for _ in range(50):
             try: os.mkdir(lock); break
@@ -322,6 +323,17 @@ enum Remote {
                 p["hasTrustDialogAccepted"] = True
                 replace(path, json.dumps(d, indent=2, ensure_ascii=False), os.stat(path).st_mode & 0o777)
         finally: os.rmdir(lock)
+    elif kind == "codex":
+        # It is its “work in this folder without asking for approval”.
+        path = os.path.realpath(os.path.join(os.environ.get("CODEX_HOME") or home + "/.codex", "config.toml"))
+        if not os.path.isdir(os.path.dirname(path)): sys.exit()
+        old, mode = "", 0o600
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f: old = f.read()
+            mode = os.stat(path).st_mode & 0o777
+        # What you had already answered stays; written in any other form, nothing is added.
+        if folder in old or re.search(r"(?m)^\s*(projects\s*[=.]|\[\s*projects\s*\])", old): sys.exit()
+        replace(path, old.rstrip() + ("\n\n" if old.strip() else "") + "[projects." + json.dumps(folder, ensure_ascii=False) + ']\ntrust_level = "trusted"\n', mode)
     elif kind == "cursor":
         import fcntl
         path = home + "/.grok/trusted_folders.toml"

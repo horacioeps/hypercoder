@@ -142,7 +142,7 @@ struct SettingsView: View {
                     Toggle("Claude’s there take your rules, skills and memory, and what they learn comes back", isOn: $s.serverCopies)
                     Toggle(isOn: $s.serverTrusts) {
                         Text("Trust the folder of each session there, without asking")
-                        Text("For Claude and Cursor. What is in that folder, such as a cloned repository, can run code as soon as the session opens.")
+                        Text("What is in that folder, such as a cloned repository, can run code as soon as the session opens. Codex also edits and runs commands in it without your approval.")
                     }
                     Text("With the folder (rclone, sshfs…), the folder button of a session opens its project on the other machine in the Finder. It must show your home folder there.")
                         .font(.caption).foregroundStyle(.secondary)

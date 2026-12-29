@@ -57,7 +57,18 @@ import Testing
         try trust("cursor", "w/One"); try trust("cursor", "w/Two"); try trust("cursor", "w/Two")
         let t = try String(contentsOfFile: folders, encoding: .utf8)
         #expect(t.hasPrefix(no) && t.components(separatedBy: "[folders.").count == 3 && t.contains("[folders.\"\(home)/w/Two\"]\ntrusted = true\n"))
+
+        let codex = home + "/.codex/config.toml"
         try trust("codex", "w/Two")
         #expect(!fm.fileExists(atPath: home + "/.codex"))
+        try fm.createDirectory(atPath: home + "/.codex", withIntermediateDirectories: true)
+        let had = "model = \"x\"\n\n[projects.\"\(home)/w/One\"]\ntrust_level = \"untrusted\"\n"
+        try had.write(toFile: codex, atomically: true, encoding: .utf8)
+        for d in ["w/One", "w/Two", "w/Two", "repo/in", ""] { try trust("codex", d) }
+        #expect(try String(contentsOfFile: codex, encoding: .utf8) == had + "\n[projects.\"\(home)/w/Two\"]\ntrust_level = \"trusted\"\n")
+        // Written in another way, it is left as it is.
+        try "projects = {}\n".write(toFile: codex, atomically: true, encoding: .utf8)
+        try trust("codex", "w/Two")
+        #expect(try String(contentsOfFile: codex, encoding: .utf8) == "projects = {}\n")
     }
 }

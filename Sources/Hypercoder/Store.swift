@@ -1086,7 +1086,7 @@ final class AppStore {
         didSet { defaults.set(remoteDisks.mapValues { ["folder": $0.folder, "command": $0.command] }, forKey: "remoteDisks") }
     }
     /// Whether new sessions on a server take your rules, skills and memory, and clone the project.
-    /// Off until you choose it: with it, Claude and Cursor don’t ask before using a session’s folder on a server.
+    /// Off until you choose it: with it, the agents don’t ask before using a session’s folder on a server.
     var serverTrusts = false { didSet { defaults.set(serverTrusts, forKey: "serverTrusts") } }
     var serverCopies = true { didSet { defaults.set(serverCopies, forKey: "serverCopies") } }
     var serverClones = true { didSet { defaults.set(serverClones, forKey: "serverClones") } }
