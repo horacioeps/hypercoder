@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.35.0 · 2026-12-29
+
+- Sessions on a server connect again at once when the Mac wakes or the network returns, and a strip over the terminal says how each one was found: it went on, it had stopped, or there is still no connection and why. {#reconnection}
+- If the session had stopped, you choose: ask it to go on, start from scratch or leave it. {#reconnection}
+- If the server restarts while you are connected, the session opens again by itself. {#reconnection}
+
 ## 0.34.0 · 2026-12-29
 
 - The changelog has a search box and, on the left, a list to go straight to a version or to a topic, with the same sections as the manual. {#version}

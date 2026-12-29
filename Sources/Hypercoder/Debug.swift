@@ -99,7 +99,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · wrap · threads · mac-access <off|read|full|example> · work-mode · cloud <agent> <task> · bring · to-host <id> · to-mac <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · wrap · threads · mac-access <off|read|full|example> · work-mode · cloud <agent> <task> · bring · to-host <id> · to-mac <id> · link <mark> · woke · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -210,6 +210,8 @@ enum DebugSnapshot {
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }
                         case "to-host": if w.count > 1, let x = s.scannedSession(w[1]), let h = s.remoteHosts.first { s.continueOnHost(x, host: h, ask: false) }
+                        case "link": if let id = s.visibleSession, let t = s.terminals[id] { RemoteLinks.shared.take(w.dropFirst().joined(separator: " "), t, working: true) }
+                        case "woke": RemoteLinks.shared.retry(all: true)
                         case "to-mac": if w.count > 1, let r = s.remotes[w[1]] { s.continueHere(r, ask: false) }
                         case "note": // its state; with text, as if you chose that note
                             if let p = s.currentPath {

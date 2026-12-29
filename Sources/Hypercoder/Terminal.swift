@@ -365,6 +365,13 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     }
 
     private func titleChanged(_ title: String) {
+        if title.hasPrefix(RemoteLink.mark) {
+            guard remote != nil else { return }
+            RemoteLinks.shared.take(title, self, working: status == .busy)
+            // Opened again: what it was doing before no longer counts.
+            if case .resumed = RemoteLinks.shared.all[sessionId]?.news { status = .idle; AppStore.shared.forgetStatus(sessionId) }
+            return
+        }
         // They also spin it while starting; that isn't work you asked for.
         guard kind != .claude || remote != nil else { return }
         let new = Self.agentStatus(title: title)

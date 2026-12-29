@@ -506,7 +506,8 @@ final class AppStore {
             for p in paths where p != currentPath { rescan(p) }
         }
         if ticks % 20 == 9 { saveOpenSessions() }
-        if ticks == 2 { restoreOpenSessions() }
+        if ticks % 10 == 7 { RemoteLinks.shared.tick() }
+        if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch() }
         if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
         if ticks > 5, ticks % 4 == 1, NSApp.modalWindow == nil { orderProjects() }
         if ticks % 10 == 2, showMemory {
@@ -1383,7 +1384,9 @@ final class AppStore {
     }
 
     /// `opening`: more arguments for a new session (its first message, among them). They are not used again when it resumes.
-    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = []) {
+    /// `expected`: it was open when Hypercoder quit.
+    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = [], expected: Bool = false) {
+        if let r = remotes[id], !r.isCloud { RemoteLinks.shared.opening(id, expected: expected) }
         showThreads = false
         manualAt = nil
         ActivityLog.write(resume ? "session-open" : "session-new", project: project, "id=\(id)", "agent=\(kind.rawValue)", "cwd=\(cwd)", "current=\(currentPath ?? "-")")
@@ -1399,6 +1402,7 @@ final class AppStore {
                 let s = AppStore.shared
                 // Already resumed in another terminal: this is just the old process ending.
                 guard s.terminals[t.sessionId] === t else { return }
+                RemoteLinks.shared.closed(t.sessionId)
                 s.attention.remove(t.sessionId)
                 s.lastStatus[t.sessionId] = nil
                 s.handledPrompt[t.sessionId] = nil
@@ -1760,6 +1764,25 @@ final class AppStore {
         notify(sessionId: id, project: r.project, title: r.title, body: n.title + (n.path.isEmpty ? "" : ": " + n.shown))
     }
 
+    // MARK: Connection of a session on a server
+
+    func linkNotice(_ r: RemoteSession, _ text: String) {
+        guard !NSApp.isActive || visibleSession != r.id else { return }
+        notify(sessionId: r.id, project: r.project, title: r.title, body: text)
+    }
+    func forgetStatus(_ id: String) { lastStatus[id] = nil; handledPrompt[id] = nil }
+
+    /// After a cut: it looks at what was left half done and goes on.
+    func goOn(_ t: TerminalSession) {
+        t.view.send(txt: tr("The connection was cut and you were restarted. Check what was left half done and go on from there, without repeating what is already done."))
+        // Apart, so that it isn't taken for pasted text.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { MainActor.assumeIsolated { t.view.send(txt: "\r") } }
+    }
+    func startAgain(_ r: RemoteSession) {
+        RemoteLinks.shared.dismiss(r.id)
+        newSession(r.kind, on: r.host)
+    }
+
     private func tab(of cwd: String) -> String { projects.first { isInside(cwd, $0.path) }?.path ?? cwd }
 
     private func notify(sessionId: String, project: String, title given: String? = nil, body: String? = nil) {
@@ -2027,7 +2050,7 @@ final class AppStore {
                 continue
             }
             launch(id: id, project: project, cwd: cwd, resume: true,
-                   kind: AgentKind(rawValue: s["kind"] ?? "claude") ?? .claude)
+                   kind: AgentKind(rawValue: s["kind"] ?? "claude") ?? .claude, expected: true)
         }
         selection = keepSelection
         save()

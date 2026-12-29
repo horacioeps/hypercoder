@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.35.0 · 2026-12-29
+
+- Las sesiones de un servidor vuelven a conectar al momento cuando el Mac despierta o vuelve la red, y una franja sobre el terminal dice cómo estaba cada una: ha seguido, se había parado, o aún no hay conexión y por qué. {#reconnection}
+- Si la sesión se había parado, eliges: pedirle que siga, empezar de cero o dejarla. {#reconnection}
+- Si el servidor se reinicia mientras estás conectado, la sesión se abre otra vez sola. {#reconnection}
+
 ## 0.34.0 · 2026-12-29
 
 - La lista de cambios tiene un buscador y, a la izquierda, un índice para ir directo a una versión o a un tema, con los mismos apartados que el manual. {#version}

@@ -324,7 +324,7 @@ Añade otra máquina donde pueden correr las sesiones. Tienes que poder entrar e
 
 Escríbela como detrás de `ssh`: `usuario@máquina`, o su nombre en `~/.ssh/config`. Tiene que ser Linux y tener `tmux` y los agentes instalados y con la sesión iniciada.
 
-Cada sesión tiene allí su carpeta, `~/Hypercoder-remote-mac/<proyecto>/<sesión>`. Si el proyecto ya tenía una en `~/hypercoder`, sus sesiones nuevas trabajan en esa. Si se corta la conexión, o cierras el Mac, siguen, e Hypercoder vuelve a conectar solo. Si tu servidor necesita una VPN, actívala antes.
+Cada sesión tiene allí su carpeta, `~/Hypercoder-remote-mac/<proyecto>/<sesión>`. Si el proyecto ya tenía una en `~/hypercoder`, sus sesiones nuevas trabajan en esa. Si tu servidor necesita una VPN, actívala antes.
 
 Una sesión nueva empieza preparada, y su terminal muestra cómo va:
 
@@ -334,6 +334,18 @@ Una sesión nueva empieza preparada, y su terminal muestra cómo va:
 - Lo que se editó en el servidor no se sustituye, y los ficheros que parecen tener claves no se llevan.
 
 Cada parte se puede apagar en Ajustes → Terminal.
+
+### Si se pierde la conexión {#reconnection}
+
+La sesión sigue allí si se corta la conexión, el Mac se duerme o sales de Hypercoder. Hypercoder lo intenta otra vez cada pocos segundos, y al momento cuando el Mac despierta o vuelve la red. Una franja sobre el terminal dice cómo está:
+
+| Franja | Qué significa | Qué puedes hacer |
+|---|---|---|
+| Naranja, conexión perdida | Desde cuándo y, si se sabe, por qué. La etiqueta de la sesión también se pone naranja | «Probar ahora» o «Dejar de intentarlo» |
+| Verde, conectado otra vez | Ha seguido sin problemas, y si está trabajando o te espera | Nada: se quita en un minuto |
+| Naranja, la sesión se había parado | El servidor se reinició o su programa terminó. La conversación está abierta otra vez | «Pedirle que siga», «Empezar de cero» o «OK» |
+
+También recibes una notificación tras dos minutos sin conexión, y cuando una sesión se había parado.
 
 ### Ficheros en un servidor {#server-files}
 
@@ -637,7 +649,7 @@ Los problemas más habituales y qué hacer.
 | Qué pasa | Qué hacer |
 |---|---|
 | «No encuentro claude» | Instálalo e inicia sesión en una terminal. Si está en un sitio poco común, escribe su ruta en Ajustes → Terminal |
-| Una sesión de un servidor no conecta | Comprueba la conexión y si el servidor necesita VPN. Hypercoder lo intenta otra vez cada 5 segundos |
+| Una sesión de un servidor no conecta | Comprueba la conexión y si el servidor necesita VPN. Hypercoder lo intenta otra vez cada pocos segundos y [dice por qué](#reconnection) |
 | El chat no muestra nada nuevo | Mira la terminal con ⌘T: puede que el agente pregunte algo |
 | Falta un proyecto | Puede estar oculto: pulsa el botón de la [vista de trabajo](#work-view) |
 | Falta una sesión | Mira en «Pospuestas» y «Archivadas», al final de la lista |

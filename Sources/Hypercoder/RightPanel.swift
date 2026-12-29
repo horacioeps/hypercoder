@@ -388,7 +388,7 @@ struct RightPanel: View {
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
-                        if let host = store.remotes[id]?.host { HostTag(host: host) }
+                        if let host = store.remotes[id]?.host { HostTag(host: host, lost: RemoteLinks.shared.isLost(id)) }
                     }
                     Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (state.isEmpty ? "" : " · " + state))
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)

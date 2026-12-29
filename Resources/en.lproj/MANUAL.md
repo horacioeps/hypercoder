@@ -324,7 +324,7 @@ Adds another machine where sessions can run. You must be able to enter it over S
 
 Write it as you would after `ssh`: `user@machine`, or its name in `~/.ssh/config`. It must run Linux and have `tmux` and the agents installed and signed in.
 
-Each session has its own folder there, `~/Hypercoder-remote-mac/<project>/<session>`. If the project already had a folder in `~/hypercoder`, its new sessions work in that one. If the connection drops, or you close the Mac, they go on, and Hypercoder connects again by itself. If your server needs a VPN, turn it on first.
+Each session has its own folder there, `~/Hypercoder-remote-mac/<project>/<session>`. If the project already had a folder in `~/hypercoder`, its new sessions work in that one. If your server needs a VPN, turn it on first.
 
 A new session starts prepared, and its terminal shows how it goes:
 
@@ -334,6 +334,18 @@ A new session starts prepared, and its terminal shows how it goes:
 - What was edited on the server is not replaced, and files that seem to hold keys are not taken.
 
 Each part can be turned off in Settings → Terminal.
+
+### If the connection is lost {#reconnection}
+
+The session goes on there if the connection drops, the Mac sleeps or you quit Hypercoder. Hypercoder tries again every few seconds, and at once when the Mac wakes or the network returns. A strip over the terminal says how it is:
+
+| Strip | What it means | What you can do |
+|---|---|---|
+| Orange, connection lost | Since when, and why if known. The session's tag also turns orange | “Try Now” or “Stop Trying” |
+| Green, connected again | It went on without problems, and whether it is working or waiting for you | Nothing: it goes away in a minute |
+| Orange, the session had stopped | The server restarted or its program ended. The conversation is open again | “Ask It to Go On”, “Start from Scratch” or “OK” |
+
+You also get a notification after two minutes without connection, and when a session had stopped.
 
 ### Files on a server {#server-files}
 
@@ -637,7 +649,7 @@ The most usual problems, and what to do.
 | What happens | What to do |
 |---|---|
 | “claude was not found” | Install it and sign in from a terminal. If it is in an unusual place, write its path in Settings → Terminal |
-| A session on a server does not connect | Check the connection, and whether the server needs a VPN. Hypercoder tries again every 5 seconds |
+| A session on a server does not connect | Check the connection, and whether the server needs a VPN. Hypercoder tries again every few seconds and [says why](#reconnection) |
 | The chat shows nothing new | Look at the terminal with ⌘T: the agent may be asking something |
 | A project is missing | It may be hidden: press the [work view](#work-view) button |
 | A session is missing | Look in “Snoozed” and “Archived”, at the end of the list |

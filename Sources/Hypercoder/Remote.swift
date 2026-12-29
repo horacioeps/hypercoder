@@ -77,14 +77,19 @@ enum Remote {
         let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark")"
         let lost = tr("No connection to \(r.host). Trying again in 5 seconds… (does it need a VPN?)")
         let loop = """
+        said=$(mktemp); trap 'rm -f "$said"' EXIT
         ready=\(setup.isEmpty ? "yes" : "")
         while :; do
           if [ -z "$ready" ]; then \(setup.isEmpty ? ":" : setup.map(quote).joined(separator: " ")); [ $? -ne 255 ] && ready=yes; fi
+          : > "$said"
           if [ -n "$ready" ]; then
-            /usr/bin/ssh -t "$@"
+            began=$(date +%s)
+            /usr/bin/ssh -t "$@" 2>"$said"
             r=$?
-            [ $r -ne 255 ] && exit $r
+            # It ended, or it couldn't start. If tmux dies there (the server restarts), it is 1 after a while.
+            if [ $r -eq 0 ] || { [ $r -lt 128 ] && [ $(($(date +%s) - began)) -lt 10 ]; }; then cat "$said"; exit $r; fi
           fi
+          printf '\\033]2;hc-link|lost|%s\\007' "$(grep -v '^Killed by signal' "$said" | grep . | tail -1 | tr -d '[:cntrl:]' | cut -c1-200)"
           printf '\\033[?1049l\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?2004l\\r\\n%s\\r\\n' \(quote(lost))
           sleep 5
         done
@@ -272,6 +277,16 @@ enum Remote {
       [ "$now" = "$marked" ] || { "${tm[@]}" set -t "=hc-$1:" @hc "$now" 2>/dev/null && marked=$now; }
     }
 
+    # Tells Hypercoder how the session was found.
+    link() { printf '\033]2;hc-link|%s\007' "$1"; }
+    has_conversation() {
+      case "$1" in
+        claude) ls "$HOME"/.claude/projects/*/"$2.jsonl";;
+        codex) [ -s "$H/ids/$2" ];;
+        cursor) ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$2";;
+      esac >/dev/null 2>&1
+    }
+
     inner() {
       kind=$1 id=$2 dir=$3 theme=$4
       export COLORTERM=truecolor
@@ -341,7 +356,8 @@ enum Remote {
         # $$ is the connection; this ends with it.
         while sleep 1 && kill -0 $$ 2>/dev/null; do mark_claude "$i"; done </dev/null >/dev/null 2>&1 &
       fi
-      if "$@" has-session -t "=hc-$i" 2>/dev/null; then exec "$@" attach-session -d -t "=hc-$i"; fi
+      if "$@" has-session -t "=hc-$i" 2>/dev/null; then link alive; exec "$@" attach-session -d -t "=hc-$i"; fi
+      if has_conversation "$k" "$i"; then link "resumed|$(cut -d. -f1 /proc/uptime 2>/dev/null)"; else link new; fi
       exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
     }
 
@@ -356,15 +372,16 @@ struct HostTag: View {
     let host: String
     /// Just the icon, in a narrow list.
     var compact = false
+    var lost = false
     var body: some View {
         HStack(spacing: sp(3)) {
-            Image(systemName: host.isEmpty ? "cloud" : "server.rack").font(.system(size: fs(8)))
+            Image(systemName: lost ? "wifi.slash" : host.isEmpty ? "cloud" : "server.rack").font(.system(size: fs(8)))
             if !compact { Text(verbatim: host.isEmpty ? tr("Cloud") : host).font(.system(size: fs(9.5), weight: .semibold)) }
         }
         .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
-        .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.blue.opacity(0.18)))
+        .background(RoundedRectangle(cornerRadius: rad(3)).fill((lost ? Color.orange : Color.blue).opacity(lost ? 0.35 : 0.18)))
         .foregroundStyle(.secondary)
         .lineLimit(1).fixedSize()
-        .help(host.isEmpty ? tr("Runs in the cloud: it goes on even if you turn off the Mac") : tr("Runs on \(host): it goes on even if you quit Hypercoder or close the Mac"))
+        .help(lost ? tr("No connection with \(host). Hypercoder keeps trying") : host.isEmpty ? tr("Runs in the cloud: it goes on even if you turn off the Mac") : tr("Runs on \(host): it goes on even if you quit Hypercoder or close the Mac"))
     }
 }

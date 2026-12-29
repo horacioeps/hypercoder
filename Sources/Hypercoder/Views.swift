@@ -945,7 +945,7 @@ struct SessionRowView: View {
         if MacAccess.shared.count(row.id) > 0 { NoticeCount(n: MacAccess.shared.count(row.id)) }
         if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
         if agent, row.kind != .claude { AgentTag(kind: row.kind) }
-        if let host = row.host { HostTag(host: host, compact: compact) }
+        if let host = row.host { HostTag(host: host, compact: compact, lost: RemoteLinks.shared.isLost(row.id)) }
     }
 
     @ViewBuilder private var age: some View {
@@ -1074,6 +1074,7 @@ struct SessionDetail: View {
                         }
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
+                    LinkBanner(session: t)
                     ReviewBanner(id: id)
                     ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd)
                     if !t.running {
