@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.41.1 · 2026-12-29
+
+- «Noche» está ahora al lado de «Objetivos», que muestra lo que espera en su cola y la lee antes de estimar, para no proponer dos veces el mismo trabajo. {#goals}
+
 ## 0.41.0 · 2026-12-29
 
 - «Noche» (⌥⌘B, o su botón en la barra superior): una cola de tareas largas, ya estimadas y aprobadas por ti, que se hacen de una en una mientras duermes o cuando digas, con un freno en los límites de tus planes y los resultados esperándote por la mañana. {#night}

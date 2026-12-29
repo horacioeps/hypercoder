@@ -1290,3 +1290,10 @@ struct NightTests {
         #expect(!r.isRunning && r.final == "done" && r.data.steps.count == 3)
     }
 }
+
+struct GoalsReadTheNightTests {
+    @Test func theEstimateKnowsWhatIsWaiting() {
+        let without = GoalPlan.prompt(goal: "g", done: "", canEdit: false), with = GoalPlan.prompt(goal: "g", done: "", canEdit: false, waiting: ["Trees: plant them\nall"])
+        #expect(!without.contains("- Trees") && with.contains("- Trees: plant them all"))
+    }
+}

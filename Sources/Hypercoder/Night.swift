@@ -182,6 +182,11 @@ final class NightStore {
     var past: [NightTask] { tasks.filter { ![.queued, .running].contains($0.state) }.sorted { ($0.ended ?? .distantPast) > ($1.ended ?? .distantPast) } }
     var current: NightTask? { tasks.first { $0.state == .running } }
 
+    /// What Goals has to know before estimating another one in that project.
+    func waiting(in project: String) -> [String] {
+        tasks.filter { [.queued, .running].contains($0.state) && $0.project == project }.map { "\($0.option.name): \($0.goal)" }
+    }
+
     // MARK: Kept
 
     /// The copy used for testing has its own.

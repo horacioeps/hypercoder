@@ -1205,3 +1205,7 @@
 "The answer could not be read. Try again." = "No se pudo leer la respuesta. Inténtalo otra vez.";
 "Night: long tasks in a queue, for while you sleep or whenever you say" = "Noche: tareas largas en una cola, para mientras duermes o cuando digas";
 "Night: the queue of long tasks" = "Noche: la cola de tareas largas";
+"These other tasks of the same project are already waiting in the night queue. Take them into account: do not propose again what they will do, and say so if the goal repeats one or needs its result:" = "Estas otras tareas del mismo proyecto ya esperan en la cola de la noche. Tenlas en cuenta: no propongas otra vez lo que harán, y dilo si el objetivo repite una o necesita su resultado:";
+"The estimate takes into account those of this project, so as not to repeat them." = "La estimación tiene en cuenta las de este proyecto, para no repetirlas.";
+"For the night" = "Para la noche";
+"Open the Queue" = "Abrir la cola";

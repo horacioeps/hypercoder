@@ -25,10 +25,10 @@ struct FlowButtons: View {
             Button { AppStore.shared.openQuickChat() } label: { TopTab(icon: "bubble.left.and.bubble.right", name: "Quick Chat") }
                 .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
             button(.goals, "Goals", "target", tr("Goals: say what you want to achieve, choose how far to go, and the agents do it"))
+            button(.night, "Night", "moon.stars", tr("Night: long tasks in a queue, for while you sleep or whenever you say"), news: NightStore.shared.news)
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Workflows: run a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
             button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
-            button(.night, "Night", "moon.stars", tr("Night: long tasks in a queue, for while you sleep or whenever you say"), news: NightStore.shared.news)
             button(.usage, "Usage", "chart.bar.xaxis", tr("Usage: the tokens of each agent, by day, model, project and session"))
             button(.changelog, "Changelog", "list.bullet.clipboard", tr("What each version of Hypercoder brought"), about: "version")
             ManualButton()

@@ -25,9 +25,13 @@ struct GoalPlan: Equatable {
     var recommended: Int
     var why: String
 
-    static func prompt(goal: String, done: String, canEdit: Bool) -> String {
+    static func prompt(goal: String, done: String, canEdit: Bool, waiting: [String] = []) -> String {
         var p = tr("Someone wants to reach this goal in the project of this folder:") + "\n\n\(goal)\n\n"
         if !done.isEmpty { p += tr("This was already done towards it:") + "\n\n\(done.prefix(12_000))\n\n" }
+        if !waiting.isEmpty {
+            p += tr("These other tasks of the same project are already waiting in the night queue. Take them into account: do not propose again what they will do, and say so if the goal repeats one or needs its result:") + "\n\n"
+                + waiting.map { "- " + $0.prefix(600).replacingOccurrences(of: "\n", with: " ") }.joined(separator: "\n") + "\n\n"
+        }
         p += tr("Do not start the work. Look at the project just enough to estimate it, and propose three ways of doing it, of clearly different extent: a short one, a medium one and a long one. A coordinator will carry out the chosen one: in each round it gives work to several agents at the same time, and at the end it writes the result.")
         p += "\n\n" + (canEdit ? tr("The agents may change the files of the project; then they work one at a time.") : tr("The agents can only read the files and search the web: what they deliver is text."))
         p += "\n\n" + tr("For each way say what the person will have at the end, what is left out, how many agents work in each round (1 to 6) and how many rounds are needed (1 to 5). Do not make any bigger than the goal needs. Recommend one and say why. Short, plain sentences, in the language of the goal.")
@@ -120,7 +124,7 @@ struct GoalCost: Equatable {
         let a = Asked(goal: goal, done: done, project: project, canEdit: canEdit)
         asked = a; plan = nil; failure = nil
         let step = FlowStep(name: tr("Goals"), agent: FlowStore.shared.swarm.coordinator)
-        execute(step, GoalPlan.prompt(goal: goal, done: a.done, canEdit: a.canEdit), project, { p in
+        execute(step, GoalPlan.prompt(goal: goal, done: a.done, canEdit: a.canEdit, waiting: NightStore.shared.waiting(in: project)), project, { p in
             DispatchQueue.main.async { MainActor.assumeIsolated { if self.asked == a { self.process = p } else { p.terminate() } } }
         }, { answer in
             DispatchQueue.main.async { MainActor.assumeIsolated { self.answered(a, answer) } }
@@ -215,8 +219,34 @@ struct GoalPane: View {
                     .disabled(g.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Text("Nothing starts yet: an agent looks at “\(project.name)” and estimates it. You choose.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            night
         }
         .font(.system(size: fs(12)))
+    }
+
+    /// What waits for the night, which the estimate also takes into account.
+    @ViewBuilder private var night: some View {
+        let list = (NightStore.shared.current.map { [$0] } ?? []) + NightStore.shared.queued
+        let shown = list.filter { !AppStore.shared.isHidden($0.project) }
+        if !shown.isEmpty {
+            VStack(alignment: .leading, spacing: sp(6)) {
+                HStack(spacing: sp(8)) {
+                    Label("For the night", systemImage: "moon.stars").font(.system(size: fs(13), weight: .semibold))
+                    Button("Open the Queue") { flows.panel = .night }.buttonStyle(.link)
+                }
+                ForEach(shown.prefix(6)) { t in
+                    HStack(spacing: sp(6)) {
+                        Image(systemName: t.state == .running ? "play.circle.fill" : "clock").foregroundStyle(t.state == .running ? Color.green : .secondary)
+                        Text(verbatim: t.option.name).lineLimit(1)
+                        Text(verbatim: ProjectNames.shown(t.project)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .help(t.goal)
+                }
+                if shown.count > 6 { Text("and \(shown.count - 6) more").foregroundStyle(.secondary) }
+                Text("The estimate takes into account those of this project, so as not to repeat them.").font(.system(size: fs(11))).foregroundStyle(.secondary)
+            }
+            .padding(.top, sp(8)).explains("night")
+        }
     }
 
     private func thinking(_ a: GoalStore.Asked) -> some View {

@@ -448,8 +448,23 @@ Each option says what you will have at the end, what is left out, about how long
 - You can go on with something else: a notification tells you when the options are ready, and another when the goal is finished.
 - The agents only read, unless you let them change files. Then they work one at a time.
 - “Go On With It”, once finished, estimates three more ways from that result.
+- Under the goal you see what is waiting in **Night**. The estimate reads the tasks of that project, so as not to propose the same work twice.
 
 The estimate is one more run of the coordinator. The time and the tokens come from what your last steps took; with fewer than five, the time is a rough figure and the tokens are not shown. If you quit Hypercoder while a goal is running, it stops.
+
+### Night {#night}
+
+A queue of long tasks that the agents do one after another while you sleep, or whenever you say. You approve each one before it enters, with its time and its use already estimated. Its shortcut is ⌥⌘B.
+
+There are two ways to fill the queue. In **Goals**, press “Leave It for the Night” in the option you like. Or press “Look for Long Tasks in My Projects”: an agent reads the lists of things to do of your projects (files such as TODO or ROADMAP, and the history) and proposes the long ones; you add those you want.
+
+- **Every night** makes it begin by itself at the time you choose. “Start Now” begins at any moment, and “Run Only This One” does a single task.
+- When the night ends, or a plan goes over the limit you allow, no other task begins. The one in progress finishes its round and ends with what it has. Cursor doesn't say how much of its plan is used, so it has no such brake.
+- A task that changes files waits while one of your sessions is working in the same project. The changes are left without commit, for you to review.
+- The Mac doesn't go to sleep while it works. It has to be open, and plugged in to begin by itself.
+- If Hypercoder closes halfway, the task goes back to the queue and it goes on when you open it again.
+
+In the morning, a notification and an orange dot on the button tell you that there are results. Each one shows what was done, what is left and what you have to decide.
 
 ### Workflows {#workflows}
 
@@ -577,20 +592,6 @@ How full the memory of this conversation is. When it gets near the end, the agen
 How much this session has used, and how much all the sessions of the same agent have used today. It helps you see which conversations are expensive.
 
 It counts what the agent reads as well as what it writes. In a long conversation the agent reads all of it again at each step, which is why long sessions use much more. Cursor CLI does not give this figure.
-
-### Night {#night}
-
-A queue of long tasks that the agents do one after another while you sleep, or whenever you say. You approve each one before it enters, with its time and its use already estimated. Its shortcut is ⌥⌘B.
-
-There are two ways to fill the queue. In **Goals**, press “Leave It for the Night” in the option you like. Or press “Look for Long Tasks in My Projects”: an agent reads the lists of things to do of your projects (files such as TODO or ROADMAP, and the history) and proposes the long ones; you add those you want.
-
-- **Every night** makes it begin by itself at the time you choose. “Start Now” begins at any moment, and “Run Only This One” does a single task.
-- When the night ends, or a plan goes over the limit you allow, no other task begins. The one in progress finishes its round and ends with what it has. Cursor doesn't say how much of its plan is used, so it has no such brake.
-- A task that changes files waits while one of your sessions is working in the same project. The changes are left without commit, for you to review.
-- The Mac doesn't go to sleep while it works. It has to be open, and plugged in to begin by itself.
-- If Hypercoder closes halfway, the task goes back to the queue and it goes on when you open it again.
-
-In the morning, a notification and an orange dot on the button tell you that there are results. Each one shows what was done, what is left and what you have to decide.
 
 ### Usage {#usage}
 

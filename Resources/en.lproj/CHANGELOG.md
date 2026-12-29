@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.41.1 · 2026-12-29
+
+- “Night” is now beside “Goals”, which shows what is waiting in its queue and reads it before estimating, so as not to propose the same work twice. {#goals}
+
 ## 0.41.0 · 2026-12-29
 
 - “Night” (⌥⌘B, or its button in the top bar): a queue of long tasks, already estimated and approved by you, that are done one at a time while you sleep or when you say, with a brake on your plans' limits and the results waiting in the morning. {#night}
