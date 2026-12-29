@@ -506,7 +506,7 @@ The state of the project's repository: the branch, the files not committed yet, 
 
 ### Version {#version}
 
-The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list.
+The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list. Change its text size with the A buttons, or with ⌘+ and ⌘−.
 
 ## Memory {#memory}
 

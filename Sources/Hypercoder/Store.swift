@@ -991,6 +991,8 @@ final class AppStore {
     /// Where you left it.
     var manualLast: String?
     var manualScale = UserDefaults.standard.object(forKey: "manualScale") as? Double ?? 1 { didSet { defaults.set(manualScale, forKey: "manualScale") } }
+    /// Text of the list of changes; while you don't touch it, like the chat's.
+    var changelogScale = UserDefaults.standard.object(forKey: "changelogScale") as? Double ?? UserDefaults.standard.object(forKey: "fontScale") as? Double ?? 1 { didSet { defaults.set(changelogScale, forKey: "changelogScale") } }
     /// The card that explains a button when the mouse rests on it, and after how many seconds.
     var explainsButtons = UserDefaults.standard.object(forKey: "explainsButtons") as? Bool ?? true { didSet { defaults.set(explainsButtons, forKey: "explainsButtons") } }
     var explainAfter = UserDefaults.standard.object(forKey: "explainAfter") as? Double ?? 4 { didSet { defaults.set(explainAfter, forKey: "explainAfter") } }

@@ -32,36 +32,70 @@ struct Release: Identifiable, Equatable {
     }
 }
 
-/// Window opened from the version number and from the Help menu.
+/// Window opened from the top bar, the version number and the Help menu.
 struct ChangelogView: View {
+    @Environment(AppStore.self) private var store
+    /// Its text has its own size, like the manual's.
+    private func size(_ v: CGFloat) -> CGFloat { v * CGFloat(store.changelogScale) }
+
     var body: some View {
         let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("What’s new").font(.system(size: 20, weight: .semibold))
-                ForEach(Release.all) { r in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(verbatim: r.version).font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                            Text(verbatim: r.shownDate).font(.system(size: 12)).foregroundStyle(.secondary)
-                            if r.version == current { Text("the one you use").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.accentColor) }
-                        }
-                        ForEach(r.changes, id: \.self) { c in
+        VStack(spacing: 0) {
+            HStack(spacing: 2) {
+                Text("What’s new").font(.system(size: 15, weight: .semibold))
+                Spacer()
+                Button { store.zoomChangelog(-1) } label: { Text(verbatim: "A").font(.system(size: 11, weight: .medium)).frame(width: 26, height: 24).contentShape(Rectangle()) }
+                    .help("Smaller text (⌘-)").disabled(store.changelogScale <= AppStore.minScale)
+                Text(verbatim: "\(Int((store.changelogScale * 100).rounded())) %").font(.system(size: 12).monospacedDigit()).frame(minWidth: 44)
+                    .onTapGesture(count: 2) { store.zoomChangelog(0) }.help("Double-click: actual size (⌘0)")
+                Button { store.zoomChangelog(1) } label: { Text(verbatim: "A").font(.system(size: 17, weight: .medium)).frame(width: 26, height: 24).contentShape(Rectangle()) }
+                    .help("Larger text (⌘+)").disabled(store.changelogScale >= AppStore.maxScale)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 28).padding(.vertical, 10)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: size(26)) {
+                    ForEach(Release.all) { r in
+                        VStack(alignment: .leading, spacing: size(9)) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(verbatim: "•").foregroundStyle(.tertiary)
-                                Text(verbatim: c).fixedSize(horizontal: false, vertical: true)
+                                Text(verbatim: r.version).font(.system(size: size(17), weight: .semibold)).monospacedDigit()
+                                Text(verbatim: r.shownDate).font(.system(size: size(13))).foregroundStyle(.secondary)
+                                if r.version == current { Text("the one you use").font(.system(size: size(13), weight: .medium)).foregroundStyle(Color.accentColor) }
                             }
-                            .font(.system(size: 13))
+                            ForEach(r.changes, id: \.self) { c in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(verbatim: "•").foregroundStyle(.tertiary)
+                                    Text(Release.styled(c)).lineSpacing(size(3)).fixedSize(horizontal: false, vertical: true)
+                                }
+                                .font(.system(size: size(15)))
+                            }
                         }
                     }
                 }
+                .textSelection(.enabled)
+                .padding(28)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .textSelection(.enabled)
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minWidth: 420, idealWidth: 560, minHeight: 320, idealHeight: 640)
+        .frame(minWidth: 420, idealWidth: 720, minHeight: 320, idealHeight: 720)
     }
+}
+
+extension Release {
+    /// Paths and commands come between backticks.
+    static func styled(_ s: String) -> AttributedString {
+        (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+    }
+}
+
+extension AppStore {
+    func zoomChangelog(_ step: Int) {
+        let next = step == 0 ? 1 : changelogScale + Double(step) * 0.1
+        changelogScale = min(Self.maxScale, max(Self.minScale, (next * 10).rounded() / 10))
+    }
+    /// The window of the changes is the one in use.
+    var readsChangelog: Bool { NSApp.keyWindow?.identifier?.rawValue.contains("novedades") == true }
 }
 
 struct ChangelogMenuItem: View {

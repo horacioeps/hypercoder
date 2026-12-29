@@ -506,7 +506,7 @@ El estado del repositorio del proyecto: la rama, los ficheros sin commit y lo qu
 
 ### Versión {#version}
 
-La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista.
+La versión de Hypercoder que usas y cuándo se compiló. Haz clic para ver las novedades de cada una. El botón «Cambios» de la barra superior abre la misma lista. Cambia el tamaño de su letra con los botones A, o con ⌘+ y ⌘−.
 
 ## Memoria {#memory}
 

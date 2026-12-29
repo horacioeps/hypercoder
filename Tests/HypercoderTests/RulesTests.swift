@@ -989,3 +989,16 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(SuggestMemory.items("# T\n\nText\n- one\n  - two\n") == ["one", "two"])
     }
 }
+
+@Suite struct TypeScaleTests {
+    /// `fs` and `fc` give letter sizes, up to 20 with the type scale on: a width or a height asked of them comes out tiny.
+    @Test func theLetterSizesAreOnlyForLetters() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let folder = root.appendingPathComponent("Sources/Hypercoder")
+        for f in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where f.pathExtension == "swift" {
+            for (n, l) in try String(contentsOf: f, encoding: .utf8).components(separatedBy: "\n").enumerated() {
+                #expect(l.firstMatch(of: #/(?:[wW]idth|[hH]eight): *-?f[sc]\(/#) == nil, "\(f.lastPathComponent):\(n + 1)")
+            }
+        }
+    }
+}

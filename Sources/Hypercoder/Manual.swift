@@ -84,7 +84,7 @@ extension AppStore {
     }
 
     /// ⌘+ and ⌘− change the text you are reading: the manual's while it is open.
-    func zoomShown(_ step: Int) { if manualAt == nil { zoom(step) } else { zoomManual(step) } }
+    func zoomShown(_ step: Int) { if readsChangelog { zoomChangelog(step) } else if manualAt == nil { zoom(step) } else { zoomManual(step) } }
 }
 
 struct ManualMenuItem: View {

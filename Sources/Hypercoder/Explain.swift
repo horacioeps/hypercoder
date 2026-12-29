@@ -177,7 +177,8 @@ struct ExplanationCard: View {
             Text("Read more in the manual ›").font(.system(size: fs(12), weight: .medium)).foregroundStyle(Color.accentColor)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: fs(300), alignment: .leading)
+        // Not `fs`: that is for letters, and with the type scale on it goes up to 20 at most.
+        .frame(width: 300 * CGFloat(AppStore.shared.panelScale), alignment: .leading)
         .padding(12)
         .background(RoundedRectangle(cornerRadius: rad(9)).fill(Color(nsColor: .windowBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: rad(9)).strokeBorder(Color.primary.opacity(0.15), lineWidth: 1))

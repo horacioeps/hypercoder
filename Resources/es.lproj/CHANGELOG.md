@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.31.1 · 2026-12-29
+
+- Las tarjetas que explican un botón vuelven a tener su tamaño: con la norma «Tipografía» de Apariencia activada salían muy estrechas y muy altas.
+- La lista de cambios tiene la letra más grande, y se regula con los botones A de arriba o con ⌘+ y ⌘−.
+
 ## 0.31.0 · 2026-12-29
 
 - «Continuar en…» → «Este Mac» trae una sesión de Claude o Codex de tu servidor, con toda su conversación.

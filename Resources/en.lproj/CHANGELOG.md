@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.31.1 · 2026-12-29
+
+- The cards that explain a button have their right size again: with the “Typography” rule of Appearance on, they came out very narrow and very tall.
+- The list of changes has bigger text, and its size can be changed with the A buttons at the top or with ⌘+ and ⌘−.
+
 ## 0.31.0 · 2026-12-29
 
 - “Continue On…” → “This Mac” brings a Claude or Codex session from your server, with its whole conversation.

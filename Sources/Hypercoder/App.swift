@@ -105,9 +105,9 @@ struct HypercoderApp: App {
         .defaultPosition(.center)
 
         Window("What’s new", id: "novedades") {
-            ChangelogView()
+            ChangelogView().environment(AppStore.shared)
         }
-        .defaultSize(width: 560, height: 640)
+        .defaultSize(width: 720, height: 720)
         .defaultPosition(.center)
     }
 }

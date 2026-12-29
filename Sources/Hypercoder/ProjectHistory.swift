@@ -212,7 +212,7 @@ private struct HistoryRow: View {
                 Spacer(minLength: 0)
                 if let t = ProjectTasks.label(tasks) { Text(verbatim: t).font(.system(size: fs(11.5))).foregroundStyle(tasks == 0 ? .tertiary : .secondary).fixedSize() }
                 // In a column of its own, so the tasks line up.
-                if let note { Text(verbatim: note).font(.system(size: fs(11.5)).monospacedDigit()).foregroundStyle(.secondary).fixedSize().frame(minWidth: fs(30), alignment: .trailing) }
+                if let note { Text(verbatim: note).font(.system(size: fs(11.5)).monospacedDigit()).foregroundStyle(.secondary).fixedSize().frame(minWidth: 30 * CGFloat(AppStore.shared.panelScale), alignment: .trailing) }
             }
             .padding(.horizontal, sp(8)).padding(.vertical, sp(5))
             .contentShape(Rectangle())
