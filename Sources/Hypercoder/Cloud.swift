@@ -208,12 +208,16 @@ struct NewSessionChoices: View {
     }
 }
 
-/// «Continue in…» of a session of this Mac.
+/// «Continue on…» of a session of this Mac or of a server.
 struct ContinueItems: View {
     @Environment(AppStore.self) private var store
     let id: String
     var body: some View {
-        if store.remotes[id] == nil, let s = store.scannedSession(id) {
+        if let r = store.remotes[id] {
+            if !r.isCloud, r.kind != .cursor {
+                Menu("Continue On…") { Button("This Mac") { store.continueHere(r) } }.disabled(store.state(of: id) == .working)
+            }
+        } else if let s = store.scannedSession(id) {
             let kind = s.kind ?? .claude
             let hosts = kind == .cursor ? [] : store.remoteHosts
             let cloud = kind == .claude || (kind == .cursor && CursorCLISessions.isNewFormat(id))

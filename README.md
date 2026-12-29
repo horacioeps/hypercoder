@@ -87,7 +87,7 @@
 - **Access to this Mac:** a session on your server can use the files of this Mac without copying them. For each one you choose nothing (as it starts), reading your home folder without its keys, or the same permissions as a local session. The right panel compares both and shows what the session asked for and was not given, to allow it with one click.
 - **Claude's or Cursor's cloud:** those sessions are read on their web page; Claude's can also be messaged from here and brought to the Mac.
 - **“Continue With…”** (right click) goes on with a session in another agent, for example from Claude to Codex: a new session that knows what you asked for and what the last answer was.
-- **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to its cloud.
+- **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to its cloud. From your server, Claude and Codex also come back.
 
 ### Agents working together
 

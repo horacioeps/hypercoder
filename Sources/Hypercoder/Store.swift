@@ -1173,12 +1173,25 @@ final class AppStore {
     }
 
     /// Copies a Claude or Codex conversation to the other machine and goes on with it there.
-    func continueOnHost(_ s: ScannedSession, host: String, ask: Bool = true) {
+    func continueOnHost(_ s: ScannedSession, host: String) {
+        let project = projectPath(of: s)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let mine = ServerSetup.pending(project)
+            DispatchQueue.main.async { MainActor.assumeIsolated { AppStore.shared.continueOnHost(s, host: host, ask: true, mine: mine) } }
+        }
+    }
+    func continueOnHost(_ s: ScannedSession, host: String, ask: Bool, mine: (branch: String, uncommitted: Int, unpushed: Int)? = nil) {
         let name = title(of: s)
         if ask {
+            var text = [tr("The conversation is copied and goes on there. The one on this Mac is closed, not deleted.")]
+            if !serverClones || mine == nil { text.append(tr("The project's files aren't copied: its folder there is a different one.")) }
+            else {
+                text.append(tr("The project is cloned there from its repository, unless it already has a folder there."))
+                if let mine, let p = BringBack.pending(mine.uncommitted, mine.unpushed) { text.append(tr("⚠️ Only on this Mac: \(p). To have it there, cancel, commit and push.")) }
+            }
             let a = NSAlert()
             a.messageText = tr("Continue “\(name)” on \(host)?")
-            a.informativeText = tr("The conversation is copied and goes on there. The one on this Mac is closed, not deleted. The project's files aren't copied: its folder there is a different one.")
+            a.informativeText = text.joined(separator: "\n\n")
             a.addButton(withTitle: tr("Continue"))
             a.addButton(withTitle: tr("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
@@ -1218,6 +1231,66 @@ final class AppStore {
                 }
             }
         }
+    }
+
+    /// The other way: a Claude or Codex conversation of a server goes on here.
+    func continueHere(_ r: RemoteSession, ask: Bool = true) {
+        guard !r.isCloud, r.kind != .cursor else { return }
+        let project = r.project
+        DispatchQueue.global(qos: .userInitiated).async {
+            let found = BringBack.ask("look", r).flatMap(BringBack.parse)
+            let branch = ServerSetup.git(project, ["symbolic-ref", "--short", "HEAD"])
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let store = AppStore.shared
+                    guard let there = found?.there else { store.notBrought(r, tr("Its conversation was not found, or there is no connection (does it need a VPN?).")); return }
+                    guard !there.working else { store.notBrought(r, tr("It is working or waiting for your permission there. Try again when it finishes.")); return }
+                    guard FileManager.default.fileExists(atPath: project) else { store.notBrought(r, tr("The project's folder is not on this Mac.")); return }
+                    if ask {
+                        let a = NSAlert()
+                        a.messageText = tr("Continue “\(r.title ?? tr("New Session"))” on this Mac?")
+                        a.informativeText = BringBack.question(there, host: r.host, branchHere: branch)
+                        a.addButton(withTitle: tr("Continue"))
+                        a.addButton(withTitle: tr("Cancel"))
+                        guard a.runModal() == .alertFirstButtonReturn else { return }
+                    }
+                    store.takeHere(r)
+                }
+            }
+        }
+    }
+
+    private func takeHere(_ r: RemoteSession) {
+        let title = r.title ?? tr("New Session"), project = r.project
+        DispatchQueue.global(qos: .userInitiated).async {
+            var id: String?, failed = tr("Check the connection (does it need a VPN?) and try again.")
+            if let (there, d) = BringBack.ask("take", r).flatMap(BringBack.parse) {
+                if there.working { failed = tr("It is working or waiting for your permission there. Try again when it finishes.") } else {
+                    do {
+                        let c = try BringBack.copy(d, kind: r.kind, there: there, project: project, title: title)
+                        try BringBack.save(c, kind: r.kind, there: there, project: project)
+                        id = c.id
+                    } catch { failed = (error as? BringBack.Failure)?.text ?? error.localizedDescription }
+                }
+            }
+            DispatchQueue.main.async { [id, failed] in
+                MainActor.assumeIsolated {
+                    let store = AppStore.shared
+                    guard let id else { store.notBrought(r, failed); return }
+                    MacAccess.shared.bringMemory(r)
+                    // Closed there; opening it from the list resumes it.
+                    store.stop(r.id)
+                    Remote.end(r)
+                    store.launch(id: id, project: project, cwd: project, resume: true, kind: r.kind)
+                }
+            }
+        }
+    }
+
+    private func notBrought(_ r: RemoteSession, _ why: String) {
+        let e = NSAlert()
+        e.messageText = tr("Couldn't bring it from \(r.host)"); e.informativeText = why
+        e.runModal()
     }
 
     func newSession(_ kind: AgentKind, on host: String) {

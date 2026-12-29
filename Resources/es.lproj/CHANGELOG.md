@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.31.0 · 2026-12-29
+
+- «Continuar en…» → «Este Mac» trae una sesión de Claude o Codex de tu servidor, con toda su conversación.
+- Antes de cambiar una sesión de sitio, un aviso dice qué está sin commit o sin subir.
+
 ## 0.30.0 · 2026-12-29
 
 - «Sugerir» (⌥⌘G), en la barra bajo el prompt: cuatro maneras de seguir lo que escribes, según la sesión, el proyecto y tus otros proyectos. Elige una del 1 al 4 y se escribe, sin enviarse.

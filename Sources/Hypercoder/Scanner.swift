@@ -385,9 +385,10 @@ final class Scanner: @unchecked Sendable {
 
     /// The copy of the conversation, without saving it.
     static func forked(file: URL, atUserUuid: String?, title: String) throws -> (id: String, data: Data) {
-        let data = try Data(contentsOf: file)
+        try forked(data: Data(contentsOf: file), oldId: file.deletingPathExtension().lastPathComponent, atUserUuid: atUserUuid, title: title)
+    }
+    static func forked(data: Data, oldId: String, atUserUuid: String?, title: String) throws -> (id: String, data: Data) {
         var lines = data.split(separator: 10, omittingEmptySubsequences: false).map { Data($0) }
-        let oldId = file.deletingPathExtension().lastPathComponent
         if let target = atUserUuid {
             guard let i = lines.firstIndex(where: { $0.range(of: Data("\"uuid\":\"\(target)\"".utf8)) != nil }) else {
                 throw NSError(domain: "Hypercoder", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("That message was not found in the session.")])

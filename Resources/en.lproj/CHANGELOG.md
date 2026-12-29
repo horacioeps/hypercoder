@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.31.0 · 2026-12-29
+
+- “Continue On…” → “This Mac” brings a Claude or Codex session from your server, with its whole conversation.
+- Before a session changes place, a warning says what is without commit or push.
+
 ## 0.30.0 · 2026-12-29
 
 - “Suggest” (⌥⌘G), in the bar under the prompt: four ways to go on with what you are writing, from the session, the project and your other projects. Choose one with 1 to 4 and it is written, not sent.

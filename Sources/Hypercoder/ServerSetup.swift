@@ -80,7 +80,15 @@ struct ServerSetup: Codable {
         a.hasPrefix("git@github.com:") ? "https://github.com/" + a.dropFirst(15) : a.hasPrefix("ssh://git@github.com/") ? "https://github.com/" + a.dropFirst(21) : a
     }
 
-    private func git(_ args: String...) -> String? {
+    private func git(_ args: String...) -> String? { Self.git(project, args) }
+    /// Branch, files changed and commits not pushed of a project of this Mac; nil if it has no repository to clone.
+    static func pending(_ project: String) -> (branch: String, uncommitted: Int, unpushed: Int)? {
+        guard let top = git(project, ["rev-parse", "--show-toplevel"]), MacFiles.realPath(top) == MacFiles.realPath(project),
+              git(project, ["remote", "get-url", "origin"]).flatMap(address) != nil else { return nil }
+        return (git(project, ["symbolic-ref", "--short", "HEAD"]) ?? "", git(project, ["status", "--porcelain"])?.split(separator: "\n").count ?? 0,
+                git(project, ["rev-list", "--count", "HEAD", "--not", "--remotes=origin"]).flatMap(Int.init) ?? 0)
+    }
+    static func git(_ project: String, _ args: [String]) -> String? {
         ServerFiles.program("/usr/bin/git", ["-C", project] + args).map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
@@ -88,9 +96,9 @@ struct ServerSetup: Codable {
         guard let top = git("rev-parse", "--show-toplevel") else { r.notCloned = tr("the project is not a git repository"); return }
         guard MacFiles.realPath(top) == MacFiles.realPath(project) else { r.notCloned = tr("the project is only part of a git repository"); return }
         guard let url = git("remote", "get-url", "origin").flatMap(Self.address) else { r.notCloned = tr("the project has no remote repository"); return }
-        let branch = git("symbolic-ref", "--short", "HEAD") ?? ""
-        r.uncommitted = git("status", "--porcelain")?.split(separator: "\n").count ?? 0
-        r.unpushed = git("rev-list", "--count", "HEAD", "--not", "--remotes=origin").flatMap(Int.init) ?? 0
+        guard let mine = Self.pending(project) else { return }
+        let branch = mine.branch
+        (r.uncommitted, r.unpushed) = (mine.uncommitted, mine.unpushed)
         say(tr("Cloning the project…"))
         let words = [folder, url, Self.overHTTPS(url), branch, git("config", "--local", "user.name") ?? "", git("config", "--local", "user.email") ?? ""].map(Remote.quote).joined(separator: " ")
         let p = Process(), i = Pipe()

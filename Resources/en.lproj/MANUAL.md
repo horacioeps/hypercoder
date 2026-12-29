@@ -367,13 +367,15 @@ It works from any agent to any other, with sessions of this Mac. The message cou
 
 ### Continuing somewhere else {#continue-on}
 
-Takes a session of this Mac to a server or to the cloud, so that it goes on when you close the Mac. Right-click the session → “Continue On…”.
+Takes a session of this Mac to a server or to the cloud, so that it goes on when you close the Mac, or brings one from the server to this Mac. Right-click the session → “Continue On…”. It must not be working.
 
-- Claude can go to your server or to its cloud.
-- Codex can go to your server.
+- Claude can go to your server and come back, or go to its cloud.
+- Codex can go to your server and come back.
 - Cursor can go to its cloud.
 
-The one on this Mac is closed, not deleted. The files of the project are not copied to the server.
+The conversation is copied whole. The one left behind is closed, not deleted.
+
+The files of the project go through its repository: on the server it is cloned, and here you do a `git pull`. Before continuing, a warning says what is without commit or push, because it would stay behind.
 
 ## Several agents together {#several-agents}
 

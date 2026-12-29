@@ -367,13 +367,15 @@ Vale de cualquier agente a cualquier otro, con sesiones de este Mac. El mensaje 
 
 ### Continuar en otro sitio {#continue-on}
 
-Lleva una sesión de este Mac a un servidor o a la nube, para que siga cuando cierres el Mac. Clic derecho en la sesión → «Continuar en…».
+Lleva una sesión de este Mac a un servidor o a la nube, para que siga cuando cierres el Mac, o trae una del servidor a este Mac. Clic derecho en la sesión → «Continuar en…». No puede estar trabajando.
 
-- Claude puede ir a tu servidor o a su nube.
-- Codex puede ir a tu servidor.
+- Claude puede ir a tu servidor y volver, o ir a su nube.
+- Codex puede ir a tu servidor y volver.
 - Cursor puede ir a su nube.
 
-La de este Mac se cierra, pero no se borra. Los ficheros del proyecto no se copian al servidor.
+Se copia la conversación entera. La que se deja se cierra, pero no se borra.
+
+Los ficheros del proyecto van por su repositorio: en el servidor se clona y aquí haces un `git pull`. Antes de seguir, un aviso dice qué está sin commit o sin subir, porque se quedaría atrás.
 
 ## Varios agentes juntos {#several-agents}
 
