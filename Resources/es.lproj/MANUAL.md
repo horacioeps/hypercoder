@@ -270,6 +270,16 @@ Trabajan con la copia de GitHub de tu proyecto. Con Claude, sube tus cambios ant
 
 «Traer a este Mac» abre aquí una copia de la conversación y de su rama. El proyecto no puede tener cambios sin commit.
 
+### Continuar con otro agente {#continue-with}
+
+Sigue una conversación en un agente distinto, por ejemplo de Claude a Codex cuando Claude está cerca de su límite. Clic derecho en la sesión → «Continuar con…».
+
+- Se abre una sesión nueva en la misma carpeta. Su primer mensaje lleva lo último que pediste, la última respuesta y dónde está la conversación entera.
+- Te dice qué está hecho y qué falta, y luego te espera.
+- La primera sesión se queda como estaba. No dejes que las dos cambien los mismos ficheros a la vez.
+
+Vale de cualquier agente a cualquier otro, con sesiones de este Mac. El mensaje cuenta para los límites del agente nuevo, y su empresa recibe lo que dice el mensaje.
+
 ### Continuar en otro sitio {#continue-on}
 
 Lleva una sesión de este Mac a un servidor o a la nube, para que siga cuando cierres el Mac. Clic derecho en la sesión → «Continuar en…».

@@ -501,6 +501,7 @@ struct SessionActions: View {
     let cwd: String?
     var deletable = true
     var body: some View {
+        ContinueWithItems(id: id)
         ContinueItems(id: id)
         DayItems(id: id, title: title, cwd: cwd ?? store.currentPath ?? "")
         if store.isArchived(id) {

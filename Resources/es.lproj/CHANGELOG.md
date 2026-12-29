@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.21.0 · 2026-12-29
+
+- Sigue una sesión en otro agente: clic derecho → «Continuar con…» y elige Claude, Codex o Cursor. La sesión nueva recibe lo último que pediste, la última respuesta y dónde está la conversación entera, te dice qué falta y espera. La primera se queda como estaba.
+
 ## 0.20.0 · 2026-12-28
 
 - Si dejas el ratón quieto 4 segundos sobre un botón, una tarjeta explica lo que es. Haz clic en la tarjeta para leer más en el manual. El tiempo se cambia, o se quita, en Ajustes → Ayuda.

@@ -270,6 +270,16 @@ They work on the GitHub copy of your project. For Claude, push your changes befo
 
 “Bring to This Mac” opens a copy of the conversation and its branch here. The project cannot have uncommitted changes.
 
+### Continuing with another agent {#continue-with}
+
+Goes on with a conversation in a different agent, for example from Claude to Codex when Claude is near its limit. Right-click the session → “Continue With…”.
+
+- A new session opens in the same folder. Its first message has the last things you asked for, the last answer and where the whole conversation is.
+- It tells you what is done and what is left, and then waits for you.
+- The first session stays as it was. Don't let both change the same files at once.
+
+It works from any agent to any other, with sessions of this Mac. The message counts towards the limits of the new agent, and its company gets what the message says.
+
 ### Continuing somewhere else {#continue-on}
 
 Takes a session of this Mac to a server or to the cloud, so that it goes on when you close the Mac. Right-click the session → “Continue On…”.

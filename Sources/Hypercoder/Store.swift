@@ -1035,13 +1035,7 @@ final class AppStore {
             return
         default: break // Codex has no cloud from here: this Mac
         }
-        if kind != .claude, AgentProgram.command(kind, id: nil, env: ShellEnv.get().env) == nil {
-            let a = NSAlert()
-            a.messageText = tr("\(kind.label) was not found")
-            a.informativeText = tr("Install it and sign in from a terminal with “\(kind.resumeCommand(id: "").program)”. Then try again.")
-            a.runModal()
-            return
-        }
+        guard isInstalled(kind) else { return }
         launch(id: UUID().uuidString.lowercased(), project: project, cwd: project, resume: false, kind: kind)
     }
 
@@ -1141,7 +1135,7 @@ final class AppStore {
         return nil
     }
 
-    private func projectPath(of s: ScannedSession) -> String { projects.first { isInside(s.cwd, $0.path) }?.path ?? s.cwd }
+    func projectPath(of s: ScannedSession) -> String { projects.first { isInside(s.cwd, $0.path) }?.path ?? s.cwd }
 
     func continueInCloud(_ s: ScannedSession) {
         let kind = s.kind ?? .claude, name = title(of: s)
@@ -1271,7 +1265,7 @@ final class AppStore {
         }
     }
 
-    /// `opening`: more arguments for a new Claude session (its first message, among them). They are not used again when it resumes.
+    /// `opening`: more arguments for a new session (its first message, among them). They are not used again when it resumes.
     func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = []) {
         showThreads = false
         manualAt = nil

@@ -374,6 +374,11 @@
 "New Session With…" = "Nueva sesión con…";
 "This Mac" = "Este Mac";
 "Continue On…" = "Continuar en…";
+"Continue With…" = "Continuar con…";
+"%@ (continued from %@)" = "%@ (sigue desde %@)";
+"I was doing this work with %@, in this same folder, and I go on with you." = "Estaba haciendo este trabajo con %@, en esta misma carpeta, y sigo contigo.";
+"The whole conversation is in this file, one JSON object per line, in case you need a detail (search in it, it can be very long):" = "La conversación entera está en este fichero, un objeto JSON por línea, por si necesitas un detalle (busca dentro, puede ser muy largo):";
+"Look at what you need to know where the work is. Then tell me in a few lines what is done and what is left, and wait for me: don't change anything yet." = "Mira lo que necesites para saber en qué punto está el trabajo. Luego dime en pocas líneas qué está hecho y qué falta, y espérame: no cambies nada todavía.";
 "Go on where you left off." = "Continúa donde lo dejaste.";
 "Continue “%@” on %@?" = "¿Continuar «%@» en %@?";
 "The conversation is copied and goes on there. The one on this Mac is closed, not deleted. The project's files aren't copied: its folder there is a different one." = "Se copia la conversación y sigue allí. La de este Mac se cierra, pero no se borra. Los ficheros del proyecto no se copian: allí su carpeta es otra.";

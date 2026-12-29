@@ -196,6 +196,7 @@ enum DebugSnapshot {
                         case "cloud": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = s.currentPath { s.startInCloud(k, task: w.dropFirst(2).joined(separator: " "), project: p) }
                         case "bring": if let r = s.remotes.values.first(where: { $0.url != nil }) { s.bringHere(r) }
                         case "to-host": if w.count > 1, let x = s.scannedSession(w[1]), let h = s.remoteHosts.first { s.continueOnHost(x, host: h, ask: false) }
+                        case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }
                         case "type": if w.count > 1, let t = s.terminals[w[1]] { t.view.send(txt: w.dropFirst(2).joined(separator: " ") + "\r") }

@@ -821,3 +821,18 @@ private func live(name: String?, source: String?) -> LiveInfo {
         }
     }
 }
+
+@Suite struct ContinueWithTests {
+    @Test func handOverSaysWhatWasAskedAndWhereTheRestIs() {
+        let messages = [PreviewMessage(id: 1, kind: .user, text: "Water\nthe roses"), PreviewMessage(id: 2, kind: .assistant, text: "Done."),
+                        PreviewMessage(id: 3, kind: .user, text: String(repeating: "a", count: 900)), PreviewMessage(id: 4, kind: .assistant, text: String(repeating: "b", count: 5000) + "END")]
+        let text = HandOver.text(title: "Garden", from: .claude, messages: messages, file: URL(fileURLWithPath: "/Users/x/a.jsonl"))
+        #expect(text.hasPrefix("Garden ("))
+        #expect(text.contains("- Water the roses\n"))
+        #expect(!text.contains(String(repeating: "a", count: 501)))
+        #expect(text.contains("END") && !text.contains(String(repeating: "b", count: 4001)))
+        #expect(text.contains("/Users/x/a.jsonl"))
+        // Cursor's is a database: naming it would send the agent to read what it can't.
+        #expect(!HandOver.text(title: "Garden", from: .cursor, messages: [], file: URL(fileURLWithPath: "/Users/x/store.db")).contains("store.db"))
+    }
+}

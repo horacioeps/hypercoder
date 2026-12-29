@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.21.0 · 2026-12-29
+
+- Go on with a session in another agent: right-click it → “Continue With…” and choose Claude, Codex or Cursor. The new session gets the last things you asked for, the last answer and where the whole conversation is, tells you what is left, and waits. The first one stays as it was.
+
 ## 0.20.0 · 2026-12-28
 
 - Leave the mouse still on a button for 4 seconds and a card explains what it is. Click the card to read more in the manual. You can change the time or turn it off in Settings → Help.

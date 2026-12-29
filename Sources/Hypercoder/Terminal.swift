@@ -497,9 +497,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)] + opening
         } else {
             unidentified = !resume
+            if !opening.isEmpty { asked = true } // it starts with a message already sent
             let cmd = AgentProgram.command(kind, id: resume ? sessionId : nil, env: env)
             exe = cmd?.path ?? kind.resumeCommand(id: "").program
-            args = cmd?.args ?? []
+            args = (cmd?.args ?? []) + opening
             if kind == .cursor, env["GROK_THEME"] == nil {
                 let settings = try? String(contentsOf: Paths.home.appendingPathComponent(".grok/config.toml"), encoding: .utf8)
                 followsTheme = MainActor.assumeIsolated { AppStore.shared.claudeTheme == "auto" }

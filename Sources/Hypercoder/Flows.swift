@@ -627,13 +627,7 @@ final class FlowStore {
         let store = AppStore.shared
         var last: [PreviewMessage] = store.conversations[id] ?? []
         if last.isEmpty, let file = store.file(of: id, in: project) {
-            last = store.scanner.queue.sync {
-                switch kind {
-                case .claude: return store.scanner.preview(file: file)
-                case .codex: return CodexSessions.preview(file: file)
-                case .cursor: return CursorCLISessions.preview(db: file)
-                }
-            }
+            last = store.messages(of: kind, file: file)
         }
         origin = id; originTitle = title
         let text = Self.starting(last)
