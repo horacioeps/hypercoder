@@ -42,6 +42,8 @@ struct ChatPane: View {
     let project: Project
     @State private var draft = ""
     @State private var images: [URL] = []
+    /// Answer ⌘↑ has gone to.
+    @State private var jumped: Int?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -69,11 +71,17 @@ struct ChatPane: View {
                     .frame(maxWidth: .infinity)
                 }
                 .onChange(of: msgs.last?.id) { old, _ in
+                    jumped = nil
                     if old == nil { toEnd(proxy) } else {
                         withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("fin", anchor: .bottom) }
                     }
                 }
                 .onAppear { toEnd(proxy) }
+                .onChange(of: store.chatJump) { _, j in
+                    guard let j else { return }
+                    store.chatJump = nil
+                    jump(j.up, msgs, proxy)
+                }
             }
             .overlay(alignment: .bottomLeading) {
                 if Suggestions.shared.session == id { SuggestCard().padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(2)) }
@@ -130,6 +138,17 @@ struct ChatPane: View {
         proxy.scrollTo("fin", anchor: .bottom)
         for delay in [0.1, 0.4] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo("fin", anchor: .bottom) }
+        }
+    }
+
+    private func jump(_ up: Bool, _ msgs: [PreviewMessage], _ proxy: ScrollViewProxy) {
+        guard up else { jumped = nil; toEnd(proxy); return }
+        let all = AnswerStart.answers(msgs).map(\.id)
+        guard let to = all.last(where: { id in jumped.map { id < $0 } ?? true }) ?? all.first else { return }
+        jumped = to
+        proxy.scrollTo(to, anchor: .top)
+        for delay in [0.1, 0.4] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { if jumped == to { proxy.scrollTo(to, anchor: .top) } }
         }
     }
 

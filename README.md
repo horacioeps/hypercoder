@@ -40,7 +40,7 @@
 | New sessions, and resuming old ones | ✓ | ✓ | ✓ |
 | Chat and terminal views | ✓ | ✓ | ✓ |
 | Status and notifications | ✓ | ✓ | ✓ |
-| Workflows and swarms | ✓ | ✓ | ✓ |
+| Goals, workflows and swarms | ✓ | ✓ | ✓ |
 | New sessions on your server (SSH) | ✓ | ✓ | ✓ |
 | New sessions in its cloud | ✓ | – | ✓ |
 | Sleep when idle | ✓ | – | – |
@@ -91,6 +91,7 @@
 
 ### Agents working together
 
+- **Goals (⌥⌘L):** say what you want to achieve. An agent looks at the project and proposes three ways, short, medium and long, with what each delivers, its time and its most runs. You choose one and the agents do it.
 - **Workflows:** draw with boxes and arrows which agents a prompt goes through, one after another or in parallel, and run it. “Chain Review”, “Consensus of Three”, “Review an Answer” and “Plan, Build and Review” come ready. From any session, the “Workflow” button hands over its last answer, and you can then take the result back.
 - **Review with another model (⌥⌘R):** a different agent checks the last work of the sessions waiting for you, in every project, and says how many faults it found in each; one click takes the review back to the session.
 - **Quick Chat (⌥⌘C):** chats for questions of no project, all in one place, with an agent that knows where your projects are and can read them.

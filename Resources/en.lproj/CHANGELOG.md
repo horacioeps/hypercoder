@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.38.0 · 2026-12-29
+
+- ⌘↑ goes to the start of the agent's answer, in the chat and in the terminal; again, to the one before. ⌘↓ comes back to the end. {#answer-start}
+- “Goals” (⌥⌘L, or its button in the top bar): you say what you want to achieve, choose one of three estimated ways of doing it, and the agents carry it out by themselves. {#goals}
+
 ## 0.37.0 · 2026-12-29
 
 - After a restart, the sessions that were working go on by themselves from where they were, and carry a round arrow until you write in them. You can turn it off, or change what they are told, in Settings → After a restart. {#cut}

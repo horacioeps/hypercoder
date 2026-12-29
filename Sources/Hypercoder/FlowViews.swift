@@ -19,6 +19,7 @@ struct FlowButtons: View {
         HStack(spacing: 6) {
             Button { AppStore.shared.openQuickChat() } label: { TopTab(icon: "bubble.left.and.bubble.right", name: "Quick Chat") }
                 .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
+            button(.goals, "Goals", "target", tr("Say what you want to achieve, choose how far to go, and the agents do it"))
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Runs a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("A coordinator divides the work among several agents"))
             ChangelogButton()
@@ -42,7 +43,7 @@ struct FlowButtons: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(help).explains(p == .swarms ? "swarms" : "workflows")
+        .help(help).explains(p.rawValue)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -78,18 +79,20 @@ struct FlowPane: View {
     @State private var selected: String?
 
     private var run: FlowRun? {
-        flows.run(panel == .swarms ? flows.shownSwarmRun : flows.shownWorkflowRun).flatMap { AppStore.shared.isHidden($0.data.project) ? nil : $0 }
+        flows.run(flows.shown(panel)).flatMap { AppStore.shared.isHidden($0.data.project) ? nil : $0 }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
-            if let run { runInfo(run) } else { input }
-            Divider()
-            canvas
-            Divider()
-            detail
+            if panel == .goals, run == nil { GoalPane(project: project) } else {
+                if let run { runInfo(run) } else { input }
+                Divider()
+                canvas
+                Divider()
+                detail
+            }
         }
         .background(readingSurface)
         .onChange(of: panel) { selected = nil }
@@ -101,7 +104,7 @@ struct FlowPane: View {
 
     private var header: some View {
         HStack(spacing: sp(10)) {
-            Image(systemName: panel == .swarms ? "circle.hexagongrid.fill" : "point.3.connected.trianglepath.dotted").foregroundStyle(Color.accentColor)
+            Image(systemName: panel == .goals ? "target" : panel == .swarms ? "circle.hexagongrid.fill" : "point.3.connected.trianglepath.dotted").foregroundStyle(Color.accentColor)
             if panel == .workflows {
                 Menu {
                     ForEach(flows.workflows) { w in
@@ -120,11 +123,13 @@ struct FlowPane: View {
                     Button("Delete…") { flows.deleteCurrent() }
                 } label: { Label("New workflow", systemImage: "plus").font(.system(size: fs(12))) }
                     .menuStyle(.button).buttonStyle(.borderless).fixedSize()
+            } else if panel == .goals {
+                Text("Goals").font(.system(size: fs(14), weight: .bold))
             } else {
                 Text(verbatim: "Agentic Swarm").font(.system(size: fs(14), weight: .bold))
             }
             Spacer(minLength: 0)
-            let past = flows.runs.filter { ($0.data.swarm != nil) == (panel == .swarms) && !AppStore.shared.isHidden($0.data.project) }
+            let past = flows.runs.filter { $0.data.panel == panel && !AppStore.shared.isHidden($0.data.project) }
             if !past.isEmpty {
                 Menu {
                     ForEach(past) { r in
@@ -190,7 +195,7 @@ struct FlowPane: View {
                     .foregroundStyle(r.wasStopped ? Color.secondary : r.failed ? .orange : .green)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: r.data.prompt).font(.system(size: fs(12))).lineLimit(2).help(r.data.prompt)
+                Text(verbatim: r.data.goal ?? r.data.prompt).font(.system(size: fs(12))).lineLimit(2).help(r.data.prompt)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(verbatim: ProjectNames.shown(r.data.project) + " · " + (r.isRunning ? tr("running") : r.wasStopped ? tr("stopped") : tr("finished")) + " · " + Self.time(r.data.started, r.data.ended))
                         .font(.system(size: fs(11))).foregroundStyle(.secondary)
@@ -198,9 +203,10 @@ struct FlowPane: View {
             }
             Spacer(minLength: 0)
             if r.isRunning { Button("Stop") { r.stop() } }
-            Button(panel == .swarms ? "New Goal" : "Back to the Design") {
-                if panel == .swarms { flows.shownSwarmRun = nil } else { flows.shownWorkflowRun = nil }
+            if panel == .goals, !r.isRunning, !r.final.isEmpty {
+                Button("Go On With It") { GoalStore.shared.goOn(r) }.help("Estimates three ways to go on from this result")
             }
+            Button(panel == .workflows ? "Back to the Design" : "New Goal") { flows.setShown(nil, panel) }
         }
         .padding(sp(16))
     }
@@ -215,7 +221,7 @@ struct FlowPane: View {
 
     @ViewBuilder private var canvas: some View {
         if let run {
-            FlowCanvas(steps: run.data.steps, results: run.data.results, start: panel == .swarms ? tr("Goal") : "Prompt", editable: false, selected: $selected)
+            FlowCanvas(steps: run.data.steps, results: run.data.results, start: panel == .workflows ? "Prompt" : tr("Goal"), editable: false, selected: $selected)
         } else if panel == .workflows {
             FlowCanvas(steps: flows.current?.steps ?? [], results: nil, start: "Prompt", editable: true, selected: $selected)
         } else {
@@ -499,22 +505,31 @@ struct StepForm: View {
     }
 }
 
+/// Who coordinates and who works: the same for the swarms and the goals.
+struct SwarmTeam: View {
+    @Environment(FlowStore.self) private var flows
+    var body: some View {
+        @Bindable var f = flows
+        HStack(spacing: sp(10)) { FieldLabel("Coordinator"); AgentPicker(agent: $f.swarm.coordinator) }
+        HStack(spacing: sp(10)) {
+            FieldLabel("Team")
+            ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { k in
+                let on = flows.swarm.team.contains(k)
+                Toggle(isOn: Binding(get: { on }, set: { v in
+                    let team = [AgentKind.claude, .codex, .cursor].filter { $0 == k ? v : flows.swarm.team.contains($0) }
+                    if !team.isEmpty { flows.swarm.team = team }
+                })) { Text(verbatim: k.short) }.toggleStyle(.checkbox)
+            }
+        }
+    }
+}
+
 struct SwarmForm: View {
     @Environment(FlowStore.self) private var flows
     var body: some View {
         @Bindable var f = flows
         VStack(alignment: .leading, spacing: sp(12)) {
-            HStack(spacing: sp(10)) { FieldLabel("Coordinator"); AgentPicker(agent: $f.swarm.coordinator) }
-            HStack(spacing: sp(10)) {
-                FieldLabel("Team")
-                ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { k in
-                    let on = flows.swarm.team.contains(k)
-                    Toggle(isOn: Binding(get: { on }, set: { v in
-                        let team = [AgentKind.claude, .codex, .cursor].filter { $0 == k ? v : flows.swarm.team.contains($0) }
-                        if !team.isEmpty { flows.swarm.team = team }
-                    })) { Text(verbatim: k.short) }.toggleStyle(.checkbox)
-                }
-            }
+            SwarmTeam()
             Stepper("Agents at once: \(flows.swarm.agents)", value: $f.swarm.agents, in: 1...6)
             Stepper("Rounds at most: \(flows.swarm.rounds)", value: $f.swarm.rounds, in: 1...5)
             Toggle("They can change files (then they work one at a time)", isOn: $f.swarm.canEdit)

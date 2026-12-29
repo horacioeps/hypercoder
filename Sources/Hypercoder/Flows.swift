@@ -203,7 +203,7 @@ struct SwarmPlan: Equatable {
 // MARK: Running an agent without a terminal
 
 enum HeadlessAgent {
-    struct Answer { var text = ""; var session: String?; var error: String? }
+    struct Answer { var text = ""; var session: String?; var error: String?; var tokens: Int? }
 
     /// Program and arguments. The instructions go through `promptFile` (Cursor) or the standard input (the others).
     static func command(_ s: FlowStep, claude: String, env: [String: String], promptFile: String, answerFile: String, session: String? = nil, only: String? = nil) -> (path: String, args: [String])? {
@@ -274,6 +274,14 @@ enum HeadlessAgent {
         }
     }
 
+    /// Codex counts what it kept from before inside the input; Claude, apart.
+    private static func tokens(_ usage: Any?) -> Int? {
+        guard let u = usage as? [String: Any] else { return nil }
+        func n(_ k: String) -> Int { (u[k] as? NSNumber)?.intValue ?? 0 }
+        let t = n("input_tokens") - n("cached_input_tokens") + n("cache_creation_input_tokens") + n("output_tokens")
+        return t > 0 ? t : nil
+    }
+
     static func answer(_ kind: AgentKind, out: String, err: String, file: String, code: Int32) -> Answer {
         var a = Answer()
         func object(_ s: Substring) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] }
@@ -283,6 +291,7 @@ enum HeadlessAgent {
             if let o = out.split(separator: "\n").reversed().lazy.compactMap({ object($0) }).first(where: { $0["type"] as? String == "result" }) {
                 a.text = o["result"] as? String ?? ""
                 a.session = o["session_id"] as? String
+                a.tokens = tokens(o["usage"])
                 if o["is_error"] as? Bool == true { a.error = [a.text, String(err.suffix(800))].filter { !$0.isEmpty }.joined(separator: "\n\n") }
             }
         case .codex:
@@ -290,6 +299,7 @@ enum HeadlessAgent {
             for l in out.split(separator: "\n") {
                 guard let o = object(l) else { continue }
                 if o["type"] as? String == "thread.started" { a.session = o["thread_id"] as? String }
+                if o["type"] as? String == "turn.completed" { a.tokens = tokens(o["usage"]) }
                 if o["type"] as? String == "turn.failed" || o["type"] as? String == "error" {
                     a.error = (o["error"] as? [String: Any])?["message"] as? String ?? o["message"] as? String ?? a.error
                 }
@@ -336,6 +346,8 @@ struct StepResult: Codable, Equatable {
     var session: String?
     var started: Date?
     var ended: Date?
+    /// Read and written, without what it kept from before.
+    var tokens: Int?
 }
 
 @MainActor @Observable
@@ -346,6 +358,9 @@ final class FlowRun: Identifiable {
         var swarm: SwarmSetup? = nil, started: Date, ended: Date? = nil, origin: String? = nil
         /// One of those of `CrossReview`: they end many at once, so they send no notification each.
         var review: Bool? = nil
+        /// What you wrote in Goals; `prompt` also has the extent you chose.
+        var goal: String? = nil
+        var panel: FlowPanel { goal != nil ? .goals : swarm != nil ? .swarms : .workflows }
     }
     private(set) var data: Saved
     @ObservationIgnored private var processes: [String: Process] = [:]
@@ -374,6 +389,7 @@ final class FlowRun: Identifiable {
     }
 
     func markAsReview() { data.review = true }
+    func markAsGoal(_ text: String) { data.goal = text; data.title = String(text.replacingOccurrences(of: "\n", with: " ").prefix(60)) }
 
     /// The answers nobody receives, which are the result.
     var final: String {
@@ -435,6 +451,7 @@ final class FlowRun: Identifiable {
         var r = result(s.id)
         r.ended = Date()
         r.session = a.session
+        r.tokens = a.tokens
         r.state = stopped ? .stopped : a.error == nil ? .done : .failed
         r.text = stopped ? "" : a.error ?? a.text
         data.results[s.id] = r
@@ -476,7 +493,7 @@ final class FlowRun: Identifiable {
 
 // MARK: Store
 
-enum FlowPanel: String { case workflows, swarms }
+enum FlowPanel: String { case goals, workflows, swarms }
 
 @MainActor @Observable
 final class FlowStore {
@@ -498,11 +515,17 @@ final class FlowStore {
     /// Run on screen in each panel; nil = the design.
     var shownWorkflowRun: String?
     var shownSwarmRun: String?
+    var shownGoalRun: String?
+    func shown(_ p: FlowPanel) -> String? { p == .goals ? shownGoalRun : p == .swarms ? shownSwarmRun : shownWorkflowRun }
+    func setShown(_ id: String?, _ p: FlowPanel) {
+        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id }
+    }
+    var pastSteps: [StepResult] { runs.prefix(20).flatMap { $0.data.results.values } }
 
     var current: Workflow? { workflows.first { $0.id == currentId } ?? workflows.first }
     var running: [FlowRun] { runs.filter(\.isRunning) }
     func run(_ id: String?) -> FlowRun? { id.flatMap { i in runs.first { $0.id == i } } }
-    func isRunning(_ p: FlowPanel) -> Bool { running.contains { ($0.data.swarm != nil) == (p == .swarms) } }
+    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking }
 
     private init() {
         workflows = load("workflows") ?? [FlowTemplate.chain, .consensus, .review, .build].map { $0.make() }
@@ -570,6 +593,7 @@ final class FlowStore {
     func start(_ p: FlowPanel, project: String) {
         let run: FlowRun
         switch p {
+        case .goals: return // it starts when you choose an option
         case .workflows:
             guard let w = current, !w.steps.isEmpty else { return }
             run = FlowRun(w, prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)
@@ -578,6 +602,17 @@ final class FlowStore {
             run = FlowRun(swarm: swarm, goal: goal.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)
             shownSwarmRun = run.id
         }
+        launch(run)
+    }
+
+    func startGoal(_ a: GoalStore.Asked, _ o: GoalOption) {
+        let run = FlowRun(swarm: o.setup(coordinator: swarm.coordinator, team: swarm.team, canEdit: a.canEdit), goal: GoalPlan.agreed(goal: a.goal, done: a.done, o), project: a.project)
+        run.markAsGoal(a.goal)
+        shownGoalRun = run.id
+        launch(run)
+    }
+
+    private func launch(_ run: FlowRun) {
         run.onEnd = { r in FlowStore.shared.ended(r) }
         runs.insert(run, at: 0)
         run.advance()
@@ -612,12 +647,13 @@ final class FlowStore {
     }
 
     func show(_ id: String) {
+        if id == GoalStore.notice { shownGoalRun = nil; panel = .goals; return }
         guard let r = run(id) else { return }
         if r.data.review == true { ReviewStore.shared.open(); return }
-        if r.data.swarm != nil { shownSwarmRun = id; panel = .swarms } else { shownWorkflowRun = id; panel = .workflows }
+        setShown(id, r.data.panel); panel = r.data.panel
     }
 
-    func stopAll() { for r in running { r.stop() } }
+    func stopAll() { for r in running { r.stop() }; if GoalStore.shared.isThinking { GoalStore.shared.cancel() } }
 
     /// Asks before cutting what is running; true = go on.
     func confirmStop() -> Bool {

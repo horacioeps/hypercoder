@@ -265,6 +265,7 @@ Debajo del cuadro donde escribes, en el chat y en la terminal, una fila de boton
 
 - [Dictar](#dictate), [Adjuntar](#attach) y tus [frases](#phrases).
 - [Modo y Modelo](#agent-mode) del agente, y Compactar, que resume la conversación.
+- [Principio](#answer-start), para leer desde arriba una respuesta larga.
 - Parar, solo mientras el agente trabaja.
 
 Con poco sitio se quitan primero los nombres y luego los atajos; el ratón sobre un botón dice los dos. Puedes ocultar la barra en Ajustes → Prompt: los atajos y el menú Prompt siguen valiendo.
@@ -314,6 +315,14 @@ Modo es lo mismo que ⇧Tab y sale en la vista de terminal, donde el agente dice
 Adjunta ficheros a tu mensaje. Las imágenes se ven sobre el texto, y el agente las ve también; de cualquier otro fichero se envía su ruta.
 
 Hay tres maneras: el botón «Adjuntar» (⇧⌘A), arrastrarlos al cuadro o pegar una imagen con ⌘V. La cruz de una imagen la quita. En la vista de terminal, ⌘V y ⌃V también pegan imágenes.
+
+### Principio de la respuesta {#answer-start}
+
+Cuando una respuesta es larga, ⌘↑ va a donde empieza, en el chat y en la terminal, para leerla desde arriba. Púlsalo otra vez para ir a la respuesta anterior.
+
+⌘↓ vuelve al final. El botón Principio de la barra bajo el prompt hace lo mismo que ⌘↑. Si tienes algo escrito en el cuadro del chat, las dos teclas se mueven por tu texto, como en cualquier otra aplicación.
+
+En las sesiones de un servidor, cuya conversación no está en este Mac, va a tu último mensaje.
 
 ### Enlaces {#links}
 
@@ -426,9 +435,21 @@ Los ficheros del proyecto van por su repositorio: en el servidor se clona y aqu�
 
 ## Varios agentes juntos {#several-agents}
 
-Hay trabajos que salen mejor con más de un agente: uno escribe y otro revisa. Hypercoder tiene dos maneras: los workflows, donde los pasos los decides tú, y los swarms, donde los decide un coordinador.
+Hay trabajos que salen mejor con más de un agente: uno escribe y otro revisa. Hypercoder tiene tres maneras: los objetivos, donde solo dices lo que quieres; los workflows, donde tú decides los pasos; y los swarms, donde los decide un coordinador.
 
-Los dos corren en este Mac y gastan de los límites de tus planes. Los agentes solo leen tus ficheros, salvo que les dejes cambiarlos.
+Todos corren en este Mac y gastan de los límites de tus planes. Los agentes solo leen tus ficheros, salvo que les dejes cambiarlos.
+
+### Objetivos {#goals}
+
+Escribes lo que quieres conseguir. Un agente mira el proyecto y propone tres maneras de hacerlo: una corta, una media y una larga. Tú eliges, y los agentes hacen el trabajo sin que sigas cada sesión. Su atajo es ⌥⌘L.
+
+Cada opción dice lo que tendrás al final, lo que queda fuera, cuánto tarda más o menos y cuántas ejecuciones puede usar como mucho. Una viene recomendada, con el motivo. Nada empieza hasta que pulsas «Empezar esta».
+
+- Puedes seguir con otra cosa: un aviso te dice cuándo están las opciones, y otro cuándo ha terminado el objetivo.
+- Los agentes solo leen, salvo que les dejes cambiar ficheros. Entonces trabajan de uno en uno.
+- «Seguir con él», una vez terminado, estima otras tres maneras a partir de ese resultado.
+
+La estimación es una ejecución más del coordinador. El tiempo y los tokens salen de lo que tardaron tus últimos pasos; con menos de cinco, el tiempo es una cifra aproximada y los tokens no salen. Si cierras Hypercoder con un objetivo en marcha, se para.
 
 ### Workflows {#workflows}
 

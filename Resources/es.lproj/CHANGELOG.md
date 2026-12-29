@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.38.0 · 2026-12-29
+
+- ⌘↑ va al principio de la respuesta del agente, en el chat y en la terminal; otra vez, a la anterior. ⌘↓ vuelve al final. {#answer-start}
+- «Objetivos» (⌥⌘L, o su botón en la barra superior): dices lo que quieres conseguir, eliges una de tres maneras ya estimadas y los agentes lo hacen solos. {#goals}
+
 ## 0.37.0 · 2026-12-29
 
 - Después de un reinicio, las sesiones que estaban trabajando siguen solas por donde iban, y llevan una flecha redonda hasta que escribes en ellas. Se puede quitar, o cambiar lo que se les dice, en Ajustes → Después de un reinicio. {#cut}

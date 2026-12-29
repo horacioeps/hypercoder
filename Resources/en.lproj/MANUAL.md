@@ -265,6 +265,7 @@ Under the box where you write, in the chat and in the terminal, a row of buttons
 
 - [Dictate](#dictate), [Attach](#attach) and your [phrases](#phrases).
 - [Mode and Model](#agent-mode) of the agent, and Compact, which summarizes the conversation.
+- [Answer Start](#answer-start), to read a long answer from the top.
 - Stop, only while the agent is working.
 
 With little room the names go first and then the shortcuts; the mouse over a button says both. You can hide the bar in Settings → Prompt: the shortcuts and the Prompt menu go on working.
@@ -314,6 +315,14 @@ Mode is the same as ⇧Tab and appears in the terminal view, where the agent say
 Attaches files to your message. Images are shown over the text, and the agent sees them; of any other file, its path is sent.
 
 There are three ways: the “Attach” button (⇧⌘A), dragging them to the box, or pasting an image with ⌘V. The cross on an image removes it. In the terminal view, ⌘V and ⌃V paste images too.
+
+### Start of the answer {#answer-start}
+
+When an answer is long, ⌘↑ goes to where it starts, in the chat and in the terminal, so you can read it from the top. Press it again to go to the answer before.
+
+⌘↓ comes back to the end. The Answer Start button of the bar under the prompt does the same as ⌘↑. If you have something written in the box of the chat, both keys move through your text, as in any other app.
+
+In sessions on a server, whose conversation is not on this Mac, it goes to your last message instead.
 
 ### Links {#links}
 
@@ -426,9 +435,21 @@ The files of the project go through its repository: on the server it is cloned, 
 
 ## Several agents together {#several-agents}
 
-Some work comes out better with more than one agent: one writes, another reviews. Hypercoder has two ways: workflows, where you decide the steps, and swarms, where a coordinator decides them.
+Some work comes out better with more than one agent: one writes, another reviews. Hypercoder has three ways: goals, where you only say what you want; workflows, where you decide the steps; and swarms, where a coordinator decides them.
 
-Both run on this Mac and count towards the limits of your plans. The agents only read your files, unless you let them change them.
+They all run on this Mac and count towards the limits of your plans. The agents only read your files, unless you let them change them.
+
+### Goals {#goals}
+
+You write what you want to achieve. An agent looks at the project and proposes three ways of doing it: a short one, a medium one and a long one. You choose, and the agents do the work without you following each session. Its shortcut is ⌥⌘L.
+
+Each option says what you will have at the end, what is left out, about how long it takes and how many runs it can use at most. One of them is recommended, with the reason. Nothing starts until you press “Start This One”.
+
+- You can go on with something else: a notification tells you when the options are ready, and another when the goal is finished.
+- The agents only read, unless you let them change files. Then they work one at a time.
+- “Go On With It”, once finished, estimates three more ways from that result.
+
+The estimate is one more run of the coordinator. The time and the tokens come from what your last steps took; with fewer than five, the time is a rough figure and the tokens are not shown. If you quit Hypercoder while a goal is running, it stops.
 
 ### Workflows {#workflows}
 

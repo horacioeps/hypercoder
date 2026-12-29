@@ -131,6 +131,15 @@ enum DebugSnapshot {
                             let f = FlowStore.shared, text = w.dropFirst().joined(separator: " ")
                             if let p = s.currentPath, let panel = f.panel { if panel == .swarms { f.goal = text } else { f.prompt = text }; f.start(panel, project: p) }
                         case "flow-from": if w.count > 1, let p = s.currentPath { FlowStore.shared.open(.workflows, from: w[1], title: s.scannedTitle(w[1]) ?? "", kind: s.row(w[1], in: p)?.kind ?? .claude, project: p) }
+                        case "goal": // estimates a goal; «choose» and a number picks an option; «on» goes on from the last one
+                            let g = GoalStore.shared
+                            FlowStore.shared.panel = .goals
+                            if w.count == 1 {}
+                            else if w.count > 2, w[1] == "choose", let i = Int(w[2]), let p = g.plan { g.choose(p.options[i]) }
+                            else if w.last == "on", let r = FlowStore.shared.runs.first { g.goOn(r) }
+                            else if w.count > 1, let p = s.currentPath { FlowStore.shared.shownGoalRun = nil; g.text = w.dropFirst().joined(separator: " "); g.estimate(project: p) }
+                            let r = FlowStore.shared.runs.first
+                            try? "\(g.isThinking) \(g.failure ?? "-") \(g.plan.map { "\($0)" } ?? "-")\nRUN \(r?.isRunning == true) \(r?.data.steps.map { "\($0.agent) \($0.name): \(r!.result($0.id).state) \(r!.result($0.id).tokens ?? 0)" } ?? [])\n\(r?.final ?? "")".write(toFile: path + ".goal.txt", atomically: true, encoding: .utf8)
                         case "flow-stop": FlowStore.shared.stopAll()
                         case "flow-insert": if w.count > 1, let r = FlowStore.shared.runs.first { FlowStore.shared.insert(r.final, into: w[1]) }
                         case "mouse": // from and to, in points from the top left of the window
@@ -162,6 +171,13 @@ enum DebugSnapshot {
                         case "system": // as if the Mac changed
                             s.systemIsDark = w.last == "dark"
                             try? (["\(s.claudeTheme) \(s.terminalIsLight)"] + s.terminals.values.map { "\($0.kind) light=\($0.isLight) reopen=\($0.needsTheme(light: s.terminalIsLight)) background=\($0.view.layer?.backgroundColor?.components ?? [])" }).joined(separator: "\n").write(toFile: path + ".system.txt", atomically: true, encoding: .utf8)
+                        case "answers": // how each answer of the session on screen begins, and how the last jump ended
+                            let m = s.visibleSession.flatMap { s.conversations[$0] } ?? []
+                            try? (AnswerStart.answers(m).map { AnswerStart.key($0.text) } + ["RESULT " + AnswerJump.shared.result]).joined(separator: "\n").write(toFile: path + ".answers.txt", atomically: true, encoding: .utf8)
+                        case "arrow": // ⌘↑ or ⌘↓, through the app's queue
+                            if let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+                               let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber, context: nil,
+                                                        characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: w.last == "up" ? 126 : 125) { NSApp.postEvent(e, atStart: false) }
                         case "press": // a shortcut (command|control and a letter), as if typed: it goes through the app's queue
                             if w.count > 2, let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
                                let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: w[1] == "control" ? .control : .command, timestamp: ProcessInfo.processInfo.systemUptime,
@@ -228,7 +244,7 @@ enum DebugSnapshot {
                             }
                         case "to-review": if w.count > 1 { s.setToReview(!s.toReview.contains(w[1]), w[1]) }
                         case "prompt": // an action of the bar, or the number of a phrase
-                            let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model, "suggest": .suggest]
+                            let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model, "suggest": .suggest, "answer-start": .answerStart, "answer-end": .answerEnd]
                             if w.count > 1, let a = all[w[1]] ?? Int(w[1]).map(PromptAction.phrase) { s.perform(a) }
                         case "suggestions": // what they are; with a number, chooses it; «no» closes them
                             let g = Suggestions.shared

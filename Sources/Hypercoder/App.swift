@@ -63,6 +63,8 @@ struct HypercoderApp: App {
                 Divider()
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .workflows ? nil : .workflows } } label: { Text(verbatim: "Workflows") }
                     .keyboardShortcut("w", modifiers: [.option, .command])
+                Button("Goals") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .goals ? nil : .goals } }
+                    .keyboardShortcut("l", modifiers: [.option, .command])
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
                     .keyboardShortcut("s", modifiers: [.option, .command])
                 Button("Your Days") { Journal.shared.open() }
@@ -164,6 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 MainActor.assumeIsolated { AppStore.shared.cycleActivity(back: event.keyCode == 126) }
                 return nil
             }
+            // ⌘↑ / ⌘↓: start of the agent's answer, and back to the end.
+            if mods == [.command], event.keyCode == 125 || event.keyCode == 126,
+               MainActor.assumeIsolated({ AppStore.shared.answerKey(up: event.keyCode == 126) }) { return nil }
             // ⌃⌘E: style Classic ↔ Apple.
             if mods == [.command, .control], event.charactersIgnoringModifiers?.lowercased() == "e" {
                 MainActor.assumeIsolated {

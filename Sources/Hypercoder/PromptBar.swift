@@ -23,7 +23,7 @@ enum Phrases {
 }
 
 enum PromptAction: Equatable {
-    case dictate, attach, stop, mode, compact, model, suggest, consensus
+    case dictate, attach, stop, mode, compact, model, suggest, consensus, answerStart, answerEnd
     case phrase(Int)
 }
 
@@ -77,6 +77,7 @@ extension AppStore {
         case .consensus:
             guard t.remote == nil else { say(tr("Only in sessions on this Mac")); return }
             Consensus.shared.toggle(id)
+        case .answerStart, .answerEnd: goToAnswer(up: a == .answerStart, in: t)
         case .phrase(let i):
             guard phrases.indices.contains(i) else { return }
             let p = Phrases.parse(phrases[i])
@@ -94,7 +95,7 @@ extension AppStore {
     }
 
     /// A line in the bar, for a moment.
-    private func say(_ text: String) {
+    func say(_ text: String) {
         promptNote = text
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { if AppStore.shared.promptNote == text { AppStore.shared.promptNote = nil } } }
     }
@@ -137,6 +138,7 @@ struct PromptBar: View {
                         }
                     }
             }
+            button(.answerStart, "Answer Start", "arrow.up.to.line", "⌘↑", names, keys, topic: "answer-start", help: tr("Goes to the start of the last answer; again, to the one before. ⌘↓ comes back to the end."))
             // In the chat there is nowhere to see which mode it is in.
             if !chat { button(.mode, "Mode", "arrow.triangle.2.circlepath", "⇧⇥", names, keys, topic: "agent-mode", help: tr("Next permission mode of the agent: ask, accept edits, plan…")) }
             button(.model, "Model", "cpu", "/model", names, keys, topic: "agent-mode", help: tr("Choose the model")) 
@@ -203,6 +205,10 @@ private struct PromptMenuItems: View {
         Button("Attach Files…") { store.perform(.attach) }.keyboardShortcut("a", modifiers: [.shift, .command])
         Button("Suggest How to Go On") { store.perform(.suggest) }.keyboardShortcut("g", modifiers: [.option, .command])
         Button("Turn Consensus On or Off") { store.perform(.consensus) }.keyboardShortcut("e", modifiers: [.option, .command])
+        Divider()
+        // Their keys are taken in App.swift, so they still move through a text you are writing.
+        Button("Go to the Start of the Answer   ⌘↑") { store.perform(.answerStart) }
+        Button("Go to the End   ⌘↓") { store.perform(.answerEnd) }
         Divider()
         ForEach(Array(store.phrases.prefix(9).enumerated()), id: \.offset) { i, p in
             Button { store.perform(.phrase(i)) } label: { Text(verbatim: String(p.prefix(60))) }

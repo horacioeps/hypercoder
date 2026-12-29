@@ -1103,3 +1103,65 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(ContinueRules.marked(["a": 1000, "b": 1000, "c": 1000], live: [info("a", prompted: 1_003_000), info("b", prompted: 1_090_000)]) == ["a", "c"])
     }
 }
+
+struct AnswerStartTests {
+    private func m(_ id: Int, _ k: PreviewMessage.Kind, _ t: String) -> PreviewMessage { PreviewMessage(id: id, kind: k, text: t) }
+
+    @Test func theAnswerIsTheLastTextOfEachTurn() {
+        let l = [m(1, .user, "hi"), m(2, .assistant, "Looking"), m(3, .tools, "Read"), m(4, .assistant, "Here it is"), m(5, .user, "more"), m(6, .assistant, "On it")]
+        #expect(AnswerStart.answers(l).map(\.id) == [4, 6])
+        #expect(AnswerStart.answers([m(1, .user, "hi")]).isEmpty)
+    }
+    @Test func itIsFoundWhateverTheLineBreaksAndSymbols() {
+        let key = AnswerStart.key("## The **garden** has [three](https://example.com/x) kinds of flowers\n\n- roses")
+        let rows = ["❯ what flowers are there?", "", "⏺ The garden has three", "  kinds of flowers", "", "  - roses"]
+        #expect(AnswerStart.visible(rows: rows, keys: ["other", key]).map(\.row) == [2])
+        #expect(AnswerStart.visible(rows: rows, keys: [""]).isEmpty)
+    }
+    @Test func ofTwoEqualAnswersTheLowestIsTheLast() {
+        let rows = ["⏺ Done.", "", "❯ again", "", "⏺ Done."]
+        let v = AnswerStart.visible(rows: rows, keys: ["done", "done"])
+        #expect(v.map(\.row) == [0, 4] && v.map(\.answer) == [0, 1])
+    }
+    @Test func yourLastMessageIsNotTheBoxNorTheOneKeptAtTheTop() {
+        let box = ["──────", "❯ half written", "──────"]
+        #expect(AnswerStart.lastPrompt(rows: ["❯ kept in sight", "text", "text", "text"] + box) == nil)
+        #expect(AnswerStart.lastPrompt(rows: ["text", "", "", "❯ my question", "answer"] + box) == 3)
+    }
+}
+
+@MainActor struct GoalTests {
+    private let json = #"Sure: {"options": [{"name": "Long", "delivers": "all", "agents": 9, "rounds": 4}, {"name": "Short", "delivers": "a bit", "leavesOut": "the rest", "agents": 1, "rounds": 1}, {"name": "Medium", "delivers": "most", "agents": 3, "rounds": 2}], "recommended": 3, "why": "enough"}"#
+
+    @Test func optionsGoFromShortToLongAndKeepTheRecommendedOne() throws {
+        let p = try #require(GoalPlan.read(json))
+        #expect(p.options.map(\.name) == ["Short", "Medium", "Long"] && p.recommended == 1 && p.why == "enough")
+        #expect(p.options[2].agents == 6) // never more than allowed
+        #expect(GoalPlan.read("no idea") == nil && GoalPlan.read(#"{"options": [{"name": "One", "delivers": "x"}]}"#) == nil)
+    }
+    @Test func theCostComesFromPastStepsOnceThereAreEnough() {
+        let s = SwarmSetup(agents: 3, rounds: 2)
+        let a = Date(timeIntervalSince1970: 0)
+        let past = (1...5).map { StepResult(state: .done, started: a, ended: a.addingTimeInterval(Double($0) * 20), tokens: $0 * 1000) }
+        #expect(GoalCost.of(s, past: []) == GoalCost(runs: 9, minutes: 15, tokens: nil))
+        #expect(GoalCost.of(s, past: past) == GoalCost(runs: 9, minutes: 5, tokens: 27_000))
+        #expect(GoalCost.of(SwarmSetup(agents: 3, rounds: 2, canEdit: true), past: past).minutes == 9)
+    }
+    @Test func withoutAnEstimateThereAreStillThreeOptionsAndCancellingForgetsIt() throws {
+        let g = GoalStore.shared
+        g.execute = { _, _, _, _, _ in }
+        g.text = "  water the garden "; g.estimate(project: "/tmp/garden")
+        let a = try #require(g.asked)
+        #expect(g.isThinking && a.goal == "water the garden")
+        g.answered(a, .init(text: "hello"))
+        #expect(g.plan?.options.count == 3 && g.failure != nil && !g.isThinking)
+        g.cancel()
+        g.answered(a, .init(text: json))
+        #expect(g.plan == nil && g.asked == nil)
+        g.text = ""
+    }
+    @Test func theCoordinatorKnowsTheAgreedExtent() {
+        let t = GoalPlan.agreed(goal: "G", done: "D", GoalOption(name: "Short", delivers: "a bit", leavesOut: "the rest", agents: 1, rounds: 1))
+        #expect(t.hasPrefix("G") && t.contains("D") && t.contains("a bit") && t.contains("the rest"))
+    }
+}

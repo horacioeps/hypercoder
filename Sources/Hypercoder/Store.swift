@@ -118,6 +118,7 @@ final class AppStore {
     }
     var ownPhrases: String? { didSet { defaults.set(ownPhrases, forKey: "phrases") } }
     var chatAsk: ChatAsk?
+    var chatJump: ChatJump?
     var promptNote: String?
     /// Sessions with the «To review» label.
     var toReview: Set<String> = [] { didSet { defaults.set(Array(toReview), forKey: "toReview") } }
@@ -258,7 +259,7 @@ final class AppStore {
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var scanning: Set<String> = []
     @ObservationIgnored private var conversationStamp: [String: Int] = [:]
-    @ObservationIgnored private var loadingConversation: Set<String> = []
+    @ObservationIgnored private(set) var loadingConversation: Set<String> = []
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private let defaults = UserDefaults.standard
 
