@@ -1,5 +1,16 @@
 # Novedades de Hypercoder
 
+## 0.42.0 · 2026-12-29
+
+- Plan (⌥⌘K): las tareas abiertas de un proyecto en árbol o en calendario, con lo que se puede hacer ya y lo que espera a otra cosa. Es el mismo plan en Faena y en Obsidian. {#plan}
+- Un agente puede proponer el orden y cuánto dura cada tarea; tú quitas lo que no te convenza antes de que se escriba. {#plan}
+- «Vuelven hoy» va debajo de «Trabajando» en el panel derecho, en un naranja más claro, para no confundirlas con «Te esperan». {#open-sessions}
+
+## 0.41.3 · 2026-12-29
+
+- Un chat rápido nuevo arranca enseguida: Claude ya no pregunta cada vez si confías en su carpeta. {#quick-chat}
+- Cuando Claude pregunta algo antes de arrancar, como si confías en una carpeta, el chat enseña la pregunta con sus opciones, y la lista de sesiones abiertas lo dice. {#chat-terminal}
+
 ## 0.41.2 · 2026-12-29
 
 - «Tus días» es ahora una parte de «Consumo», en el centro de la ventana, y ya no una tarjeta aparte con la mitad de las mismas cifras. Sus columnas, demasiado estrechas con el estilo Apple, tienen su ancho correcto. {#journal}

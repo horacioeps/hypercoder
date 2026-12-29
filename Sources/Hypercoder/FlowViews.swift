@@ -26,6 +26,7 @@ struct FlowButtons: View {
                 .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
             button(.goals, "Goals", "target", tr("Goals: say what you want to achieve, choose how far to go, and the agents do it"))
             button(.night, "Night", "moon.stars", tr("Night: long tasks in a queue, for while you sleep or whenever you say"), news: NightStore.shared.news)
+            if FaenaStore.shared.isOn { button(.plan, "Plan", "list.bullet.indent", tr("Plan: the tasks of this project in the order they can be done, the same as in Faena"), news: PlanStore.shared.proposal != nil && flows.panel != .plan) }
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Workflows: run a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
             button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
@@ -57,6 +58,7 @@ struct CenterPane: View {
         switch panel {
         case .helpers: HelpersPane(project: project)
         case .night: NightPane()
+        case .plan: PlanPane(project: project)
         case .usage: UsagePane()
         case .changelog: ChangelogView()
         case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)

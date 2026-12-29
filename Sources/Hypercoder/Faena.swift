@@ -12,6 +12,14 @@ struct FaenaTask: Decodable, Equatable, Identifiable {
     var start: String?
     /// What is written under the task.
     var notes: String?
+    var due: String?
+    var scheduled: String?
+    var parent: String?
+    /// Its name for other tasks (🆔), and those it waits for (⛔).
+    var uid: String?
+    var depends_on: [String]?
+    /// Project proposed for a loose task: the path of its note.
+    var proj: String?
 
     private static let link = try! NSRegularExpression(pattern: #"\s*\[▶ Claude[^\]]*\]\((?:cursor|vscode)://anthropic\.claude-code/open\?session=([0-9a-f-]+)\)"#)
 
@@ -118,10 +126,13 @@ final class FaenaStore {
         var r = URLRequest(url: url, timeoutInterval: 30)
         r.httpMethod = method
         r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        if !AppLanguage.isSpanish { r.setValue("en", forHTTPHeaderField: "X-Faena-Language") }
         if let body { r.httpBody = try JSONSerialization.data(withJSONObject: body); r.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let (data, response) = try await URLSession.shared.data(for: r)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
+            if path == "/tasks/plan", code == 404 { throw Failure(errorDescription: tr("The Faena server is too old for this: update it.")) }
+            if code == 400, let e = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let m = e["error"] as? String { throw Failure(errorDescription: m) }
             throw Failure(errorDescription: code == 409 ? tr("The task has changed in Obsidian. Try again.") : tr("Faena answers with error \(code)."))
         }
         return data
@@ -174,6 +185,12 @@ final class FaenaStore {
                 problem = nil
             } catch { problem = error.localizedDescription; await load() }
         }
+    }
+
+    /// Links between tasks, and dates: all or nothing (PlanPane.swift).
+    func plan(_ items: [[String: Any]]) async throws {
+        _ = try await call("POST", "/tasks/plan", ["items": items])
+        await load()
     }
 
     func link(_ session: String, to t: FaenaTask, project: String) {

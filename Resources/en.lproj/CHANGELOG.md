@@ -1,5 +1,16 @@
 # What’s new in Hypercoder
 
+## 0.42.0 · 2026-12-29
+
+- Plan (⌥⌘K): the open tasks of a project as a tree or a calendar, with what can be done now and what waits for something else. It is the same plan in Faena and in Obsidian. {#plan}
+- An agent can propose the order and how long each task takes; you take off what you don't agree with before it is written. {#plan}
+- “Back today” goes under “Working” in the right panel, in a paler orange, so as not to be taken for “Waiting for you”. {#open-sessions}
+
+## 0.41.3 · 2026-12-29
+
+- A new Quick Chat starts at once: Claude no longer asks each time whether to trust its folder. {#quick-chat}
+- When Claude asks something before starting, such as whether to trust a folder, the chat shows the question with its options, and the list of open sessions says so. {#chat-terminal}
+
 ## 0.41.2 · 2026-12-29
 
 - “Your days” is now a part of “Usage”, in the center of the window, and no longer a card apart with half of the same figures. Its columns, too narrow with the Apple style, have their right width. {#journal}

@@ -936,7 +936,7 @@ struct SessionRowView: View {
     }
 
     @ViewBuilder private var age: some View {
-        if DayStore.shared.returned[row.id] != nil { Image(systemName: "bell.fill").font(.system(size: fs(10))).foregroundStyle(.orange).help("Back today: you had snoozed it") }
+        if DayStore.shared.returned[row.id] != nil { Image(systemName: "bell.fill").font(.system(size: fs(10))).foregroundStyle(Color.backToday).help("Back today: you had snoozed it") }
         if let z = DayStore.shared.plan.snoozed[row.id] {
             Image(systemName: "clock.fill").font(.system(size: fs(10))).foregroundStyle(.secondary).help(tr("back: \(snoozeText(z.until))"))
         }

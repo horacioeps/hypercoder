@@ -1754,14 +1754,30 @@ final class AppStore {
 
     /// Answers a terminal question with options by pressing its number.
     func answer(_ id: String, option: String) {
-        terminals[id]?.view.send(txt: option)
-        terminals[id]?.clearDraft()   // a menu key, not unsent text
+        guard let t = terminals[id] else { return }
+        if let shown = prompts[id], shown.chosen != nil {
+            // Only if it is still asking the same.
+            guard let now = t.openingPrompt, now.question == shown.question, now.options.map(\.label) == shown.options.map(\.label),
+                  let from = now.chosen, let to = now.options.firstIndex(where: { $0.key == option }) else { return }
+            for n in 0..<abs(to - from) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08 * Double(n)) { t.view.send(txt: to > from ? "\u{1b}[B" : "\u{1b}[A") }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08 * Double(abs(to - from)) + 0.15) {
+                // It is about permissions: Enter only on the one you pressed.
+                if t.openingPrompt?.chosen == to { t.view.sendReturn() }
+                t.clearDraft()
+            }
+            prompts[id] = nil
+            return
+        }
+        t.view.send(txt: option)
+        t.clearDraft()   // a menu key, not unsent text
         prompts[id] = nil
     }
 
     private func updatePrompts() {
         guard let p = currentPath, let id = selection[p], let t = terminals[id], t.running else { return }
-        let found = TerminalPrompt.detect(in: t.view.getTerminal())
+        let found = t.openingPrompt ?? TerminalPrompt.detect(in: t.view.getTerminal())
         if prompts[id] != found { prompts[id] = found }
     }
 
@@ -1932,7 +1948,7 @@ final class AppStore {
         }
     }
 
-    /// Right panel list, in the same order: back today, cut, working, waiting for you, idle.
+    /// Right panel list, in the same order: cut, working, back today, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
         let now = Date().timeIntervalSince1970 * 1000
@@ -1940,9 +1956,9 @@ final class AppStore {
             l.status != "busy" && (attention.contains(l.sessionId) || l.status != "idle"
                                    || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
         }
-        let back = shownReturned.map(\.id), cut = back + shownCut.map(\.info.sessionId).filter { !back.contains($0) }, rest = all.filter { !cut.contains($0.sessionId) }
-        return cut.compactMap { id in all.first { $0.sessionId == id } }
-            + rest.filter { $0.status == "busy" } + rest.filter(waiting) + rest.filter { $0.status != "busy" && !waiting($0) }
+        let back = shownReturned.map(\.id), cut = shownCut.map(\.info.sessionId).filter { !back.contains($0) }, rest = all.filter { !cut.contains($0.sessionId) && !back.contains($0.sessionId) }
+        func these(_ ids: [String]) -> [LiveInfo] { ids.compactMap { id in all.first { $0.sessionId == id } } }
+        return these(cut) + rest.filter { $0.status == "busy" } + these(back) + rest.filter(waiting) + rest.filter { $0.status != "busy" && !waiting($0) }
     }
 
     /// ⌥⌘↓ / ⌥⌘↑: next / previous open session in any project (the right panel list).

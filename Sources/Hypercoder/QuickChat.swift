@@ -30,10 +30,20 @@ enum QuickChat {
     }
 
     /// Claude may read those folders without asking each time; not the files with keys. The rest of the Mac, asking.
-    static func settings(reads folders: [String]) -> Data {
-        let keys = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.kdbx", "id_rsa*", "id_ed25519*", "secrets*", "credentials*", "token*.json"]
-        let o: [String: Any] = ["permissions": ["allow": folders.map { "Read(/\($0)/**)" } + ["WebSearch", "WebFetch"], "deny": keys.map { "Read(//**/\($0))" }]]
-        return (try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data()
+    /// It gets them when it starts: in the folder's settings.json, it would ask each time whether to trust the folder.
+    static func permissions(reads folders: [String]) -> [String: [String]] {
+        ["allow": folders.map { "Read(/\($0)/**)" } + ["WebSearch", "WebFetch"], "deny": noKeys]
+    }
+    private static let noKeys = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.kdbx", "id_rsa*", "id_ed25519*", "secrets*", "credentials*", "token*.json"].map { "Read(//**/\($0))" }
+
+    /// Until 0.41 they were in that file. Takes it away if it is still as Hypercoder wrote it, and returns the folders it had.
+    static func takeOldSettings(_ folder: String) -> [String]? {
+        let f = URL(fileURLWithPath: folder).appendingPathComponent(".claude/settings.json")
+        guard let d = try? Data(contentsOf: f), let o = try? JSONSerialization.jsonObject(with: d) as? [String: [String: [String]]],
+              Set(o.keys) == ["permissions"], let p = o["permissions"], Set(p.keys) == ["allow", "deny"], p["deny"] == noKeys, let allow = p["allow"] else { return nil }
+        let folders = allow.filter { $0.hasPrefix("Read(/") && $0.hasSuffix("/**)") }.map { String($0.dropFirst(6).dropLast(4)) }
+        guard permissions(reads: folders)["allow"] == allow, (try? FileManager.default.removeItem(at: f)) != nil else { return nil }
+        return folders
     }
 
     /// The folders that hold several projects, and the projects that are in none of them.
@@ -44,15 +54,13 @@ enum QuickChat {
         return found.filter { f in !found.contains { $0 != f && isInside(f, $0) } }.sorted()
     }
 
-    static func prepare(_ folder: String, list: String, settings: Data) throws {
+    static func prepare(_ folder: String, list: String) throws {
         let fm = FileManager.default, u = URL(fileURLWithPath: folder)
-        try fm.createDirectory(at: u.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: u, withIntermediateDirectories: true)
         for n in ["CLAUDE.md", "AGENTS.md"] where !fm.fileExists(atPath: u.appendingPathComponent(n).path) {
             try rules.write(to: u.appendingPathComponent(n), atomically: true, encoding: .utf8)
         }
         try list.write(to: u.appendingPathComponent("my-projects.md"), atomically: true, encoding: .utf8)
-        // What you approve yourself goes to settings.local.json, which stays.
-        try settings.write(to: u.appendingPathComponent(".claude/settings.json"), options: .atomic)
     }
 }
 
@@ -72,6 +80,14 @@ extension AppStore {
     }
     func isQuickChat(_ path: String?) -> Bool { path.map { normPath($0) == quickChatFolder } ?? false }
 
+    /// What Claude may read in its sessions; nil in the other projects.
+    func quickChatPermissions(_ project: String) -> [String: [String]]? {
+        guard isQuickChat(project) else { return nil }
+        let old = QuickChat.takeOldSettings(quickChatFolder), d = UserDefaults.standard
+        if d.stringArray(forKey: "quickChatReads") == nil, let old { d.set(old, forKey: "quickChatReads") }
+        return QuickChat.permissions(reads: d.stringArray(forKey: "quickChatReads") ?? [])
+    }
+
     /// A new conversation in it.
     func openQuickChat() {
         let folder = quickChatFolder, open = projects.map(\.path), use = lastUse, cursor = useCursorRecents
@@ -83,8 +99,10 @@ extension AppStore {
             let list = paths.map { p in (name: ProjectNames.shown(p), path: p, titles: (scanned[p] ?? []).prefix(6).map { String(title(of: $0).prefix(100)) }) }
             let vault = ProjectNotes.shared.vault
             do {
-                try QuickChat.prepare(folder, list: QuickChat.list(list, vault: vault), settings: QuickChat.settings(reads: QuickChat.folders(of: paths) + (vault.map { [$0] } ?? [])))
+                try QuickChat.prepare(folder, list: QuickChat.list(list, vault: vault))
             } catch { promptNote = error.localizedDescription; NSSound.beep(); return }
+            _ = QuickChat.takeOldSettings(folder)
+            UserDefaults.standard.set(QuickChat.folders(of: paths) + (vault.map { [$0] } ?? []), forKey: "quickChatReads")
             UserDefaults.standard.set(folder, forKey: "quickChatFolder")
             if !projectKinds.isEmpty, kind(of: folder) == nil { setKind(.work, of: folder) }
             showPicker = false; showTasks = false

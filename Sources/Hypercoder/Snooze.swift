@@ -298,7 +298,7 @@ struct ReturnedBanner: View {
             let last = LastSaid.from(store.conversations[id] ?? [])
             VStack(alignment: .leading, spacing: sp(6)) {
                 HStack(spacing: sp(7)) {
-                    Image(systemName: "bell.fill").foregroundStyle(.orange)
+                    Image(systemName: "bell.fill").foregroundStyle(Color.backToday)
                     Text("Back today: you snoozed it until \(snoozeText(r.at)). What’s next?").font(.system(size: fs(12.5), weight: .semibold))
                     Spacer(minLength: 0)
                     Button { DayStore.shared.forgetReturned(id) } label: { Image(systemName: "xmark").font(.system(size: fs(10), weight: .semibold)).frame(width: 22, height: 22).contentShape(Rectangle()) }
@@ -363,4 +363,11 @@ extension AppStore {
             send(tr("Remind me in a few lines what we did last and what is still pending, and ask me what to do now. Don’t do anything else yet."), to: id)
         }
     }
+}
+
+extension Color {
+    /// Sessions whose day has come: a paler orange than «waiting for you», so that they are told apart.
+    static let backToday = Color(nsColor: NSColor(name: nil) { a in
+        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 1, green: 0.78, blue: 0.5, alpha: 1) : NSColor(srgbRed: 0.96, green: 0.65, blue: 0.32, alpha: 1)
+    })
 }

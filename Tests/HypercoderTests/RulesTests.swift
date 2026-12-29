@@ -539,6 +539,22 @@ private func live(name: String?, source: String?) -> LiveInfo {
     }
 }
 
+@Suite struct OpeningPromptTests {
+    private let trust = ["", "────────────────", " Trust this folder?", " /w/Garden", " Files here can run code without asking.", "",
+                         " ❯ No, continue without its permissions", "   Yes, I trust this folder", "", " enter to confirm · esc to cancel", "", ""]
+    @Test func readsAQuestionWithoutNumbers() throws {
+        let p = try #require(TerminalPrompt.opening(in: trust))
+        #expect(p.question == "Trust this folder?" && p.detail == "/w/Garden\nFiles here can run code without asking.")
+        #expect(p.options.map(\.label) == ["No, continue without its permissions", "Yes, I trust this folder"] && p.chosen == 0)
+        var moved = trust; moved[6] = "   No, continue without its permissions"; moved[7] = " ❯ Yes, I trust this folder"
+        #expect(TerminalPrompt.opening(in: moved)?.chosen == 1)
+    }
+    @Test func theBoxIsNotAQuestion() {
+        #expect(TerminalPrompt.opening(in: ["────", "❯ Try something", "────", " auto mode on"]) == nil)
+        #expect(TerminalPrompt.opening(in: ["────", " Servers", "", "❯ [x] one", "  [ ] two", "", "enter to confirm"]) == nil)
+    }
+}
+
 @Suite struct DayPlanTests {
     private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Madrid")!; return c }
     private func at(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
@@ -1073,15 +1089,27 @@ private func live(name: String?, source: String?) -> LiveInfo {
     @Test func itReadsTheFoldersOfYourProjects() throws {
         let h = normPath(Paths.home.path)
         #expect(QuickChat.folders(of: [h + "/w/a", h + "/w/b", h + "/w/b/c", h + "/solo", "/x/d"]) == ["/x/d", h + "/solo", h + "/w"].sorted())
-        let o = try #require(try JSONSerialization.jsonObject(with: QuickChat.settings(reads: ["/w"])) as? [String: [String: [String]]])
-        #expect(o["permissions"]?["allow"]?.contains("Read(//w/**)") == true && o["permissions"]?["deny"]?.contains("Read(//**/.env)") == true)
+        let s = TerminalSession.claudeSettings(theme: "dark", onlyResults: true, permissions: QuickChat.permissions(reads: ["/w", "/a \"b\" ñ"]))
+        let o = try #require(try JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any]), p = try #require(o["permissions"] as? [String: [String]])
+        #expect(o["theme"] as? String == "dark" && p["allow"]?.prefix(2) == ["Read(//w/**)", "Read(//a \"b\" ñ/**)"] && p["deny"]?.contains("Read(//**/.env)") == true)
+    }
+    @Test func theOldSettingsGoOnlyIfTheyAreOurs() throws {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), s = f.appendingPathComponent(".claude/settings.json")
+        defer { try? FileManager.default.removeItem(at: f) }
+        try FileManager.default.createDirectory(at: s.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var o: [String: Any] = ["permissions": QuickChat.permissions(reads: ["/w", "/v"]), "model": "mine"]
+        try JSONSerialization.data(withJSONObject: o).write(to: s)
+        #expect(QuickChat.takeOldSettings(f.path) == nil && FileManager.default.fileExists(atPath: s.path))
+        o["model"] = nil
+        try JSONSerialization.data(withJSONObject: o).write(to: s)
+        #expect(QuickChat.takeOldSettings(f.path) == ["/w", "/v"] && !FileManager.default.fileExists(atPath: s.path))
     }
     @Test func yourRulesStay() throws {
         let f = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).path
         defer { try? FileManager.default.removeItem(atPath: f) }
-        try QuickChat.prepare(f, list: "one", settings: Data())
+        try QuickChat.prepare(f, list: "one")
         try "mine".write(toFile: f + "/CLAUDE.md", atomically: true, encoding: .utf8)
-        try QuickChat.prepare(f, list: QuickChat.list([("Garden", "/w/Garden", ["Water"])], vault: "/v"), settings: Data())
+        try QuickChat.prepare(f, list: QuickChat.list([("Garden", "/w/Garden", ["Water"])], vault: "/v"))
         #expect(try String(contentsOfFile: f + "/CLAUDE.md", encoding: .utf8) == "mine")
         #expect(try String(contentsOfFile: f + "/my-projects.md", encoding: .utf8).hasSuffix("## Garden\n\n`/w/Garden`\n\n- Water\n"))
     }
@@ -1295,5 +1323,66 @@ struct GoalsReadTheNightTests {
     @Test func theEstimateKnowsWhatIsWaiting() {
         let without = GoalPlan.prompt(goal: "g", done: "", canEdit: false), with = GoalPlan.prompt(goal: "g", done: "", canEdit: false, waiting: ["Trees: plant them\nall"])
         #expect(!without.contains("- Trees") && with.contains("- Trees: plant them all"))
+    }
+}
+
+struct TaskTreeTests {
+    private func t(_ id: String, after waits: [String] = [], parent: String? = nil, start: String? = nil, due: String? = nil) -> TaskTree.Item {
+        .init(id: id, uid: "u" + id, waits: waits.map { "u" + $0 }, parent: parent, start: start, due: due)
+    }
+    private func drawn(_ tree: TaskTree) -> [String] { tree.rows.map { String(repeating: ".", count: $0.depth) + $0.id + ($0.kind == .part ? "~" : "") + ($0.also.isEmpty ? "" : "+" + $0.also.joined()) } }
+
+    @Test func eachTaskHangsFromTheLastItWaitsFor() {
+        let tree = TaskTree([t("d", after: ["a", "c"]), t("a"), t("b", after: ["a"]), t("c", after: ["b"]), t("z")])
+        #expect(drawn(tree) == ["a", ".b", "..c", "...d+a"] && tree.loose == ["z"])
+        #expect(tree.step == ["a": 0, "b": 1, "c": 2, "d": 3, "z": 0])
+        #expect(tree.makesLoop("a", waitingFor: "d") && tree.makesLoop("a", waitingFor: "a") && !tree.makesLoop("d", waitingFor: "z"))
+    }
+
+    @Test func doneTasksHoldNobodyAndSubtasksHangFromTheirs() {
+        let tree = TaskTree([t("a"), t("part", parent: "a"), t("b", after: ["a", "done"]), t("c", after: ["done"])])
+        #expect(drawn(tree) == ["a", ".part~", ".b"] && tree.loose == ["c"] && tree.before["c"] == nil)
+        // The parent waits for its own part: each is drawn once.
+        #expect(drawn(TaskTree([t("a", after: ["p"]), t("p", parent: "a")])).count == 2)
+    }
+
+    @Test func aLoopWrittenByHandDoesNotHangIt() {
+        let tree = TaskTree([t("a", after: ["c"]), t("b", after: ["a"]), t("c", after: ["b"]), t("me", after: ["me"])])
+        #expect(Set(tree.rows.map(\.id)) == ["a", "b", "c"] && tree.rows.count == 3 && tree.loose == ["me"])
+        _ = tree.bars([t("a", after: ["c"]), t("b", after: ["a"]), t("c", after: ["b"])], today: "2026-12-29")
+    }
+
+    @Test func tasksOfOtherNotesComeOnlyIfTheyHoldOne() {
+        let all = [t("a", after: ["x"]), t("x", after: ["y"]), t("y"), t("other")]
+        #expect(TaskTree.gather([all[0]], among: all).map(\.id) == ["a", "x", "y"])
+    }
+
+    @Test func theCalendarGoesOneAfterAnother() {
+        let items = [t("a", due: "2026-12-31"), t("b", after: ["a"]), t("c", after: ["b"], due: "2026-12-30"), t("d", start: "2027-01-10"), t("old", start: "2026-01-01")]
+        let bars = Dictionary(uniqueKeysWithValues: TaskTree(items).bars(items, days: ["b": 3], today: "2026-12-29").map { ($0.id, $0) })
+        #expect(bars["a"] == .init(id: "a", from: 0, to: 2, isGuess: false, isLate: false))
+        #expect(bars["b"] == .init(id: "b", from: 3, to: 5, isGuess: true, isLate: false))
+        #expect(bars["c"]?.from == 6 && bars["c"]?.isLate == true && bars["d"]?.from == 12 && bars["old"]?.from == 0)
+        #expect(TaskTree.day(3, from: "2026-12-29") == "2027-01-01" && TaskTree.days("2027-01-10", from: "2026-12-29") == 12)
+    }
+
+    @Test func theProposalLeavesOutWhatIsWrongOrRepeated() {
+        let items = [t("a"), t("b", after: ["a"]), t("c"), t("d")], tree = TaskTree(items), ids = ["a", "b", "c", "d"]
+        let text = #"Here {is} it: {"links": [{"do": 2, "after": 1, "why": "there"}, {"do": 3, "after": 2, "why": "needs it"}, {"do": "3", "after": 1}, {"do": 1, "after": 3}, {"do": 4, "after": 9}, {"do": 4, "after": 4}], "days": {"3": 5, "4": 0, "x": 2}}"#
+        let idea = TreeIdea.read(text, ids: ids, tree: tree)
+        #expect(idea?.links == [.init(task: "c", before: "b", why: "needs it")] && idea?.days == ["c": 5])
+        #expect(TreeIdea.read("no idea", ids: ids, tree: tree) == nil && TreeIdea.read(#"{"links": []}"#, ids: ids, tree: tree)?.links.isEmpty == true)
+        var plain = items; plain[1].uid = nil
+        #expect(TaskTree(TreeIdea.applied(idea!.links, to: plain)).before["c"] == ["b"])
+        let dates = TreeIdea.dates(TreeIdea.applied(idea!.links, to: items), days: idea!.days, today: "2026-12-29")
+        #expect(dates["c"]?.start == "2026-12-31" && dates["c"]?.due == "2027-01-04" && dates["d"] == nil)
+    }
+
+    @Test func aNoteIsAProjectWithThreeTasks() {
+        func f(_ id: String, _ path: String, proj: String? = nil, line: Int = 1) -> FaenaTask { var t = FaenaTask(id: id, path: path, line: line, raw: "", text: id); t.proj = proj; return t }
+        let all = [f("2", "Garden.md", line: 9), f("1", "Garden.md", line: 2), f("3", "Garden.md", line: 12), f("d", "Daily_Notes/2026-12-01.md", proj: "Garden.md"), f("e", "Daily_Notes/2026-12-01.md"), f("m", "Meadow.md")]
+        #expect(PlanRules.notes(all, given: nil) == [.init(path: "Garden.md", name: "Garden", tasks: 4)] && PlanRules.notes(all, given: "Meadow.md").count == 2)
+        var part = f("part", "Daily_Notes/2026-12-01.md", line: 2); part.parent = "d"
+        #expect(PlanRules.tasks(all + [part], of: "Garden.md").map(\.id) == ["1", "2", "3", "d", "part"])
     }
 }

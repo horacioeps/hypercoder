@@ -426,6 +426,11 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         return LiveInfo(pid: pid, sessionId: sessionId, cwd: cwd, status: AgentStatus.waiting.rawValue, kind: "", entrypoint: "cli", name: nil, nameSource: nil,
                         promptedAt: 0, statusUpdatedAt: statusAt)
     }
+    /// What it asks before starting, if it is on screen.
+    var openingPrompt: TerminalPrompt? {
+        guard running, !published, kind == .claude, remote == nil, command == nil else { return nil }
+        return TerminalPrompt.opening(in: screenRows)
+    }
     nonisolated static func isStuckOpening(published: Bool, seconds: Double) -> Bool { !published && seconds >= 10 }
 
     /// The same data Claude publishes about its own sessions.
@@ -531,8 +536,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private(set) var onlyResults = false
 
     /// Claude's focus view needs its full-screen drawing, which stays inside this terminal.
-    nonisolated static func claudeSettings(theme: String, onlyResults: Bool) -> String {
-        "{\"theme\":\"\(theme)\"" + (onlyResults ? ",\"tui\":\"fullscreen\",\"viewMode\":\"focus\"" : "") + "}"
+    nonisolated static func claudeSettings(theme: String, onlyResults: Bool, permissions: [String: [String]]? = nil) -> String {
+        let p = permissions.flatMap { try? JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys, .withoutEscapingSlashes]) }
+        return "{\"theme\":\"\(theme)\"" + (onlyResults ? ",\"tui\":\"fullscreen\",\"viewMode\":\"focus\"" : "")
+            + (p.map { ",\"permissions\":" + String(decoding: $0, as: UTF8.self) } ?? "") + "}"
     }
 
     func start(resume: Bool, opening: [String] = []) {
@@ -551,7 +558,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             let theme = MainActor.assumeIsolated { AppStore.shared.openingTheme }
             followsTheme = theme == "auto"
             onlyResults = MainActor.assumeIsolated { AppStore.shared.onlyResults }
-            args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults)] + opening
+            let permissions = MainActor.assumeIsolated { AppStore.shared.quickChatPermissions(project) }
+            args += ["--settings", Self.claudeSettings(theme: theme, onlyResults: onlyResults, permissions: permissions)] + opening
         } else {
             unidentified = !resume
             if !opening.isEmpty { asked = true } // it starts with a message already sent
@@ -698,9 +706,33 @@ struct WindowDragArea: NSViewRepresentable {
 struct TerminalPrompt: Equatable {
     let question: String
     let options: [(key: String, label: String)]
+    /// What it explains under the question.
+    var detail = ""
+    /// Without numbers, it is answered with the arrows: the option that is chosen now.
+    var chosen: Int?
+
+    /// Claude's questions before starting (trust this folder…), whose options have no numbers:
+    /// a heading under a line, an explanation, the options and «enter to confirm».
+    static func opening(in rows: [String]) -> TerminalPrompt? {
+        let lines = rows.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " │|╭╮╰╯")) }
+        func isRule(_ l: String) -> Bool { l.count > 3 && l.allSatisfy { "─━▔".contains($0) } }
+        guard let end = lines.lastIndex(where: { $0.lowercased().contains("enter to confirm") }),
+              let mark = lines[..<end].lastIndex(where: { $0.hasPrefix("❯") }) else { return nil }
+        func isOption(_ i: Int) -> Bool { lines.indices.contains(i) && i < end && !lines[i].isEmpty && !isRule(lines[i]) }
+        var a = mark, b = mark
+        while isOption(a - 1) { a -= 1 }
+        while isOption(b + 1) { b += 1 }
+        let options = lines[a...b].map { $0.hasPrefix("❯") ? $0.dropFirst().trimmingCharacters(in: .whitespaces) : $0 }
+        // With boxes to tick, Enter alone doesn't choose.
+        guard options.count > 1, !options.contains(where: { l in ["[", "☐", "☑", "◯", "◉"].contains { l.hasPrefix($0) } }) else { return nil }
+        let top = lines[..<a].lastIndex(where: isRule).map { $0 + 1 } ?? 0
+        let said = lines[top..<a].filter { !$0.isEmpty }
+        return TerminalPrompt(question: said.first ?? "", options: options.enumerated().map { (key: "\($0.offset + 1)", label: $0.element) },
+                              detail: said.dropFirst().joined(separator: "\n"), chosen: mark - a)
+    }
 
     static func == (a: TerminalPrompt, b: TerminalPrompt) -> Bool {
-        a.question == b.question && a.options.map(\.key) == b.options.map(\.key) && a.options.map(\.label) == b.options.map(\.label)
+        a.question == b.question && a.detail == b.detail && a.chosen == b.chosen && a.options.map(\.key) == b.options.map(\.key) && a.options.map(\.label) == b.options.map(\.label)
     }
 
     private static let optionRE = try! NSRegularExpression(pattern: "^[\\s│|]*(❯|>)?\\s*(\\d{1,2})[.)]\\s+(.+?)[\\s│|]*$")

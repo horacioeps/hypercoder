@@ -35,6 +35,7 @@ enum ShortcutCatalog {
             Item(keys: ["⌥", "⌘", "G"], text: "Suggest how to go on with the prompt"),
             Item(keys: ["⌥", "⌘", "J"], text: "Your days: projects, sessions, time and tokens"),
             Item(keys: ["⌥", "⌘", "B"], text: "Night: the queue of long tasks"),
+            Item(keys: ["⌥", "⌘", "K"], text: "Plan: the project's tasks in order"),
             Item(keys: ["⌥", "⌘", "U"], text: "Usage: the tokens of each agent"),
             Item(keys: ["⌘", "+"], text: "Chat and terminal: larger text"),
             Item(keys: ["⌘", "−"], text: "Chat and terminal: smaller text"),

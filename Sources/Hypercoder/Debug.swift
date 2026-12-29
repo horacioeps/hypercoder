@@ -149,6 +149,21 @@ enum DebugSnapshot {
                             else if w.count > 1, let p = s.currentPath { FlowStore.shared.shownGoalRun = nil; g.text = w.dropFirst().joined(separator: " "); g.estimate(project: p) }
                             let r = FlowStore.shared.runs.first
                             try? "\(g.isThinking) \(g.failure ?? "-") \(g.plan.map { "\($0)" } ?? "-")\nRUN \(r?.isRunning == true) \(r?.data.steps.map { "\($0.agent) \($0.name): \(r!.result($0.id).state) \(r!.result($0.id).tokens ?? 0)" } ?? [])\n\(r?.final ?? "")".write(toFile: path + ".goal.txt", atomically: true, encoding: .utf8)
+                        case "tree": // «note» and its path, «ask», «calendar», «dates», «accept», «wait» and two pieces of titles; writes its state
+                            let p = PlanStore.shared, f = FaenaStore.shared, note = s.currentPath.flatMap { p.note(for: $0) } ?? ""
+                            FlowStore.shared.panel = .plan
+                            let mine = PlanRules.tasks(f.tasks, of: note), items = TaskTree.gather(mine.map(PlanRules.item), among: f.tasks.map(PlanRules.item)), tree = TaskTree(items)
+                            let byID = Dictionary(f.tasks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                            switch w.count > 1 ? w[1] : "" {
+                            case "note": p.choose(w.dropFirst(2).joined(separator: " "), for: s.currentPath!)
+                            case "ask": p.ask(note, name: TaskMatch.noteName(note), tasks: mine, tree: tree)
+                            case "calendar": p.asCalendar.toggle()
+                            case "dates": p.proposal?.writesDates.toggle()
+                            case "accept": p.accept(items, tasks: byID)
+                            case "wait": if let a = mine.first(where: { $0.title.hasPrefix(w[2]) }), let b = mine.first(where: { $0.title.hasPrefix(w[3]) }) { p.wait(a, for: b) }
+                            default: break
+                            }
+                            try? "\(p.asking != nil) \(p.message ?? "-") \(f.problem ?? "-")\nPROPOSAL \(p.proposal.map { q in q.idea.links.map { "\(byID[$0.task]!.title) < \(byID[$0.before]!.title): \($0.why)" }.joined(separator: "\n") + " \(q.idea.days.values.sorted())" } ?? "-")\nTREE\n\(tree.rows.map { String(repeating: "  ", count: $0.depth) + (byID[$0.id]?.title ?? "?") + " \($0.kind) also \($0.also.count)" }.joined(separator: "\n"))\nLOOSE \(tree.loose.count)".write(toFile: path + ".tree.txt", atomically: true, encoding: .utf8)
                         case "night": // «search», «add» all that was found, «start», «stop», «last», «most» and a %, «on»; always writes its state
                             let n = NightStore.shared
                             FlowStore.shared.panel = .night

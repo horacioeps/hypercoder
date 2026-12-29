@@ -466,6 +466,19 @@ There are two ways to fill the queue. In **Goals**, press “Leave It for the Ni
 
 In the morning, a notification and an orange dot on the button tell you that there are results. Each one shows what was done, what is left and what you have to decide.
 
+### Plan {#plan}
+
+The open tasks of a project in the order they can be done: what you can begin now and what waits for something else. It appears if you use Faena, and both show the same plan. Its shortcut is ⌥⌘K.
+
+At the top you choose the note with the tasks; at first it is the project's own note. **Tree** hangs each task from the last one it waits for. **Calendar** draws one after another on a line of days.
+
+- “Suggest the Order” asks an agent which tasks wait for others and how long each takes. You take off what you don't agree with, and nothing is written until you press “Write It in the Notes”.
+- The dates are written only if you ask for them, and never over one you had put.
+- With the “…” button of a task you say by hand what it waits for, or start a session with it. “Session with the Whole Plan” gives all the steps to Claude.
+- When a task is done, those that waited for it are free.
+
+The order is written in the notes, with the signs of Obsidian's Tasks plugin: 🆔 names a task and ⛔ says which one it waits for. That is why Hypercoder, Faena and Obsidian always agree. The Faena server has to be version 0.34 or later.
+
 ### Workflows {#workflows}
 
 Runs a prompt through several agents, one after another or at the same time, following a drawing of boxes and arrows. Use it when you know which steps you want. Its shortcut is ⌥⌘W.
@@ -540,9 +553,9 @@ Lists the open sessions of all your projects, grouped by how they are. Click one
 
 | Group | What is in it |
 |---|---|
-| Back today | You had snoozed them, and their day has come |
 | Left halfway | They were working when Hypercoder closed or the Mac went off |
 | Working | The agent is busy |
+| Back today | You had snoozed them, and their day has come |
 | Waiting for you | They have finished or need an answer |
 | Idle | Open, with nothing to do |
 | Asleep | Closed to free memory; they resume when you go back |

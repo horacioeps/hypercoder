@@ -121,6 +121,11 @@ struct TaskDraft {
 extension AppStore {
     /// Opens a new Claude session on this Mac, in that project, with the text written but not sent.
     func start(from source: TaskSource, in path: String) {
+        var task: FaenaTask?
+        if case .task(let t) = source { task = t }
+        start(text: source.prompt, task: task, in: path)
+    }
+    func start(text: String, task: FaenaTask?, in path: String) {
         showTasks = false
         addProject(path, via: "task")
         let project = normPath(path)
@@ -128,9 +133,7 @@ extension AppStore {
         FlowStore.shared.panel = nil
         setChatMode(false) // the chat has its own text box and wouldn't show it
         let id = UUID().uuidString.lowercased()
-        var task: FaenaTask?
-        if case .task(let t) = source { task = t }
-        taskDrafts[id] = TaskDraft(text: source.prompt, task: task)
+        taskDrafts[id] = TaskDraft(text: text, task: task)
         launch(id: id, project: project, cwd: project, resume: false)
     }
 

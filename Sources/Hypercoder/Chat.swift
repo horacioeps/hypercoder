@@ -259,6 +259,10 @@ struct PromptCard: View {
                 Spacer()
                 Button("Show in terminal") { showTerminal() }.buttonStyle(.link).font(.system(size: fc(11.5)))
             }
+            if !prompt.detail.isEmpty {
+                Text(verbatim: prompt.detail).font(.system(size: fc(11.5))).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
             ForEach(prompt.options, id: \.key) { o in
                 Button { answer(o.key) } label: {
                     HStack {

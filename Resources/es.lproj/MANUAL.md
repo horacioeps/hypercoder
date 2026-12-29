@@ -466,6 +466,19 @@ Hay dos formas de llenar la cola. En **Objetivos**, pulsa «Dejarlo para la noch
 
 Por la mañana, una notificación y un punto naranja en el botón te avisan de que hay resultados. Cada uno dice qué se ha hecho, qué queda y qué tienes que decidir.
 
+### Plan {#plan}
+
+Las tareas abiertas de un proyecto en el orden en que se pueden hacer: lo que puedes empezar ya y lo que espera a otra cosa. Sale si usas Faena, y las dos enseñan el mismo plan. Su atajo es ⌥⌘K.
+
+Arriba eliges la nota con las tareas; al principio es la nota del propio proyecto. **Árbol** cuelga cada tarea de la última a la que espera. **Calendario** las dibuja una detrás de otra en una línea de días.
+
+- «Proponer el orden» pregunta a un agente qué tareas esperan a otras y cuánto dura cada una. Tú quitas lo que no te convenza, y no se escribe nada hasta que pulsas «Escribirlo en las notas».
+- Las fechas solo se escriben si lo pides, y nunca encima de una que hubieras puesto.
+- Con el botón «…» de una tarea dices a mano a qué espera, o empiezas una sesión con ella. «Sesión con todo el plan» da todos los pasos a Claude.
+- Cuando una tarea se termina, las que la esperaban quedan libres.
+
+El orden se escribe en las notas, con los signos del plugin Tasks de Obsidian: 🆔 da nombre a una tarea y ⛔ dice a cuál espera. Por eso Hypercoder, Faena y Obsidian siempre coinciden. El servidor de Faena tiene que ser de la versión 0.34 o posterior.
+
 ### Workflows {#workflows}
 
 Pasa un prompt por varios agentes, en cadena o a la vez, según un dibujo de cajas y flechas. Úsalo cuando sabes qué pasos quieres. Su atajo es ⌥⌘W.
@@ -540,9 +553,9 @@ Las sesiones abiertas de todos tus proyectos, agrupadas según cómo están. Haz
 
 | Grupo | Qué hay en él |
 |---|---|
-| Vuelven hoy | Las habías pospuesto y ha llegado su día |
 | Se quedaron a medias | Trabajaban cuando se cerró Hypercoder o se apagó el Mac |
 | Trabajando | El agente está ocupado |
+| Vuelven hoy | Las habías pospuesto y ha llegado su día |
 | Te esperan | Han terminado o necesitan una respuesta |
 | En reposo | Abiertas, sin nada que hacer |
 | Dormidas | Cerradas para liberar memoria; se retoman cuando vuelves |

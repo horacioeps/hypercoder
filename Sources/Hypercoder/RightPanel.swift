@@ -243,6 +243,11 @@ struct RightPanel: View {
 
     // MARK: Activity across all projects
 
+    private func needs(_ l: LiveInfo) -> String {
+        guard let q = store.terminals[l.sessionId]?.openingPrompt?.question else { return tr("needs input") }
+        return q.range(of: "trust", options: .caseInsensitive) != nil ? tr("trust its folder?") : tr("asks before starting")
+    }
+
     private var activityCard: some View {
         let snoozed = DayStore.shared.plan.snoozed.filter { !store.isHidden($0.value.cwd) }.sorted { ($0.value.until, $0.key) < ($1.value.until, $1.key) }
         let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { store.idleSince($0) > store.idleSince($1) }
@@ -264,18 +269,18 @@ struct RightPanel: View {
             if all.isEmpty && back.isEmpty && cut.isEmpty && ended.isEmpty && snoozed.isEmpty {
                 Text("None right now.").font(.system(size: fs(11.5))).foregroundStyle(.secondary)
             }
+            if !cut.isEmpty { cutGroup(cut) }
+            group("Working", key: "working", working, color: .green) { _ in "" }
             if !back.isEmpty {
                 heading(tr("Back today"), back.count, key: "returned")
                 if !store.foldedGroups.contains("returned") { ForEach(back, id: \.id) { id, r in
-                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("what’s next?"), color: .orange, symbol: "bell.fill",
+                    activityRow(id: id, title: store.scannedTitle(id) ?? r.title, cwd: r.cwd, state: tr("what’s next?"), color: .backToday, symbol: "bell.fill",
                                 agent: store.scannedSession(id)?.kind ?? store.remotes[id]?.kind ?? .claude, place: nil,
                                 selected: store.selection[project.path] == id) { store.jump(to: id, cwd: r.cwd) }
                 } }
             }
-            if !cut.isEmpty { cutGroup(cut) }
-            group("Working", key: "working", working, color: .green) { _ in "" }
             group("Waiting for you", key: "waiting", waiting, color: .orange) { l in
-                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : tr("needs input")
+                l.status == "idle" ? compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000)) : needs(l)
             }
             group("Idle", key: "idle", idle, color: .gray) { l in
                 compactAge(Date(timeIntervalSince1970: store.idleSince(l) / 1000))
