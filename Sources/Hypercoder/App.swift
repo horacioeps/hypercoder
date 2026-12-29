@@ -59,6 +59,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("w", modifiers: [.option, .command])
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
                     .keyboardShortcut("s", modifiers: [.option, .command])
+                Button("Your Days") { Journal.shared.open() }
+                    .keyboardShortcut("j", modifiers: [.option, .command])
                 Button("Review with Another Model…") { ReviewStore.shared.open() }
                     .keyboardShortcut("r", modifiers: [.option, .command])
                 Divider()
@@ -196,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         MainActor.assumeIsolated {
             AppStore.shared.saveOpenSessions()
             AppStore.shared.recordWork(last: true)
+            Journal.shared.save()
             AppStore.shared.stopAll()
             FlowStore.shared.stopAll()
         }

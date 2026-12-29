@@ -3,7 +3,11 @@ import Foundation
 /// A plain text record, on this Mac only, of the projects you go to and the sessions that start in each,
 /// to find out later why a session ended up in a project. No conversation text is written.
 enum ActivityLog {
-    static var file: URL { Paths.home.appendingPathComponent("Library/Logs/Hypercoder/activity.log") }
+    static var file: URL {
+        // A copy under test writes in its own.
+        if DebugSnapshot.isOn { return FileManager.default.temporaryDirectory.appendingPathComponent("hypercoder-activity.log") }
+        return Paths.home.appendingPathComponent("Library/Logs/Hypercoder/activity.log")
+    }
     /// Above this the file is set aside as `activity.log.1`, replacing the previous one.
     private static let limit = 1_000_000
 

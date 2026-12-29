@@ -543,6 +543,19 @@ Settings opens with ⌘, and has what does not fit in the window: language, memo
 
 A change of language applies when you restart. Everything is kept in `~/Library/Preferences/com.horacio.hypercoder.plist`.
 
+### Your days {#journal}
+
+What you did each day: the projects and sessions you worked in, how long, how often you changed, and the tokens each model used. It keeps the last 14 days in view.
+
+Open it with ⌥⌘J or the bars in the top bar. Choose a day on the left. The colored strip shows the day in order, each project in its color.
+
+- **Time** counts only with Hypercoder in front and you using the Mac. It starts with this version: earlier days show only tokens and sessions.
+- **Tokens** are read from the files of Claude and Codex, whichever program you used. Cursor CLI does not give them.
+- **What stands out** is written above the lists: long stretches, sessions that use most of the tokens, very short ones.
+- **Sessions:** click one to go to it.
+
+“Copy” copies the day as text. “Ask Claude…” starts a session with the last 7 days and asks what to change. That session uses tokens of your plan.
+
 ### Help on the buttons {#help}
 
 Leave the mouse still on a button for 4 seconds and a card explains what it is. Click the card to open this manual at that section. The question mark in the top bar also opens the manual.
@@ -558,6 +571,7 @@ Your conversations stay where each agent keeps them. Hypercoder reads those file
 | Claude conversations | `~/.claude/projects` |
 | Codex conversations | `~/.codex/sessions` |
 | Cursor CLI conversations | `~/.cursor/chats` |
+| Your time in each project and session, by day | `~/Library/Application Support/Hypercoder/days` |
 | Log of the projects and sessions you open | `~/Library/Logs/Hypercoder/activity.log` |
 
 The log stays on this Mac and holds no conversations.

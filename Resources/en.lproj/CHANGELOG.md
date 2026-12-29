@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.26.0 · 2026-12-29
+
+- “Your days” (⌥⌘J, or the bars in the top bar): for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project, and the tokens of each model.
+- It says what stands out, such as the sessions that use most of the tokens, and “Ask Claude…” starts a session that suggests what to change.
+- The time in each project and session is now kept, on this Mac only. It counts with Hypercoder in front and you using the Mac.
+
 ## 0.25.0 · 2026-12-29
 
 - “Review with another model” (⌥⌘R, or the button over the open sessions) has a different agent check the last work of the sessions waiting for you, or of the ones you choose, and says how many faults it found in each. You can then take the review to the session with one click.

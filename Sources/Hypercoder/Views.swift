@@ -33,6 +33,15 @@ struct RootView: View {
                     SnoozePanel(target: t).padding(.top, 70)
                 }
             }
+            if Journal.shared.isShown {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                        .onTapGesture { Journal.shared.isShown = false }
+                    GeometryReader { g in
+                        JournalPanel(space: g.size).padding(.top, 44).frame(maxWidth: .infinity)
+                    }
+                }
+            }
             if ReviewStore.shared.isShown {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.15).ignoresSafeArea()
@@ -107,6 +116,12 @@ struct TabBar: View {
         }
         .buttonStyle(.plain)
         .help(store.showHints ? "Hide the shortcuts next to the buttons (⌃⌘K)" : "Show the shortcuts next to the buttons (⌃⌘K)").explains("hints")
+        .padding(.trailing, sp(12))
+        Button { if Journal.shared.isShown { Journal.shared.isShown = false } else { Journal.shared.open() } } label: {
+            Image(systemName: "chart.bar.xaxis").font(.system(size: fs(12))).foregroundStyle(Journal.shared.isShown ? Color.accentColor : Color.secondary)
+                .frame(width: 20, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help("Your days: projects, sessions, time and tokens (⌥⌘J)").explains("journal").accessibilityLabel(Text("Your Days"))
         .padding(.trailing, sp(12))
         ManualButton().padding(.trailing, sp(12))
         ZoomButtons().explains("text-size").padding(.trailing, sp(4))

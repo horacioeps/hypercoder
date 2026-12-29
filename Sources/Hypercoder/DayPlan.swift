@@ -175,9 +175,11 @@ final class DayStore {
         let elapsed = lastSample.map { min(10, now.timeIntervalSince($0)) } ?? 0
         lastSample = now
         var reached: String?
-        if let id = visible, NSApp.isActive || assumeFront, let any = CGEventType(rawValue: ~0),
-           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any) < 120,
-           p.add(elapsed, to: id) { reached = id }
+        if NSApp.isActive || assumeFront, let any = CGEventType(rawValue: ~0),
+           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any) < 120 {
+            if let id = visible, p.add(elapsed, to: id) { reached = id }
+            if let project = AppStore.shared.currentPath { Journal.shared.add(elapsed, project: project, session: visible, now: now) }
+        }
         p.takeUp(live: AppStore.shared.live)
         let back = p.due(now)
         if p != plan { plan = p }

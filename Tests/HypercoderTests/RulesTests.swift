@@ -908,3 +908,60 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(CrossReview.reviewer(of: .codex, chosen: .cursor) == .cursor)
     }
 }
+
+@Suite struct JournalTests {
+    private func at(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + s) }
+
+    @Test func aPauseOrAnotherProjectStartsAStretch() {
+        var r = DayRecord()
+        for t in [5.0, 10, 15] { r.add(5, project: "/w/Garden", session: "a", now: at(t)) }
+        r.add(5, project: "/w/Kitchen", session: "b", now: at(20))
+        r.add(5, project: "/w/Garden", session: "a", now: at(25))
+        r.add(5, project: "/w/Garden", session: "a", now: at(1000))
+        #expect(r.stretches.map { $0.to.timeIntervalSince($0.from) } == [15, 5, 5, 5])
+        #expect(r.sessions == ["a": 25, "b": 5])
+        let d = DaySummary(day: "2027-01-15", sessions: [], stretches: r.stretches)
+        #expect(d.switches == 2 && d.seconds == 30 && d.projects.map(\.id) == ["/w/Garden", "/w/Kitchen"])
+    }
+
+    @Test func eachAnswerCountsOnceAlsoInAFork() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        func answer(_ id: String) -> String {
+            #"{"cwd":"/w/Garden","type":"assistant","timestamp":"2026-12-20T12:00:00.000Z","message":{"id":"\#(id)","model":"rose","usage":{"input_tokens":10,"cache_read_input_tokens":100,"output_tokens":5}}}"# + "\n"
+        }
+        let parent = dir.appendingPathComponent("parent.jsonl"), fork = dir.appendingPathComponent("fork.jsonl")
+        try (answer("1") + answer("1") + answer("2")).write(to: parent, atomically: true, encoding: .utf8)
+        try (answer("1") + answer("2") + answer("3") + "{\"half").write(to: fork, atomically: true, encoding: .utf8)
+        var seen = Set<UInt64>()
+        let a = UsageScan.read(parent, nil, kind: .claude, seen: &seen, iso: iso), b = UsageScan.read(fork, nil, kind: .claude, seen: &seen, iso: iso)
+        #expect(a.days["2026-12-20"] == ["rose": ModelUse(total: 230, written: 10, replies: 2)])
+        #expect(b.days["2026-12-20"] == ["rose": ModelUse(total: 115, written: 5, replies: 1)] && b.cwd == "/w/Garden" && b.session == "fork")
+        // What is added later is read from there on.
+        try (answer("1") + answer("1") + answer("2") + answer("4")).write(to: parent, atomically: true, encoding: .utf8)
+        #expect(UsageScan.read(parent, a, kind: .claude, seen: &seen, iso: iso).days["2026-12-20"]?["rose"]?.replies == 3)
+    }
+
+    @Test func codexNamesItsModelApartAndRepeatsCounts() throws {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
+        defer { try? FileManager.default.removeItem(at: f) }
+        func count(_ total: Int, _ last: Int) -> String { #"{"timestamp":"2026-12-20T12:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":\#(total)},"last_token_usage":{"total_tokens":\#(last),"output_tokens":1}}}}"# }
+        try ([#"{"type":"session_meta","payload":{"id":"s1","cwd":"/w/Boat"}}"#, #"{"type":"turn_context","payload":{"model":"oak"}}"#, count(50, 50), count(50, 50), #"{"type":"turn_context","payload":{"model":"elm"}}"#, count(80, 30)].joined(separator: "\n") + "\n").write(to: f, atomically: true, encoding: .utf8)
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var seen = Set<UInt64>()
+        let u = UsageScan.read(f, nil, kind: .codex, seen: &seen, iso: iso)
+        #expect(u.session == "s1" && u.cwd == "/w/Boat" && u.days["2026-12-20"]?.mapValues(\.total) == ["oak": 50, "elm": 30])
+    }
+
+    @Test func daysBeforeTheCountUseTheLogForTheChanges() {
+        let went = DaySummary.went("2026-12-20T10:00:00\tproject\t/w/Garden\tvia=x\n2026-12-20T10:05:00\tproject\t/w/Boat\n2026-12-20T10:06:00\tsession-new\t/w/Boat\n2026-12-20T11:00:00\tproject\t/w/Garden\n")
+        let use = FileUse(session: "a", cwd: "/w/Garden/src", days: ["2026-12-20": ["rose": ModelUse(total: 9, written: 1, replies: 1)]])
+        let d = DaySummary.make("2026-12-20", files: [use], record: nil, went: went["2026-12-20"] ?? []) { $0.hasPrefix("/w/Garden") ? "/w/Garden" : $0 }
+        #expect(d.switches == 2 && !d.hasTime && d.projects.map(\.id) == ["/w/Garden"] && d.use.total == 9)
+        #expect(d.only { $0 != "/w/Garden" }.isEmpty)
+    }
+}

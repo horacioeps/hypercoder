@@ -90,6 +90,7 @@
 
 - **Workflows:** draw with boxes and arrows which agents a prompt goes through, one after another or in parallel, and run it. “Chain Review”, “Consensus of Three”, “Review an Answer” and “Plan, Build and Review” come ready. From any session, the “Workflow” button hands over its last answer, and you can then take the result back.
 - **Review with another model (⌥⌘R):** a different agent checks the last work of the sessions waiting for you, in every project, and says how many faults it found in each; one click takes the review back to the session.
+- **Your days (⌥⌘J):** for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project and the tokens of each model, with a few remarks on what stands out. Everything stays on your Mac.
 - **Agentic Swarms:** a coordinator divides a goal among several agents, gathers what they deliver and decides whether another round is needed, with a maximum of agents and rounds.
 - Both run on this Mac. Agents only read unless you let them change files.
 
