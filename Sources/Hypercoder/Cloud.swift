@@ -214,13 +214,14 @@ struct ContinueItems: View {
     let id: String
     var body: some View {
         if let r = store.remotes[id] {
-            if !r.isCloud, r.kind != .cursor {
+            if !r.isCloud {
                 Menu("Continue On…") { Button("This Mac") { store.continueHere(r) } }.disabled(store.state(of: id) == .working)
             }
         } else if let s = store.scannedSession(id) {
             let kind = s.kind ?? .claude
-            let hosts = kind == .cursor ? [] : store.remoteHosts
-            let cloud = kind == .claude || (kind == .cursor && CursorCLISessions.isNewFormat(id))
+            let movable = kind != .cursor || CursorCLISessions.isNewFormat(id)
+            let hosts = movable ? store.remoteHosts : []
+            let cloud = kind != .codex && movable
             if !hosts.isEmpty || cloud {
                 Menu("Continue On…") {
                     ForEach(hosts, id: \.self) { host in Button { store.continueOnHost(s, host: host) } label: { Text(verbatim: host) } }

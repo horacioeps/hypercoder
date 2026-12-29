@@ -62,6 +62,20 @@ Opens a search box to find a folder and add it to your projects. Its shortcut is
 
 Type part of the name, move with ↑ and ↓, and press Return. The list comes from Cursor's recent projects; you can turn that off in Settings. If the folder is not there, choose “Choose another folder…”.
 
+### A project from nothing {#new-project}
+
+Creates a project that does not exist yet: its folder, git, a repository on GitHub if you want one, and a first session that already knows your idea. Its shortcut is ⌥⌘N.
+
+Write the name and the idea, check the folder, and press “Create and Start”. The next time it suggests the same place, account and kind of repository.
+
+- **Folder:** the first time, it goes where most of your projects are.
+- **Repository:** none, private or public. It uses GitHub's program (`gh`) with the account you choose.
+- **First session:** it gets your idea, asks what it needs to know and proposes a plan before writing code. Without an idea, it opens empty.
+
+The idea is not written in any file, because the repository may be public. The project starts with a `README.md` that only has the name, and a `.gitignore` that leaves out files with keys.
+
+If something fails, what is done stays. “Try Again” goes on from there, and “Open Without a Repository” skips GitHub.
+
 ### The lists beside the search {#project-lists}
 
 These lists help you find a project again: the ones you open most, the ones you opened lately, and the ones you have not opened for more than 30 days. Click any of them to open it.
@@ -371,7 +385,7 @@ Takes a session of this Mac to a server or to the cloud, so that it goes on when
 
 - Claude can go to your server and come back, or go to its cloud.
 - Codex can go to your server and come back.
-- Cursor can go to its cloud.
+- Cursor can go to your server and come back, or go to its cloud. Sessions from before December 2026 can't.
 
 The conversation is copied whole. The one left behind is closed, not deleted.
 

@@ -200,6 +200,17 @@ struct ProjectPicker: View {
                 }
                 .onChange(of: index) { _, i in proxy.scrollTo(i) }
             }
+            Divider()
+            Button { ProjectCreator.shared.open(name: query.trimmingCharacters(in: .whitespaces)) } label: {
+                HStack(spacing: sp(8)) {
+                    Image(systemName: "plus.square.on.square")
+                    Text(query.isEmpty ? tr("New project from nothing…") : tr("New project “\(query)”…"))
+                    Spacer()
+                    Hint("⌥⌘N")
+                }
+                .font(.system(size: fs(13.5))).padding(.horizontal, sp(16)).padding(.vertical, sp(9)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).explains("new-project")
         }
         .onAppear {
             if store.useCursorRecents {

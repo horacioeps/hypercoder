@@ -729,7 +729,6 @@
 "Label “To review”" = "Etiquetar «Por revisar»";
 
 /* Bar under the prompt */
-"Prompt" = "Prompt";
 "Go on." = "Sigue.";
 "Tell me in a few lines what is done and what is left." = "Dime en pocas líneas qué está hecho y qué falta.";
 "Check what you just did and correct any mistake." = "Repasa lo que acabas de hacer y corrige los fallos.";
@@ -748,7 +747,6 @@
 "Choose the model" = "Elegir el modelo";
 "Compact" = "Compactar";
 "Summarizes the conversation to free its context" = "Resume la conversación para liberar su contexto";
-"Stop" = "Parar";
 "Stops what the agent is doing" = "Para lo que el agente está haciendo";
 "Show the bar of buttons under the prompt" = "Mostrar la barra de botones bajo el prompt";
 "Phrases, one per line" = "Frases, una por línea";
@@ -931,3 +929,38 @@
 "The project's folder is not on this Mac." = "La carpeta del proyecto no está en este Mac.";
 "Continue “%@” on this Mac?" = "¿Continuar «%@» en este Mac?";
 "Couldn't bring it from %@" = "No se ha podido traer de %@";
+"This version of Cursor saves its sessions in another way, so it was not copied." = "Esta versión de Cursor guarda sus sesiones de otra forma, así que no se ha copiado.";
+"None" = "Ninguno";
+"Private" = "Privado";
+"Public" = "Público";
+"It has git, without a remote repository." = "Tiene git, sin repositorio remoto.";
+"Its repository is %@/%@ on GitHub, private." = "Su repositorio es %@/%@ en GitHub, privado.";
+"Its repository is %@/%@ on GitHub, public: nothing private can go there." = "Su repositorio es %@/%@ en GitHub, público: ahí no puede ir nada privado.";
+"New project: %@" = "Proyecto nuevo: %@";
+"The folder has just been created and only has a README.md and a .gitignore." = "La carpeta se acaba de crear y solo tiene un README.md y un .gitignore.";
+"Before writing any code, ask me what you need to know, propose a short plan that starts with the smallest version that is already useful, and wait for my answer." = "Antes de escribir código, pregúntame lo que necesites saber, propón un plan corto que empiece por la versión más pequeña que ya sirva, y espera mi respuesta.";
+"“%@” doesn't exist." = "«%@» no existe.";
+"There is already a “%@” there. Choose another name, or add it with ⌘O." = "Ahí ya hay un «%@». Elige otro nombre, o añádelo con ⌘O.";
+"GitHub's program (gh) isn't installed." = "El programa de GitHub (gh) no está instalado.";
+"There is no access to %@. Sign in from a terminal with “gh auth login”." = "No hay acceso a %@. Inicia sesión desde un terminal con «gh auth login».";
+"Folder" = "Carpeta";
+"Git, with a first commit" = "Git, con un primer commit";
+"Repository %@/%@ on GitHub" = "Repositorio %@/%@ en GitHub";
+"Choose" = "Elegir";
+"New project" = "Proyecto nuevo";
+"The idea" = "La idea";
+"What it is for, who will use it, what it has to do first…" = "Para qué es, quién lo va a usar, qué tiene que hacer primero…";
+"Repository on GitHub" = "Repositorio en GitHub";
+"Anyone will see its files and its commits. The idea isn't put there." = "Cualquiera verá sus ficheros y sus commits. La idea no se pone ahí.";
+"Anyone will see its files and its commits, signed with %@. The idea isn't put there." = "Cualquiera verá sus ficheros y sus commits, firmados con %@. La idea no se pone ahí.";
+"To create it from here, install GitHub's program (gh) and sign in with “gh auth login”." = "Para crearlo desde aquí, instala el programa de GitHub (gh) e inicia sesión con «gh auth login».";
+"First session" = "Primera sesión";
+"Kind" = "Tipo";
+"Without an idea, the session opens empty." = "Sin idea, la sesión se abre vacía.";
+"The session starts with the idea, and asks you before writing code." = "La sesión empieza con la idea y te pregunta antes de escribir código.";
+"Open Without a Repository" = "Abrir sin repositorio";
+"Create and Start" = "Crear y empezar";
+"New Project…" = "Proyecto nuevo…";
+"New project from nothing…" = "Proyecto nuevo desde cero…";
+"New project “%@”…" = "Proyecto nuevo «%@»…";
+"New project from nothing" = "Proyecto nuevo desde cero";

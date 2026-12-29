@@ -49,6 +49,7 @@ final class ReviewStore {
         s.showPicker = false
         s.showTasks = false
         Journal.shared.isShown = false
+        ProjectCreator.shared.isShown = false
         load()
         chosen = Set(items.filter { $0.waiting && !isReviewed($0) }.map(\.id))
         isShown = true

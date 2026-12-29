@@ -166,6 +166,13 @@ enum DebugSnapshot {
                             if w.count > 2, let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
                                let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: w[1] == "control" ? .control : .command, timestamp: ProcessInfo.processInfo.systemUptime,
                                                         windowNumber: win.windowNumber, context: nil, characters: w[2], charactersIgnoringModifiers: w[2], isARepeat: false, keyCode: 9) { NSApp.postEvent(e, atStart: false) }
+                        case "new-project": // opens it; with a file, fills it in; «create» and «anyway» press its buttons
+                            let c = ProjectCreator.shared
+                            if w.count == 1 { c.open() } else if w[1] == "create" { c.create() } else if w[1] == "anyway" { c.openAnyway() }
+                            else if let d = try? Data(contentsOf: URL(fileURLWithPath: w[1])), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: String] {
+                                c.new.name = o["name"] ?? ""; c.new.idea = o["idea"] ?? ""; c.new.base = o["base"] ?? c.new.base; c.new.repo = o["repo"].flatMap(NewProject.Repo.init) ?? c.new.repo
+                            }
+                            try? "\(c.isShown) \(String(describing: c.working)) \(c.done.map(\.rawValue).sorted()) \(c.failure ?? "-") \(c.accounts.map(\.name)) \(c.new)".write(toFile: path + ".new.txt", atomically: true, encoding: .utf8)
                         case "changelog": // opens it from the Help menu; with a number, changes its text size
                             if w.count > 1, let n = Int(w[1]) { s.zoomChangelog(n) } else if let m = NSApp.mainMenu?.items.last?.submenu, let i = m.items.firstIndex(where: { $0.title == tr("What’s new") }) { m.performActionForItem(at: i) }
                         case "plan": try? (String(decoding: (try? JSONEncoder().encode(DayStore.shared.plan)) ?? Data(), as: UTF8.self) + "\n" + String(describing: s.snoozeTarget)).write(toFile: path + ".plan.txt", atomically: true, encoding: .utf8)

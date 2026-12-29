@@ -68,6 +68,7 @@ extension AppStore {
         showTasks = false
         ReviewStore.shared.isShown = false
         Journal.shared.isShown = false
+        ProjectCreator.shared.isShown = false
         if snoozeTarget != nil { closeSnoozePanel() }
         manualAt = to
         manualLast = to

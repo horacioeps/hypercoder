@@ -1002,3 +1002,36 @@ private func live(name: String?, source: String?) -> LiveInfo {
         }
     }
 }
+
+@Suite struct NewProjectTests {
+    @Test func namesBecomeAFolderAndARepository() {
+        let n = NewProject(name: " .Jardín / pequeño: 2 ")
+        #expect(n.folder == "Jardín - pequeño- 2" && n.repoName == "Jardin-pequeno-2")
+        #expect(NewProject(name: "¡¿").repoName.isEmpty && NewProject(name: "../..").folder == "-..")
+        #expect(!NewProject(name: "Garden").isReady && NewProject(name: "Garden", base: "/w").isReady && !NewProject(name: "Garden", base: "/w", repo: .private).isReady)
+    }
+    @Test func theAccountsComeWithTheActiveOneFirst() {
+        let s = "github.com\n  ✓ Logged in to github.com account rose (keyring)\n  - Active account: false\n\n  ✓ Logged in to github.com account oak-2 (keyring)\n  - Active account: true\n"
+        #expect(NewProject.accounts(s) == [.init(name: "oak-2", active: true), .init(name: "rose", active: false)])
+        #expect(NewProject.accounts("You are not logged into any GitHub hosts.").isEmpty)
+    }
+    @Test func itGoesWhereMostProjectsAre() {
+        #expect(NewProject.usualBase(["/w/a/x", "/w/b/y", "/w/a/z"]) == "/w/a" && NewProject.usualBase([]) == nil)
+    }
+    @Test func theFirstMessageNeedsAnIdea() {
+        #expect(NewProject(name: "Garden", idea: " \n").opening == nil)
+        #expect(NewProject(name: "Garden", idea: "Water the roses", repo: .public, account: "oak").opening?.contains("oak/Garden") == true)
+    }
+    @Test func theFolderAndGitCanBeRepeatedButNotOverAnotherProject() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let n = NewProject(name: "Garden", idea: "secret idea", base: base.path)
+        try ProjectMaker.folder(n, mine: false)
+        try "mine".write(toFile: n.path + "/README.md", atomically: true, encoding: .utf8)
+        #expect(throws: ProjectMaker.Failure.self) { try ProjectMaker.folder(n, mine: false) }
+        try ProjectMaker.folder(n, mine: true)
+        #expect(try String(contentsOfFile: n.path + "/README.md", encoding: .utf8) == "mine")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: n.path).sorted() == [".gitignore", "README.md"])
+    }
+}

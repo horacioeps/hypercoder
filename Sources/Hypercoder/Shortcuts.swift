@@ -7,6 +7,7 @@ enum ShortcutCatalog {
 
     static let groups: [Group] = [
         Group(title: "Projects", symbol: "folder", items: [
+            Item(keys: ["⌥", "⌘", "N"], text: "New project from nothing"),
             Item(keys: ["⌘", "O"], text: "Open project (Cursor's recent ones)"),
             Item(keys: ["⌥", "⌘", "O"], text: "Open the project's folder in the Finder"),
             Item(keys: ["⌃", "⌘", "H"], text: "Hide or show personal projects"),

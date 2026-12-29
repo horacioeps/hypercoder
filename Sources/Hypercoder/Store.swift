@@ -95,7 +95,7 @@ final class AppStore {
     /// The list of tasks to start a session from.
     var showTasks = false
     @ObservationIgnored var taskDrafts: [String: TaskDraft] = [:]
-    func openTasks() { showPicker = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; showTasks = true }
+    func openTasks() { showPicker = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false; showTasks = true }
     /// Sessions archived in Cursor (read from its database every 10 s).
     var cursorArchived: Set<String> = [] {
         // Archived in Cursor again after being used here: that is the latest word.
@@ -381,7 +381,7 @@ final class AppStore {
         if hidingPersonal {
             showPicker = false
             showTasks = false
-            ReviewStore.shared.isShown = false; Journal.shared.isShown = false
+            ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false
             snoozeTarget = nil
             showMemoryList = false
             // Those already on screen or in the Notification Center may name a personal session.
@@ -866,7 +866,7 @@ final class AppStore {
     // MARK: Projects
 
     /// ⌘O and the + button: open the picker with Cursor's recent projects.
-    func addProjectViaPanel() { showTasks = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; showPicker = true }
+    func addProjectViaPanel() { showTasks = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false; showPicker = true }
 
     /// Soft, well-separated hues for the project tabs, in the order they are handed out.
     static let tabHues: [Double] = [0.58, 0.07, 0.36, 0.78, 0.50, 0.95, 0.14, 0.68, 0.0, 0.25]
@@ -1174,7 +1174,7 @@ final class AppStore {
         startInCloud(kind, task: task, project: projectPath(of: s), title: name, session: kind == .cursor ? s.id : nil)
     }
 
-    /// Copies a Claude or Codex conversation to the other machine and goes on with it there.
+    /// Copies a conversation to the other machine and goes on with it there.
     func continueOnHost(_ s: ScannedSession, host: String) {
         let project = projectPath(of: s)
         DispatchQueue.global(qos: .userInitiated).async {
@@ -1205,13 +1205,17 @@ final class AppStore {
                 let f = try scanner.queue.sync { try Scanner.forked(file: s.file, atUserUuid: nil, title: name) }
                 (id, data) = (f.id, f.data)
                 receive = { Remote.receive($0, claudeId: f.id) }
+            } else if kind == .cursor {
+                let new = UUID().uuidString.lowercased()
+                (id, data) = (new, try CursorMove.pack(id: s.id, as: new, said: s.file, title: name))
+                receive = { CursorMove.receive($0.dir, id: new) }
             } else {
                 guard let r = s.file.path.range(of: "/.codex/sessions/") else { return }
                 (id, data) = (UUID().uuidString.lowercased(), try Data(contentsOf: s.file))
                 receive = { Remote.receive($0, codexId: s.id, path: String(s.file.path[r.upperBound...])) }
             }
         } catch {
-            let e = NSAlert(); e.messageText = tr("Couldn't copy to \(host)"); e.informativeText = error.localizedDescription; e.runModal()
+            let e = NSAlert(); e.messageText = tr("Couldn't copy to \(host)"); e.informativeText = (error as? BringBack.Failure)?.text ?? error.localizedDescription; e.runModal()
             return
         }
         let r = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, title: name, named: true,
@@ -1235,9 +1239,9 @@ final class AppStore {
         }
     }
 
-    /// The other way: a Claude or Codex conversation of a server goes on here.
+    /// The other way: a conversation of a server goes on here.
     func continueHere(_ r: RemoteSession, ask: Bool = true) {
-        guard !r.isCloud, r.kind != .cursor else { return }
+        guard !r.isCloud else { return }
         let project = r.project
         DispatchQueue.global(qos: .userInitiated).async {
             let found = BringBack.ask("look", r).flatMap(BringBack.parse)
@@ -1269,9 +1273,11 @@ final class AppStore {
             if let (there, d) = BringBack.ask("take", r).flatMap(BringBack.parse) {
                 if there.working { failed = tr("It is working or waiting for your permission there. Try again when it finishes.") } else {
                     do {
-                        let c = try BringBack.copy(d, kind: r.kind, there: there, project: project, title: title)
-                        try BringBack.save(c, kind: r.kind, there: there, project: project)
-                        id = c.id
+                        if r.kind == .cursor { id = try CursorMove.save(d, there: there, project: project, title: title) } else {
+                            let c = try BringBack.copy(d, kind: r.kind, there: there, project: project, title: title)
+                            try BringBack.save(c, kind: r.kind, there: there, project: project)
+                            id = c.id
+                        }
                     } catch { failed = (error as? BringBack.Failure)?.text ?? error.localizedDescription }
                 }
             }

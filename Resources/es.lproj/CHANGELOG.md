@@ -1,5 +1,13 @@
 # Novedades de Hypercoder
 
+## 0.33.0 · 2026-12-29
+
+- «Proyecto nuevo…» (⌥⌘N, o al pie del buscador de ⌘O): crea la carpeta, git y, si quieres, un repositorio privado o público en GitHub, y abre la primera sesión con tu idea.
+
+## 0.32.0 · 2026-12-29
+
+- «Continuar en…» también lleva las sesiones de Cursor a tu servidor y las trae, con toda su conversación.
+
 ## 0.31.1 · 2026-12-29
 
 - Las tarjetas que explican un botón vuelven a tener su tamaño: con la norma «Tipografía» de Apariencia activada salían muy estrechas y muy altas.

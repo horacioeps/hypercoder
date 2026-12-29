@@ -87,12 +87,13 @@
 - **Access to this Mac:** a session on your server can use the files of this Mac without copying them. For each one you choose nothing (as it starts), reading your home folder without its keys, or the same permissions as a local session. The right panel compares both and shows what the session asked for and was not given, to allow it with one click.
 - **Claude's or Cursor's cloud:** those sessions are read on their web page; Claude's can also be messaged from here and brought to the Mac.
 - **“Continue With…”** (right click) goes on with a session in another agent, for example from Claude to Codex: a new session that knows what you asked for and what the last answer was.
-- **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to its cloud. From your server, Claude and Codex also come back.
+- **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to your server or its cloud. From your server they also come back.
 
 ### Agents working together
 
 - **Workflows:** draw with boxes and arrows which agents a prompt goes through, one after another or in parallel, and run it. “Chain Review”, “Consensus of Three”, “Review an Answer” and “Plan, Build and Review” come ready. From any session, the “Workflow” button hands over its last answer, and you can then take the result back.
 - **Review with another model (⌥⌘R):** a different agent checks the last work of the sessions waiting for you, in every project, and says how many faults it found in each; one click takes the review back to the session.
+- **Projects from nothing (⌥⌘N):** write a name and an idea, and it creates the folder, git and, if you want, a repository on GitHub, and opens the first session with the idea.
 - **Your days (⌥⌘J):** for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project and the tokens of each model, with a few remarks on what stands out. Everything stays on your Mac.
 - **Agentic Swarms:** a coordinator divides a goal among several agents, gathers what they deliver and decides whether another round is needed, with a maximum of agents and rounds.
 - Both run on this Mac. Agents only read unless you let them change files.

@@ -1,5 +1,13 @@
 # What’s new in Hypercoder
 
+## 0.33.0 · 2026-12-29
+
+- “New Project…” (⌥⌘N, or at the foot of the ⌘O search): creates the folder, git and, if you want, a private or public repository on GitHub, and opens the first session with your idea.
+
+## 0.32.0 · 2026-12-29
+
+- “Continue On…” also takes Cursor sessions to your server and back, with their whole conversation.
+
 ## 0.31.1 · 2026-12-29
 
 - The cards that explain a button have their right size again: with the “Typography” rule of Appearance on, they came out very narrow and very tall.

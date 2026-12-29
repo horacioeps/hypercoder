@@ -62,6 +62,20 @@ Abre un buscador para encontrar una carpeta y añadirla a tus proyectos. Su ataj
 
 Escribe parte del nombre, muévete con ↑ y ↓ y pulsa Intro. La lista sale de los proyectos recientes de Cursor; eso se puede quitar en Ajustes. Si la carpeta no está, usa «Elegir otra carpeta…».
 
+### Un proyecto desde cero {#new-project}
+
+Crea un proyecto que todavía no existe: su carpeta, git, un repositorio en GitHub si lo quieres, y una primera sesión que ya conoce tu idea. Su atajo es ⌥⌘N.
+
+Escribe el nombre y la idea, revisa la carpeta y pulsa «Crear y empezar». La próxima vez propone el mismo sitio, la misma cuenta y el mismo tipo de repositorio.
+
+- **Carpeta:** la primera vez va donde están la mayoría de tus proyectos.
+- **Repositorio:** ninguno, privado o público. Usa el programa de GitHub (`gh`) con la cuenta que elijas.
+- **Primera sesión:** recibe tu idea, pregunta lo que necesita saber y propone un plan antes de escribir código. Sin idea, se abre vacía.
+
+La idea no se escribe en ningún fichero, porque el repositorio puede ser público. El proyecto empieza con un `README.md` que solo tiene el nombre, y un `.gitignore` que deja fuera los ficheros con claves.
+
+Si algo falla, lo hecho se queda. «Probar otra vez» sigue desde ahí, y «Abrir sin repositorio» se salta GitHub.
+
 ### Las listas junto al buscador {#project-lists}
 
 Estas listas te ayudan a volver a un proyecto: los que más abres, los que has abierto hace poco y los que llevas más de 30 días sin abrir. Haz clic en cualquiera para abrirlo.
@@ -371,7 +385,7 @@ Lleva una sesión de este Mac a un servidor o a la nube, para que siga cuando ci
 
 - Claude puede ir a tu servidor y volver, o ir a su nube.
 - Codex puede ir a tu servidor y volver.
-- Cursor puede ir a su nube.
+- Cursor puede ir a tu servidor y volver, o ir a su nube. Las sesiones anteriores a diciembre de 2026, no.
 
 Se copia la conversación entera. La que se deja se cierra, pero no se borra.
 

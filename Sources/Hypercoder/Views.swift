@@ -33,6 +33,13 @@ struct RootView: View {
                     SnoozePanel(target: t).padding(.top, 70)
                 }
             }
+            if ProjectCreator.shared.isShown {
+                ZStack(alignment: .top) {
+                    // A click outside doesn't close it: what you have written would seem lost.
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                    NewProjectPanel().padding(.top, 60)
+                }
+            }
             if Journal.shared.isShown {
                 ZStack(alignment: .top) {
                     Color.black.opacity(0.15).ignoresSafeArea()
@@ -538,6 +545,7 @@ struct EmptyProjects: View {
                 .foregroundStyle(.secondary)
             Button("Add Project…") { store.addProjectViaPanel() }
                 .keyboardShortcut(.defaultAction)
+            Button("New Project…") { ProjectCreator.shared.open() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

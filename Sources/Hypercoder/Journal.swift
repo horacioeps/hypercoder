@@ -264,6 +264,7 @@ final class Journal {
         s.showPicker = false
         s.showTasks = false
         ReviewStore.shared.isShown = false
+        ProjectCreator.shared.isShown = false
         chosen = UsageScan.day(Date())
         isShown = true
         load()

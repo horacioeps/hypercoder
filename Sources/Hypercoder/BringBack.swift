@@ -14,7 +14,8 @@ struct BringBack {
     }
 
     /// First line: hc-session|busy|uncommitted|unpushed|branch|folder|file|title of its terminal. `take` adds the conversation.
-    static let script = #"""
+    static let script = body.replacingOccurrences(of: "@FILES@", with: CursorMove.files.joined(separator: " "))
+    private static let body = #"""
     what=$1 kind=$2 id=$3
     cd -P "$HOME/$4" 2>/dev/null || exit 3
     H="$HOME/hypercoder/.hc"
@@ -33,6 +34,17 @@ struct BringBack {
         break
       done
       f=$(ls -t "$HOME"/.claude/projects/*/"$now.jsonl" 2>/dev/null | head -1)
+    elif [ "$kind" = cursor ]; then
+      # The last one it opened: after /new it goes on in another.
+      n=$(python3 -c '
+    import json, sys
+    mine = set(sys.argv[2:])
+    ids = [s["session_id"] for s in json.load(open(sys.argv[1])) if str(s["pid"]) in mine]
+    print(ids[-1] if ids else "")' "$HOME/.grok/active_sessions.json" $(family "$pane") 2>/dev/null)
+      [ -n "$n" ] && now=$n
+      f=$(ls -t "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$now/$now.jsonl" 2>/dev/null | head -1)
+      [ -f "$HOME/.grok/agent-host/sessions/$now/session.sqlite" ] || exit 4
+      [ -n "$pane" ] && title=$(tm display-message -p -t "=hc-$id:" '#{pane_title}' | tr -d '\n')
     else
       now=$(cat "$H/ids/$id" 2>/dev/null)
       [ -n "$now" ] && f=$(find "$HOME/.codex/sessions" -name "rollout-*-$now.jsonl" 2>/dev/null | head -1)
@@ -47,7 +59,10 @@ struct BringBack {
       u=$(find . -type f ! -path ./AGENTS.md 2>/dev/null | head -1000 | wc -l) n=0 b=
     fi
     printf '\nhc-session|%s|%s|%s|%s|%s|%s|%s\n' "$busy" "$((u))" "$((n))" "$b" "$PWD" "$f" "$title"
-    [ "$what" = take ] && cat "$f"
+    if [ "$what" = take ] && [ "$kind" = cursor ]; then
+      cd "$HOME/.grok/agent-host/sessions/$now" || exit 4
+      tar cf - $(ls @FILES@ 2>/dev/null) -C "${f%/*}" "$now.jsonl"
+    elif [ "$what" = take ]; then cat "$f"; fi
     exit 0
     """#
 
