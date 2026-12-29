@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.43.1 · 2026-12-29
+
+- “Summary” is now called “Session Summary”, so that its button says what it is. {#summary}
+- The chat, and with it Quick Chat, is read with the font, size and line spacing of the terminal, and with air between paragraphs. If you prefer the one before, take it off in Settings → Terminal. {#text-size}
+
 ## 0.43.0 · 2026-12-29
 
 - Summary (⌥⌘Y, or the button over the session): what you asked for and what was done, at four depths. One line, the main points, each request with its result, or the whole conversation. Click any line to go one level further only there. {#summary}

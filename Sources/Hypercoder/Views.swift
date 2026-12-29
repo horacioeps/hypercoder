@@ -1128,7 +1128,7 @@ struct SessionPreview: View {
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
+                    LazyVStack(alignment: .leading, spacing: Reading.size(store.chatLikeTerminal) * 1.1) {
                         if msgs.isEmpty {
                             Text(row.file == nil ? "No messages yet." : "Loading…").foregroundStyle(.tertiary)
                         }
@@ -1147,6 +1147,7 @@ struct SessionPreview: View {
                 .background(readingSurface)
             }
         }
+        .environment(\.likeTerminal, store.chatLikeTerminal)
         .opensLinks(from: row.cwd)
     }
 

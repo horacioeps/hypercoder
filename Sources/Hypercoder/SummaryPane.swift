@@ -4,7 +4,7 @@ import SwiftUI
 /// In the bar of a session: opens its note.
 struct SummaryButton: View {
     var body: some View {
-        Button { FlowStore.shared.panel = .summary } label: { Label("Summary", systemImage: "text.alignleft") }
+        Button { FlowStore.shared.panel = .summary } label: { Label("Session Summary", systemImage: "text.alignleft") }
             .buttonStyle(.bordered).controlSize(.small).fixedSize()
             .help("What was asked and done in this session, from one line to the whole conversation (⌥⌘Y)").explains("summary")
     }
@@ -27,7 +27,7 @@ struct SummaryPane: View {
         @Bindable var n = notes
         let _ = store.tick
         VStack(spacing: 0) {
-            CenterHeader(icon: "text.alignleft", title: "Summary") {
+            CenterHeader(icon: "text.alignleft", title: "Session Summary") {
                 Picker("", selection: $n.ofProject) { Text("This Session").tag(false); Text("Project").tag(true) }.pickerStyle(.segmented).labelsHidden().fixedSize()
                     .help("The note of one session, or those of all the sessions of the project together")
                 share
@@ -174,6 +174,7 @@ struct SummaryPane: View {
                     PreviewItemView(item: PreviewMessage(id: 0, kind: .user, text: t.asked), showsTime: false)
                     ForEach(Array(t.said.enumerated()), id: \.offset) { i, a in PreviewItemView(item: PreviewMessage(id: i + 1, kind: .assistant, text: a), showsTime: false) }
                 }
+                .environment(\.likeTerminal, store.chatLikeTerminal)
                 .padding(.leading, (note?.isWhole == true ? 40 : 20) + ChatLayout.gutter).padding(.trailing, ChatLayout.gutter).padding(.bottom, sp(12))
             } else {
                 ProgressView().controlSize(.small).padding(.leading, 40).onAppear { notes.load(s) }

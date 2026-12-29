@@ -124,6 +124,7 @@ struct SettingsView: View {
                         Text(String(format: "%.2f", store.terminalLineSpacing)).monospacedDigit().frame(width: 44)
                     }
                 }
+                Toggle("The chat uses the terminal’s font, size and line spacing", isOn: $s.chatLikeTerminal)
                 LabeledContent("Maximum width of chat and terminal") {
                     HStack {
                         Slider(value: $s.terminalMaxWidth, in: 0...1600, step: 50)

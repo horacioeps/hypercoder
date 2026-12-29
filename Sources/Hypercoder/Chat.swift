@@ -54,7 +54,7 @@ struct ChatPane: View {
         VStack(spacing: sp(0)) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: fc(13) * 1.1) {
+                    LazyVStack(alignment: .leading, spacing: Reading.size(store.chatLikeTerminal) * 1.1) {
                         if msgs.isEmpty {
                             Text("Type below to start.").foregroundStyle(.tertiary)
                                 .font(.system(size: fc(13)))
@@ -131,6 +131,7 @@ struct ChatPane: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
         .padding(TerminalHost.Frame.outer)
         .background(Color(nsColor: .windowBackgroundColor))
+        .environment(\.likeTerminal, store.chatLikeTerminal)
         .opensLinks(from: session.cwd)
     }
 
@@ -158,7 +159,7 @@ struct ChatPane: View {
             if !images.isEmpty { ChatImages(images: $images) }
             TextField("Message Claude…  (Return sends · ⇧Return new line · ⌘V pastes images)", text: $draft, axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(.system(size: fc(13.5)))
+                .font(store.chatLikeTerminal ? .system(size: Reading.size(true), design: .monospaced) : .system(size: fc(13.5)))
                 .lineLimit(1...10)
                 .focused($focused)
                 .onKeyPress(.return, phases: .down) { press in

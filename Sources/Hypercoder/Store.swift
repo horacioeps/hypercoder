@@ -245,6 +245,8 @@ final class AppStore {
     var showLeftPanel = true { didSet { defaults.set(showLeftPanel, forKey: "showLeftPanel") } }
     var showRightPanel = false { didSet { defaults.set(showRightPanel, forKey: "showRightPanel") } }
     var terminalFontSize = 13.0 { didSet { defaults.set(terminalFontSize, forKey: "terminalFontSize"); applyTerminalLook() } }
+    /// The conversations, in the chat and before opening a session, with the terminal's font.
+    var chatLikeTerminal = UserDefaults.standard.object(forKey: "chatLikeTerminal") as? Bool ?? true { didSet { defaults.set(chatLikeTerminal, forKey: "chatLikeTerminal") } }
     var terminalLineSpacing = 1.32 { didSet { defaults.set(terminalLineSpacing, forKey: "terminalLineSpacing2"); applyTerminalLook() } }
     var claudePathOverride = "" { didSet { defaults.set(claudePathOverride, forKey: "claudePath") } }
     var useCursorRecents = true { didSet { defaults.set(useCursorRecents, forKey: "useCursorRecents") } }

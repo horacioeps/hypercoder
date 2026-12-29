@@ -239,7 +239,7 @@ Pasa la última respuesta de esta sesión a otros agentes: para que la revisen, 
 
 Abre el panel de [workflows](#workflows) con la respuesta ya puesta. Nada se ejecuta hasta que pulsas «Ejecutar».
 
-### Resumen {#summary}
+### Resumen de la sesión {#summary}
 
 La nota de una sesión: lo que pediste y lo que se hizo, desde una línea hasta la conversación entera. Tú eliges cuánto detalle quieres, y puedes abrir una línea solo donde te interese. Su atajo es ⌥⌘Y.
 
@@ -678,6 +678,8 @@ El claro y el oscuro siguen al Mac.
 Agranda o reduce el texto del chat y de la terminal. Los atajos son ⌘+ y ⌘−; con ⌘0, o con doble clic en el porcentaje, vuelve al tamaño normal.
 
 Los paneles tienen [su propio tamaño](#panel-text), y este manual otro. En Ajustes → Terminal puedes cambiar además el tamaño de letra de la terminal, su interlineado y su ancho máximo.
+
+El chat usa la letra, el tamaño y el interlineado de la terminal. Para leerlo con la letra del [estilo](#style), quita esa opción en Ajustes → Terminal.
 
 ### Tamaño del texto de los paneles {#panel-text}
 

@@ -113,13 +113,39 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
     return blocks
 }
 
-/// Text with bold, italics, links and `code` (with a background, as in Cursor).
-@MainActor func inlineMarkdown(_ text: String, folder: String) -> AttributedString {
+/// How a conversation is read: with the terminal's font, size and line spacing, or with those of the style.
+private struct LikeTerminal: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var likeTerminal: Bool { get { self[LikeTerminal.self] } set { self[LikeTerminal.self] = newValue } } }
+
+@MainActor enum Reading {
+    /// The same whole number of points as the terminal (TerminalSession.applyFont).
+    static func size(_ likeTerminal: Bool) -> CGFloat {
+        let s = AppStore.shared
+        return likeTerminal ? CGFloat((s.terminalFontSize * s.fontScale).rounded()) : fc(13)
+    }
+    /// What is added between the lines of a paragraph.
+    static func lineGap(_ likeTerminal: Bool) -> CGFloat {
+        let em = size(likeTerminal)
+        guard likeTerminal else { return em * 0.34 }
+        let f = NSFont.monospacedSystemFont(ofSize: em, weight: .regular)
+        return ((f.ascender - f.descender + f.leading) * CGFloat(max(0, AppStore.shared.terminalLineSpacing - 1))).rounded()
+    }
+    static func design(_ likeTerminal: Bool) -> Font.Design { likeTerminal ? .monospaced : AppStore.shared.style.serif ? .serif : .default }
+    /// Claude Code's color for `code`.
+    static let code = Color(nsColor: NSColor(name: nil) { a in
+        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0.69, green: 0.73, blue: 0.98, alpha: 1) : NSColor(srgbRed: 0.34, green: 0.41, blue: 0.97, alpha: 1)
+    })
+}
+
+/// Text with bold, italics, links and `code`: with a background, as in Cursor, or in color, as in the terminal.
+@MainActor func inlineMarkdown(_ text: String, folder: String, likeTerminal: Bool = false) -> AttributedString {
     let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
     guard var s = try? AttributedString(markdown: text, options: opts) else { return addingLinks(AttributedString(text), folder: folder) }
     for run in s.runs where run.inlinePresentationIntent?.contains(.code) == true {
-        s[run.range].backgroundColor = Color.primary.opacity(0.07)
-        s[run.range].font = .system(size: fc(13) * 0.88, design: .monospaced)
+        if likeTerminal { s[run.range].foregroundColor = Reading.code } else {
+            s[run.range].backgroundColor = Color.primary.opacity(0.07)
+            s[run.range].font = .system(size: fc(13) * 0.88, design: .monospaced)
+        }
     }
     return addingLinks(s, folder: folder)
 }
@@ -127,13 +153,14 @@ func parseMarkdown(_ source: String) -> [MDBlock] {
 struct MarkdownView: View {
     @Environment(\.linkFolder) private var folder
     @Environment(AppStore.self) private var store
+    @Environment(\.likeTerminal) private var likeTerminal
     let blocks: [MDBlock]
 
     /// Body size: every gap is a proportion of it, so the rhythm holds at any zoom.
-    private var em: CGFloat { fc(13) }
-    /// Line height ≈ 1.5.
-    private var lineGap: CGFloat { em * 0.34 }
-    private var design: Font.Design { store.style.serif ? .serif : .default }
+    private var em: CGFloat { Reading.size(likeTerminal) }
+    /// Line height ≈ 1.5, or the terminal's.
+    private var lineGap: CGFloat { Reading.lineGap(likeTerminal) }
+    private var design: Font.Design { Reading.design(likeTerminal) }
 
     init(_ text: String) { blocks = parseMarkdown(text) }
     init(blocks: [MDBlock]) { self.blocks = blocks }
@@ -141,7 +168,7 @@ struct MarkdownView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
-                block(b).padding(.top, i == 0 ? 0 : (em * Self.gap(after: blocks[i - 1], before: b)).rounded())
+                block(b).padding(.top, i == 0 ? 0 : (em * Self.gap(after: blocks[i - 1], before: b) * (likeTerminal ? 1.25 : 1)).rounded())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,7 +181,8 @@ struct MarkdownView: View {
         case (.heading, _): return 0.7
         case (_, .heading): return 1.9
         case (.rule, _), (_, .rule): return 1.5
-        case (.item, .item): return 0.65
+        // A numbered list after one with dots is another list.
+        case (.item(let i, let x, _), .item(let j, let y, _)): return i == j && (x.first?.isNumber == true) != (y.first?.isNumber == true) ? 1.15 : 0.65
         case (.paragraph, .item): return 0.8
         default: return 1.15
         }
@@ -164,22 +192,22 @@ struct MarkdownView: View {
     private func block(_ b: MDBlock) -> some View {
         switch b {
         case .heading(let level, let text):
-            Text(inlineMarkdown(text, folder: folder))
-                .font(.system(size: em * (level == 1 ? 1.45 : level == 2 ? 1.25 : 1.1), weight: .semibold, design: design))
+            Text(inlineMarkdown(text, folder: folder, likeTerminal: likeTerminal))
+                .font(.system(size: likeTerminal ? em * (level == 1 ? 1.2 : level == 2 ? 1.1 : 1) : em * (level == 1 ? 1.45 : level == 2 ? 1.25 : 1.1), weight: likeTerminal ? .bold : .semibold, design: design))
                 .lineSpacing(em * 0.15)
                 .fixedSize(horizontal: false, vertical: true)
         case .paragraph(let text):
-            Text(inlineMarkdown(text, folder: folder)).lineSpacing(lineGap)
+            Text(inlineMarkdown(text, folder: folder, likeTerminal: likeTerminal)).lineSpacing(lineGap)
                 .fixedSize(horizontal: false, vertical: true)
         case .item(let indent, let marker, let text):
             HStack(alignment: .firstTextBaseline, spacing: em * 0.55) {
                 Text(marker).monospacedDigit().foregroundStyle(.secondary).frame(minWidth: em * 1.1, alignment: .trailing)
-                Text(inlineMarkdown(text, folder: folder)).lineSpacing(lineGap)
+                Text(inlineMarkdown(text, folder: folder, likeTerminal: likeTerminal)).lineSpacing(lineGap)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, CGFloat(indent) * em * 1.6)
         case .code(let code):
-            Text(addingLinks(AttributedString(code), folder: folder)).font(.system(size: em * 0.86, design: .monospaced)).lineSpacing(em * 0.25)
+            Text(addingLinks(AttributedString(code), folder: folder)).font(.system(size: likeTerminal ? em : em * 0.86, design: .monospaced)).lineSpacing(likeTerminal ? lineGap : em * 0.25)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, em).padding(.vertical, em * 0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -188,7 +216,7 @@ struct MarkdownView: View {
         case .table(let header, let rows):
             TableBlock(header: header, rows: rows)
         case .quote(let text):
-            Text(inlineMarkdown(text, folder: folder)).foregroundStyle(Color.primary.opacity(0.72)).lineSpacing(lineGap)
+            Text(inlineMarkdown(text, folder: folder, likeTerminal: likeTerminal)).foregroundStyle(Color.primary.opacity(0.72)).lineSpacing(lineGap)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, em * 1.1).padding(.vertical, em * 0.15)
                 .overlay(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.18)).frame(width: 3) }
@@ -229,6 +257,7 @@ struct ColumnsLayout: Layout {
 
 struct TableBlock: View {
     @Environment(\.linkFolder) private var folder
+    @Environment(\.likeTerminal) private var likeTerminal
     let header: [String]
     let rows: [[String]]
 
@@ -253,12 +282,12 @@ struct TableBlock: View {
         .overlay(RoundedRectangle(cornerRadius: rad(8)).stroke(Color.primary.opacity(0.08)))
         .clipShape(RoundedRectangle(cornerRadius: rad(8)))
         // A table with little text doesn't stretch across the whole window.
-        .frame(maxWidth: weights.reduce(0, +) * fc(12.5) * 0.7, alignment: .leading)
+        .frame(maxWidth: weights.reduce(0, +) * (likeTerminal ? Reading.size(true) : fc(12.5)) * 0.7, alignment: .leading)
     }
 
     private func cell(_ text: String, bold: Bool) -> some View {
-        Text(inlineMarkdown(text, folder: folder))
-            .font(.system(size: fc(12.5), weight: bold ? .semibold : .regular))
+        Text(inlineMarkdown(text, folder: folder, likeTerminal: likeTerminal))
+            .font(.system(size: likeTerminal ? Reading.size(true) : fc(12.5), weight: bold ? .semibold : .regular, design: likeTerminal ? .monospaced : .default))
             .lineSpacing(3)
             .padding(.horizontal, sp(12)).padding(.vertical, sp(8))
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -274,12 +303,16 @@ let readingSurface = Color(nsColor: NSColor(name: nil) { a in
 struct PreviewItemView: View {
     @Environment(\.linkFolder) private var folder
     @Environment(AppStore.self) private var store
+    @Environment(\.likeTerminal) private var likeTerminal
     let item: PreviewMessage
     /// If set, your messages get "Fork from here" in their context menu.
     var onFork: ((String) -> Void)? = nil
     /// Whether to show when the answer ended (not while Claude is still writing it).
     var showsTime = true
     @State private var expanded = false
+    private var em: CGFloat { Reading.size(likeTerminal) }
+    /// Yours has no serif.
+    private var mineFont: Font { .system(size: em, design: likeTerminal ? .monospaced : .default) }
 
     var body: some View {
         switch item.kind {
@@ -288,11 +321,11 @@ struct PreviewItemView: View {
             let long = mine.count > 600
             // A band across the conversation, as in the terminal.
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(verbatim: "❯").font(.system(size: fc(13), weight: .semibold)).foregroundStyle(.secondary)
+                Text(verbatim: "❯").font(mineFont.weight(.semibold)).foregroundStyle(.secondary)
                     .frame(width: ChatLayout.gutter)
                 VStack(alignment: .leading, spacing: sp(4)) {
-                    Text(inlineMarkdown(long && !expanded ? String(mine.prefix(600)) + "…" : mine, folder: folder))
-                        .font(.system(size: fc(13))).lineSpacing(fc(13) * 0.28)
+                    Text(inlineMarkdown(long && !expanded ? String(mine.prefix(600)) + "…" : mine, folder: folder, likeTerminal: likeTerminal))
+                        .font(mineFont).lineSpacing(likeTerminal ? Reading.lineGap(true) : em * 0.28)
                         .textSelection(.enabled)
                     if long {
                         Button(expanded ? "Show less" : "Show all") { expanded.toggle() }
@@ -302,10 +335,10 @@ struct PreviewItemView: View {
                 }
                 Spacer(minLength: ChatLayout.gutter)
             }
-            .padding(.vertical, fc(13) * 0.7)
+            .padding(.vertical, em * 0.7)
             .background(RoundedRectangle(cornerRadius: rad(8), style: .continuous).fill(Color.primary.opacity(0.065)))
             .padding(.horizontal, -ChatLayout.gutter)
-            .padding(.top, fc(13) * 0.7)
+            .padding(.top, em * 0.7)
             .contextMenu {
                 if let onFork, let u = item.uuid {
                     Button("Fork from Here") { onFork(u) }
@@ -316,9 +349,9 @@ struct PreviewItemView: View {
                 }
             }
         case .assistant:
-            VStack(alignment: .leading, spacing: fc(13) * 0.9) {
+            VStack(alignment: .leading, spacing: em * 0.9) {
                 MarkdownView(blocks: item.blocks)
-                    .font(.system(size: fc(13), design: store.style.serif ? .serif : .default))
+                    .font(.system(size: em, design: Reading.design(likeTerminal)))
                     .textSelection(.enabled)
                 if showsTime, let at = item.finished {
                     Text(verbatim: "✓ " + finishedText(at)).font(.system(size: fc(11))).foregroundStyle(.tertiary)
@@ -328,7 +361,7 @@ struct PreviewItemView: View {
         case .tools:
             HStack(spacing: sp(7)) {
                 Circle().fill(Color.green).frame(width: 6, height: 6)
-                Text(item.text).font(.system(size: fc(12.5))).foregroundStyle(.secondary)
+                Text(item.text).font(.system(size: likeTerminal ? em : fc(12.5), design: likeTerminal ? .monospaced : .default)).foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.system(size: fc(9), weight: .semibold)).foregroundStyle(.tertiary)
             }
             .padding(.vertical, sp(2))

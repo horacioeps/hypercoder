@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.43.1 · 2026-12-29
+
+- «Resumen» se llama ahora «Resumen de la sesión», para que el botón diga lo que es. {#summary}
+- El chat, y con él el chat rápido, se lee con la letra, el tamaño y el interlineado de la terminal, y con aire entre los párrafos. Si prefieres la letra de antes, quítalo en Ajustes → Terminal. {#text-size}
+
 ## 0.43.0 · 2026-12-29
 
 - Resumen (⌥⌘Y, o el botón sobre la sesión): lo que pediste y lo que se hizo, con cuatro niveles de detalle. Una línea, los puntos principales, cada petición con su resultado o la conversación entera. Haz clic en cualquier línea para bajar un nivel solo ahí. {#summary}

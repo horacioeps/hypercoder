@@ -239,7 +239,7 @@ Hands the last answer of this session to other agents: to review it, to criticiz
 
 It opens the [workflows](#workflows) panel with the answer already there. Nothing runs until you press “Run”.
 
-### Summary {#summary}
+### Session Summary {#summary}
 
 The note of a session: what you asked for and what was done, from one line to the whole conversation. You choose how deep to go, and you can open any line only where you want more. Its shortcut is ⌥⌘Y.
 
@@ -678,6 +678,8 @@ Light and dark follow the Mac.
 Makes the text of the chat and the terminal larger or smaller. The shortcuts are ⌘+ and ⌘−; ⌘0, or a double click on the percentage, goes back to the normal size.
 
 The panels have [their own size](#panel-text), and this manual another one. In Settings → Terminal you can also change the terminal's font size, line spacing and maximum width.
+
+The chat uses the terminal's font, size and line spacing. To read it with the font of the [style](#style), turn that off in Settings → Terminal.
 
 ### Size of the panel text {#panel-text}
 
