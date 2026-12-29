@@ -160,6 +160,13 @@ Right-click a session to rename it, close it, put it to sleep, snooze it, contin
 
 Sessions of Cursor CLI on this Mac cannot be deleted from here.
 
+### Sessions to review {#to-review}
+
+A purple label marks the sessions that start and work on their own from a task you sent from Faena. It reminds you to look at what they did, and stays until you say you have.
+
+- When you have looked at one, press “Reviewed” over the session.
+- Right-click any other session to give it the label yourself, or to take it off.
+
 ### Sessions open somewhere else {#outside}
 
 An orange tag means that the session runs outside Hypercoder: in Cursor, in another terminal or in the Claude app. You can read it here, but it is safer not to open it twice.

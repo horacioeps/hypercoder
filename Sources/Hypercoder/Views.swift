@@ -908,10 +908,11 @@ struct SessionRowView: View {
 
     private var hasTags: Bool {
         if case .elsewhere = row.state { return true }
-        return row.kind != .claude || row.host != nil
+        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id)
     }
 
     @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
+        if store.toReview.contains(row.id) { ReviewTag() }
         if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
         if agent, row.kind != .claude { AgentTag(kind: row.kind) }
         if let host = row.host { HostTag(host: host, compact: compact) }
@@ -1040,6 +1041,7 @@ struct SessionDetail: View {
                         }
                         if t.remote == nil, t.running { ModeSwitch() }
                     }
+                    ReviewBanner(id: id)
                     ReturnedBanner(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd)
                     if !t.running {
                         HStack {
@@ -1088,6 +1090,7 @@ struct SessionPreview: View {
                 }
                 .keyboardShortcut(.defaultAction)
             }
+            ReviewBanner(id: row.id)
             ReturnedBanner(id: row.id, title: row.title, cwd: row.cwd)
             Text(details).font(.system(size: fs(11.5))).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.tail)

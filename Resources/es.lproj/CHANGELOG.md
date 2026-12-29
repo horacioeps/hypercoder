@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.23.0 · 2026-12-29
+
+- Las sesiones enviadas desde Faena llevan una etiqueta morada, «Por revisar», en todas las listas, hasta que pulses «Revisada» encima de la sesión. Con un clic derecho se la puedes poner a cualquiera.
+
 ## 0.22.1 · 2026-12-29
 
 - Las listas de proyectos de ⌘O dicen también cuántas tareas abiertas tiene cada uno, de su nota de Obsidian y de Faena, para ver cuáles están vivos.

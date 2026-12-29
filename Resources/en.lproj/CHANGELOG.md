@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.23.0 · 2026-12-29
+
+- Sessions sent from Faena carry a purple “To review” label in every list, until you press “Reviewed” over the session. With a right click you can put it on any session.
+
 ## 0.22.1 · 2026-12-29
 
 - The lists of projects in ⌘O also say how many open tasks each one has, from its Obsidian note and from Faena, so you see which ones are alive.

@@ -202,6 +202,7 @@ enum DebugSnapshot {
                                 if text == "open" { if case .note(let x, _, _) = n.state(p) { n.open(x) } } else if !text.isEmpty { n.set(text, for: p) }
                                 try? "\(n.vault ?? "-") \(n.notes.count) \(s.projects.map { "\($0.name): \(n.state($0.path).map { "\($0)" } ?? "-")" }.joined(separator: "\n"))".write(toFile: path + ".note.txt", atomically: true, encoding: .utf8)
                             }
+                        case "to-review": if w.count > 1 { s.setToReview(!s.toReview.contains(w[1]), w[1]) }
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }

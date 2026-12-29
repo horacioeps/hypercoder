@@ -719,3 +719,12 @@
 "Mark in red the projects without a note, or with fewer than 2 open tasks in it" = "Marcar en rojo los proyectos sin nota, o con menos de 2 tareas abiertas en ella";
 "In use: %@" = "En uso: %@";
 "No vault found." = "No se ha encontrado ninguna bóveda.";
+
+/* Sessions to review */
+"To review" = "Por revisar";
+"It was started from Faena and you haven't said you have reviewed it" = "Se empezó desde Faena y no has dicho que la hayas revisado";
+"Reviewed" = "Revisada";
+"Look at what this session did." = "Mira lo que ha hecho esta sesión.";
+"Takes the “To review” label off this session" = "Quita a esta sesión la etiqueta «Por revisar»";
+"Mark as Reviewed" = "Marcar como revisada";
+"Label “To review”" = "Etiquetar «Por revisar»";

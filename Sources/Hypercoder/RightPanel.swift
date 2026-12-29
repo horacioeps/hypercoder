@@ -380,6 +380,7 @@ struct RightPanel: View {
                 VStack(alignment: .leading, spacing: sp(1)) {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
+                        if store.toReview.contains(id) { ReviewTag() }
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }
@@ -501,6 +502,7 @@ struct SessionActions: View {
     let cwd: String?
     var deletable = true
     var body: some View {
+        ReviewItems(id: id)
         ContinueWithItems(id: id)
         ContinueItems(id: id)
         DayItems(id: id, title: title, cwd: cwd ?? store.currentPath ?? "")

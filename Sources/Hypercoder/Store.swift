@@ -106,6 +106,8 @@ final class AppStore {
     /// When each one was archived in this run: its last turn, from before, doesn't bring it back.
     @ObservationIgnored private var archivedAt: [String: Double] = [:]
     /// Sessions archived here (right click → Archivar), kept across launches.
+    /// Sessions with the «To review» label.
+    var toReview: Set<String> = [] { didSet { defaults.set(Array(toReview), forKey: "toReview") } }
     var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
     /// "Archived" group expanded.
     var showArchived = false
@@ -262,6 +264,7 @@ final class AppStore {
         wrapLines = defaults.object(forKey: "wrapLines") as? Bool ?? true
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
+        toReview = Set(defaults.stringArray(forKey: "toReview") ?? [])
         reopened = Set(defaults.stringArray(forKey: "reopenedSessions") ?? [])
         projectsInBar = defaults.bool(forKey: "projectsInBar")
         projectsHeight = defaults.double(forKey: "projectsHeight")
@@ -820,6 +823,7 @@ final class AppStore {
                 s.terminals[id] = nil
                 s.sleeping[id] = nil
                 s.localArchived.remove(id)
+                s.toReview.remove(id)
                 s.recentlyEnded.removeAll { $0.info.sessionId == id }
                 s.forgetCut(id)
                 s.attention.remove(id)
@@ -1238,6 +1242,7 @@ final class AppStore {
         terminals[r.id] = nil
         remotes[r.id] = nil
         localArchived.remove(r.id)
+        toReview.remove(r.id)
         attention.remove(r.id)
         for (p, sel) in selection where sel == r.id { selection[p] = nil }
         saveOpenSessions()
@@ -1260,6 +1265,7 @@ final class AppStore {
             terminals[id] = t
             for (p, s) in selection where s == old { selection[p] = id }
             if attention.remove(old) != nil { attention.insert(id) }
+            if toReview.remove(old) != nil { toReview.insert(id) }
             save()
             tick += 1
             rescan(t.project)

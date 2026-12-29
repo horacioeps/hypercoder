@@ -160,6 +160,13 @@ Haz clic derecho en una sesión para renombrarla, cerrarla, dormirla, posponerla
 
 Las sesiones de Cursor CLI de este Mac no se pueden eliminar desde aquí.
 
+### Sesiones por revisar {#to-review}
+
+Una etiqueta morada marca las sesiones que empiezan y trabajan solas desde una tarea que enviaste desde Faena. Te recuerda que mires lo que han hecho, y se queda hasta que digas que ya lo has visto.
+
+- Cuando hayas mirado una, pulsa «Revisada» encima de la sesión.
+- Clic derecho en cualquier otra sesión para ponerle tú la etiqueta, o para quitarla.
+
 ### Sesiones abiertas en otro sitio {#outside}
 
 Una etiqueta naranja quiere decir que la sesión corre fuera de Hypercoder: en Cursor, en otra terminal o en la app de Claude. Aquí la puedes leer, pero es más seguro no abrirla dos veces.

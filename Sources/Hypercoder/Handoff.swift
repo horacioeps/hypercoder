@@ -73,5 +73,6 @@ extension AppStore {
         let id = UUID().uuidString.lowercased()
         if let t = r.task { taskDrafts[id] = TaskDraft(text: "", task: t, written: true) } // only the link is left to do
         launch(id: id, project: project, cwd: project, resume: false, opening: r.arguments)
+        setToReview(true, id) // it works on its own: you'll have to see what it did
     }
 }
