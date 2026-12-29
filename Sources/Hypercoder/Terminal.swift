@@ -334,6 +334,20 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     private(set) var draft = DraftTracker()
     func clearDraft() { draft = DraftTracker() }
 
+    /// What is written in the agent's box, as its terminal shows it.
+    var boxText: String { Suggest.written(in: screenRows) }
+    /// From the top of that box to the bottom of the terminal.
+    var boxHeight: CGFloat {
+        let rows = screenRows
+        guard let r = Suggest.boxRow(in: rows) else { return 0 }
+        // With the line above it.
+        return min(CGFloat(rows.count - r + 1), CGFloat(rows.count) / 2) * view.bounds.height / CGFloat(max(1, rows.count))
+    }
+    private var screenRows: [String] {
+        let t = view.getTerminal()
+        return (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+    }
+
     let kind: AgentKind
 
     // Codex and Cursor don't publish what they are doing, but they spin a wheel in the terminal's title while they work.
@@ -355,7 +369,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         guard kind != .claude || remote != nil else { return }
         let new = Self.agentStatus(title: title)
         // Claude's mark is ours, so its name can also be read while it works.
-        if let r = remote, !r.isCloud, new == .idle || (new == .busy && kind == .claude), let name = Remote.sessionTitle(title, folder: Remote.folder(for: project), host: r.host) {
+        if let r = remote, !r.isCloud, new == .idle || (new == .busy && kind == .claude), let name = Remote.sessionTitle(title, folder: (r.dir as NSString).lastPathComponent, host: r.host) {
             AppStore.shared.remoteTitle(name, for: sessionId)
         }
         guard asked else { return }
@@ -435,7 +449,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         self.view = HCTerminalView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         super.init()
         view.processDelegate = self
-        view.linkFolder = remote == nil ? cwd : remote!.isCloud ? "" : "~/hypercoder/" + Remote.folder(for: project)
+        view.linkFolder = remote == nil ? cwd : remote!.isCloud ? "" : "~/" + remote!.dir
         view.remoteHost = remote.flatMap { $0.isCloud ? nil : $0.host }
         view.onInput = { [weak self] bytes in
             MainActor.assumeIsolated {
@@ -466,6 +480,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     /// Runs this instead of the agent.
     var command: TerminalCommand?
+    /// Runs this before connecting with the other machine.
+    var setup: [String] = []
 
     /// Everything printed so far.
     var output: String { String(decoding: view.getTerminal().getBufferAsData(), as: UTF8.self) }
@@ -486,7 +502,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             (exe, args) = (c.path, c.args)
             unidentified = c.opensSession
         } else if let remote {
-            (exe, args) = Remote.command(remote)
+            (exe, args) = Remote.command(remote, setup: setup)
             asked = resume // it may be working since before connecting
         } else if kind == .claude {
             exe = AppStore.shared.claudeProgram

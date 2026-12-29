@@ -148,6 +148,8 @@ struct SessionInspection {
 struct DraftTracker {
     private(set) var hasDraft = false
     private var lastByte: UInt8 = 0
+    /// The terminal shows no difference.
+    var endsInSpace: Bool { hasDraft && lastByte == 0x20 }
 
     mutating func typed(_ bytes: ArraySlice<UInt8>) {
         guard let first = bytes.first, let last = bytes.last else { return }

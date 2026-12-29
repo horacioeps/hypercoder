@@ -75,6 +75,9 @@ struct ChatPane: View {
                 }
                 .onAppear { toEnd(proxy) }
             }
+            .overlay(alignment: .bottomLeading) {
+                if Suggestions.shared.session == id { SuggestCard().padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(2)) }
+            }
 
             VStack(spacing: sp(8)) {
                 if let prompt = store.prompts[id] {
@@ -104,7 +107,8 @@ struct ChatPane: View {
                 focused = true
                 switch ask {
                 case .attach: attachFiles()
-                case .write(let t): draft += (draft.isEmpty || draft.last?.isWhitespace == true ? "" : " ") + t
+                case .write(let t): draft += Suggest.gap(draft, t) + t
+                case .suggest: Suggestions.shared.start(session, written: draft)
                 // Once the box has the keyboard.
                 case .dictate: DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { AppStore.startDictation() }
                 }

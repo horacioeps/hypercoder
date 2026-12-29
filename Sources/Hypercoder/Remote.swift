@@ -16,8 +16,13 @@ struct RemoteSession: Codable, Equatable {
     var modified = Date()
     /// Page of a cloud session, once created.
     var url: String?
+    /// Its folder there, from the home folder. Sessions started before 0.27.0 don't have it: they share one for each project.
+    var folder: String?
+    /// Not started yet: the server is prepared first.
+    var fresh: Bool?
     /// On Claude's or Cursor's cloud instead of a machine of yours.
     var isCloud: Bool { host.isEmpty }
+    var dir: String { folder ?? "hypercoder/" + Remote.folder(for: project) }
 }
 
 enum Remote {
@@ -43,18 +48,43 @@ enum Remote {
         return clean.isEmpty ? "project" : clean
     }
 
+    /// Folder of a new session there: one for each project and, inside, one for each session.
+    static func sessionFolder(project: String, id: String, day: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        return "\(root)/\(folder(for: project))/\(f.string(from: day))-\(id.prefix(8))"
+    }
+    static let root = "Hypercoder-remote-mac"
+
+    /// Shell function that makes a session's folder. If the project already has its own there (~/hypercoder/<project>, with files),
+    /// the session's is a link to it, so it works on what is already there.
+    static let makeFolder = #"""
+    make_folder() {
+      [ -d "$HOME/$1" ] && return
+      p=${1#*/}; p=${p%/*}
+      mkdir -p "$HOME/${1%/*}"
+      if [ "${1%%/*}" = Hypercoder-remote-mac ] && [ -n "$(ls -A "$HOME/hypercoder/$p/" 2>/dev/null)" ]; then ln -s "$HOME/hypercoder/$p" "$HOME/$1"
+      else mkdir -p "$HOME/$1"; fi
+    }
+    """#
+
     static let sshOptions = ["-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
 
     /// What the terminal runs: connects, and connects again whenever the connection (not the session) is lost.
-    static func command(_ r: RemoteSession) -> (path: String, args: [String]) {
+    /// `setup`: what prepares the server before the first time; it is tried again, too, until there is connection.
+    static func command(_ r: RemoteSession, setup: [String] = []) -> (path: String, args: [String]) {
         let b64 = Data(script.utf8).base64EncodedString()
-        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(folder(for: r.project))) \(r.light ? "light" : "dark")"
+        let there = "mkdir -p ~/hypercoder/.hc && cd ~/hypercoder/.hc && echo \(b64) | base64 -d > run.$$ && mv run.$$ run.sh && exec bash -l run.sh open \(r.kind.rawValue) \(quote(r.id)) \(quote(r.dir)) \(r.light ? "light" : "dark")"
         let lost = tr("No connection to \(r.host). Trying again in 5 seconds… (does it need a VPN?)")
         let loop = """
+        ready=\(setup.isEmpty ? "yes" : "")
         while :; do
-          /usr/bin/ssh -t "$@"
-          r=$?
-          [ $r -ne 255 ] && exit $r
+          if [ -z "$ready" ]; then \(setup.isEmpty ? ":" : setup.map(quote).joined(separator: " ")); [ $? -ne 255 ] && ready=yes; fi
+          if [ -n "$ready" ]; then
+            /usr/bin/ssh -t "$@"
+            r=$?
+            [ $r -ne 255 ] && exit $r
+          fi
           printf '\\033[?1049l\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?2004l\\r\\n%s\\r\\n' \(quote(lost))
           sleep 5
         done
@@ -100,13 +130,13 @@ enum Remote {
 
     /// Command that saves there, from its input, a conversation started on this Mac.
     static func receive(_ r: RemoteSession, claudeId: String) -> String {
-        "mkdir -p ~/hypercoder/\(folder(for: r.project)) && d=$(cd ~/hypercoder/\(folder(for: r.project)) && pwd | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p ~/.claude/projects/$d && cat > ~/.claude/projects/$d/\(claudeId).jsonl"
+        makeFolder + "\nmake_folder \(quote(r.dir)) && d=$(cd ~/\(quote(r.dir)) && pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p ~/.claude/projects/$d && cat > ~/.claude/projects/$d/\(claudeId).jsonl"
     }
 
     /// `path`: under ~/.codex/sessions. If it's already there, that copy may have gone on: it is kept.
     static func receive(_ r: RemoteSession, codexId: String, path: String) -> String {
         let f = "~/.codex/sessions/" + quote(path), dir = "~/.codex/sessions/" + quote((path as NSString).deletingLastPathComponent)
-        return "mkdir -p \(dir) ~/hypercoder/.hc/ids && { [ -e \(f) ] || cat > \(f); } && echo \(quote(codexId)) > ~/hypercoder/.hc/ids/\(quote(r.id))"
+        return makeFolder + "\nmake_folder \(quote(r.dir)) && mkdir -p \(dir) ~/hypercoder/.hc/ids && { [ -e \(f) ] || cat > \(f); } && echo \(quote(codexId)) > ~/hypercoder/.hc/ids/\(quote(r.id))"
     }
 
     /// Runs a program off the main thread and gives what it printed, or nil if it failed.
@@ -162,7 +192,11 @@ enum Remote {
     }
 
     /// Runs on the other machine (Linux). `open` attaches to the session or starts it; `inner` is what runs inside tmux.
-    static let script = #"""
+    /// Shell function that prints what the agent there is told.
+    static let guideFunction = "guide() {\n  cat <<'GUIDE'\n" + MacBridge.guide + "\nGUIDE\n}"
+
+    static let script = makeFolder + "\n" + guideFunction + "\n" + scriptBody
+    private static let scriptBody = #"""
     # Written by Hypercoder on every connection; changes here are lost.
     H="$HOME/hypercoder/.hc"
     [ "$1" = check ] || { mkdir -p "$H/ids"; chmod 700 "$H"; }
@@ -241,14 +275,17 @@ enum Remote {
     inner() {
       kind=$1 id=$2 dir=$3 theme=$4
       export COLORTERM=truecolor
-      cd "$HOME/hypercoder/$dir" || exit 1
+      export HYPERCODER_SESSION=$id
+      cd -P "$HOME/$dir" || exit 1
       saved=$(cat "$H/ids/$id" 2>/dev/null)
       case "$kind" in
         claude)
           name="Claude Code"
           exe=$(program claude)
           if ls "$HOME"/.claude/projects/*/"$id.jsonl" >/dev/null 2>&1; then set -- --resume "$id"; else set -- --session-id "$id"; fi
-          set -- "$@" --settings "{\"theme\":\"$theme\"}";;
+          # What it remembers of the project is shared by all its sessions here.
+          case "$dir" in Hypercoder-remote-mac/*/*) memory=",\"autoMemoryDirectory\":\"~/${dir%/*}/memory\"";; *) memory=;; esac
+          set -- "$@" --settings "{\"theme\":\"$theme\"$memory}" --append-system-prompt "$(guide)";;
         codex)
           name="Codex"
           exe=$(program codex)
@@ -278,7 +315,9 @@ enum Remote {
 
     open() {
       command -v tmux >/dev/null || { echo "tmux is not installed on $(hostname)"; exit 1; }
-      mkdir -p "$HOME/hypercoder/$3"
+      # A new folder also says it in the file Codex and Cursor read.
+      make_folder "$3"
+      case "$3" in Hypercoder-remote-mac/*) [ -L "$HOME/$3" ] || [ -n "$(ls -A "$HOME/$3")" ] || guide > "$HOME/$3/AGENTS.md";; esac
       cat > "$H/tmux.conf" <<'CONF'
     set -g default-terminal "tmux-256color"
     set -ga terminal-overrides ",*:Tc"
@@ -303,7 +342,7 @@ enum Remote {
         while sleep 1 && kill -0 $$ 2>/dev/null; do mark_claude "$i"; done </dev/null >/dev/null 2>&1 &
       fi
       if "$@" has-session -t "=hc-$i" 2>/dev/null; then exec "$@" attach-session -d -t "=hc-$i"; fi
-      exec "$@" new-session -s "hc-$i" -c "$HOME/hypercoder/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
+      exec "$@" new-session -s "hc-$i" -c "$HOME/$d" "exec bash -l '$H/run.sh' inner $k $i '$d' $t"
     }
 
     cmd=$1; shift

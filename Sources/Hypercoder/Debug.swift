@@ -99,7 +99,7 @@ enum DebugSnapshot {
                 }
             }
         }
-        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · wrap · threads · work-mode · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
+        // `--commands <file>`: runs the lines written there (select <id> · open <id> · click <x> <y> · hover <x> <y> · new [agent] · new-remote <agent> · stop <id> · reopen <id> · left · in-bar · projects-height <n> · flow <workflows|swarms> · flow-pick <n> · flow-run <text> · flow-from <id> · flow-stop · flow-insert <id> · mouse <x y x y> · place <mac|cloud|ssh:machine> · agent <agent> · wrap · threads · mac-access <off|read|full|example> · work-mode · cloud <agent> <task> · bring · to-host <id> · settings · memory · type <id> <text> · sleep <id> · restart · restart-when-done), once each.
         if let j = args.firstIndex(of: "--commands"), j + 1 < args.count {
             let file = URL(fileURLWithPath: args[j + 1])
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -113,6 +113,11 @@ enum DebugSnapshot {
                         case "select": if w.count > 1, let p = s.currentPath { s.select(session: w[1], in: p) }
                         case "sleep": if w.count > 1 { s.sleepNow(w[1]) }
                         case "click": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { click(x, y) }
+                        case "mac-access": // level, or «example»
+                            if w.count > 1, let p = s.currentPath, let id = s.selection[p], let r = s.remotes[id] {
+                                s.showRightPanel = true; s.collapsedCards.remove("acceso")
+                                if let l = MacAccessLevel(rawValue: w[1]) { MacAccess.shared.choose(l, for: id, host: r.host, ask: false) } else { MacAccess.shared.example(id) }
+                            }
                         case "new": s.newSession(w.count > 1 ? AgentKind(rawValue: w[1]) : nil)
                         case "new-remote": if w.count > 1, let k = AgentKind(rawValue: w[1]), let h = s.remoteHosts.first { s.newSession(k, on: h) }
                         case "left": s.showLeftPanel.toggle()
@@ -204,8 +209,12 @@ enum DebugSnapshot {
                             }
                         case "to-review": if w.count > 1 { s.setToReview(!s.toReview.contains(w[1]), w[1]) }
                         case "prompt": // an action of the bar, or the number of a phrase
-                            let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model]
+                            let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model, "suggest": .suggest]
                             if w.count > 1, let a = all[w[1]] ?? Int(w[1]).map(PromptAction.phrase) { s.perform(a) }
+                        case "suggestions": // what they are; with a number, chooses it; «no» closes them
+                            let g = Suggestions.shared
+                            try? "\(g.phase)\n\(g.session ?? "-")".write(toFile: path + ".suggest.txt", atomically: true, encoding: .utf8)
+                            if w.count > 1 { if let n = Int(w[1]) { g.choose(n - 1) } else { g.dismiss() } }
                         case "chat": s.setChatMode(w.last != "off")
                         case "review": // opens it; with ids, reviews those; «open» or «hand» and an id, its result
                             let r = ReviewStore.shared
@@ -238,7 +247,7 @@ enum DebugSnapshot {
                                     break
                                 }
                             }
-                        case "disk": if w.count > 1, let p = s.currentPath { RemoteDisk.open("~/hypercoder/" + Remote.folder(for: p), on: w[1]) {} }
+                        case "disk": if w.count > 1, let p = s.currentPath { RemoteDisk.open("~/" + (s.selection[p].flatMap { s.remotes[$0]?.dir } ?? ""), on: w[1]) {} }
                         case "hover": if w.count > 2, let x = Double(w[1]), let y = Double(w[2]) { hover(x, y) }
                         case "cut": try? (s.shownCut.map { "\($0.info.sessionId) \($0.title) \($0.at)" } + ["ORDER"] + s.activityOrder().map(\.sessionId)).joined(separator: "\n").write(toFile: path + ".cut.txt", atomically: true, encoding: .utf8)
                         case "memory": s.showMemoryList.toggle()

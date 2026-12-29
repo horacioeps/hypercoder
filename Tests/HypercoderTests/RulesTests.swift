@@ -965,3 +965,27 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(d.only { $0 != "/w/Garden" }.isEmpty)
     }
 }
+
+@Suite struct SuggestTests {
+    @Test func theBoxIsReadFromTheTerminal() {
+        let rule = String(repeating: "─", count: 40)
+        #expect(Suggest.written(in: ["❯ an old message", "", "⏺ Done", rule + " Garden ─", "❯ water the roses and", "  then the", "", "  lawn", rule, "  Opus · ctx 11%"]) == "water the roses and then the\nlawn")
+        #expect(Suggest.written(in: [rule, "❯", rule]) == "")
+        #expect(Suggest.written(in: ["› old", "", "• Done", "", "› water the roses", "  and the lawn", "", "  model · ~/Garden"]) == "water the roses and the lawn")
+        #expect(Suggest.written(in: ["nothing here"]) == "")
+    }
+    @Test func theAnswerIsReadWhateverSurroundsIt() {
+        let a = Suggest.read("Here:\n```json\n{\"options\":[{\"label\":\"Roses\",\"text\":\" water\\nthe roses \"},{\"label\":\"x\",\"text\":\"\"}],\"learned\":[\"Asks briefly\"]}\n```")
+        #expect(a == .init(options: [.init(label: "Roses", text: "water the roses")], learned: ["Asks briefly"]))
+        #expect(Suggest.read("no") == nil && Suggest.read("{\"options\":[]}") == nil)
+    }
+    @Test func theSpaceGoesOnlyWhereItIsNeeded() {
+        #expect(Suggest.gap("water", "the roses") == " " && Suggest.gap("water ", "the roses") == "" && Suggest.gap("", "water") == "" && Suggest.gap("water", ", then") == "")
+    }
+    @Test func theRequestSaysWhatWasChosen() {
+        let c = Suggest.Choice(project: "Garden", written: "and", offered: ["one", "two"], chosen: 1)
+        let r = Suggest.request(written: "", talk: "t", project: "Name: Garden", others: "", learned: "", choices: [c], avoid: [.init(label: "l", text: "three")])
+        #expect(r.contains("Chose: two") && r.contains("- three") && r.hasSuffix("(nothing)") && !r.contains("Learned"))
+        #expect(SuggestMemory.items("# T\n\nText\n- one\n  - two\n") == ["one", "two"])
+    }
+}

@@ -23,12 +23,12 @@ enum Phrases {
 }
 
 enum PromptAction: Equatable {
-    case dictate, attach, stop, mode, compact, model
+    case dictate, attach, stop, mode, compact, model, suggest
     case phrase(Int)
 }
 
 /// What the chat has to do with its own text box, which only it can reach.
-enum ChatAsk: Equatable { case dictate, attach, write(String) }
+enum ChatAsk: Equatable { case dictate, attach, suggest, write(String) }
 
 /// Claude's own dictation, which records and sends with a tap of the space bar.
 enum ClaudeVoice {
@@ -71,6 +71,9 @@ extension AppStore {
                 t.view.send(txt: " ")
                 t.clearDraft() // that space isn't text: the next one stops it
             } else { Self.startDictation() }
+        case .suggest:
+            if chat { chatAsk = .suggest; return }
+            Suggestions.shared.start(t, written: t.draft.hasDraft ? t.boxText + (t.draft.endsInSpace ? " " : "") : "")
         case .phrase(let i):
             guard phrases.indices.contains(i) else { return }
             let p = Phrases.parse(phrases[i])
@@ -120,6 +123,7 @@ struct PromptBar: View {
             } label: { face("Phrases", "text.quote", "⌥⌘1…9", names, keys) }
                 .menuStyle(.button).buttonStyle(PromptButtonStyle()).menuIndicator(.hidden).fixedSize()
                 .help("Texts you send often").explains("phrases")
+            button(.suggest, "Suggest", "sparkles", "⌥⌘G", names, keys, topic: "suggest", help: tr("Four ways to go on with what you are writing"))
             // In the chat there is nowhere to see which mode it is in.
             if !chat { button(.mode, "Mode", "arrow.triangle.2.circlepath", "⇧⇥", names, keys, topic: "agent-mode", help: tr("Next permission mode of the agent: ask, accept edits, plan…")) }
             button(.model, "Model", "cpu", "/model", names, keys, topic: "agent-mode", help: tr("Choose the model")) 
@@ -145,7 +149,8 @@ struct PromptBar: View {
             Image(systemName: icon).font(.system(size: fs(11)))
             if names { Text(name).font(.system(size: fs(11.5))) }
             // Always shown, unlike the other hints: that is what the bar is for.
-            if keys { Text(verbatim: key).font(.system(size: fs(10), weight: .medium, design: .rounded)).foregroundStyle(.secondary) }
+            // Not a command: it says the same as the name.
+            if keys, !names || !key.hasPrefix("/") { Text(verbatim: key).font(.system(size: fs(10), weight: .medium, design: .rounded)).foregroundStyle(.secondary) }
         }
         .lineLimit(1).fixedSize()
     }
@@ -181,6 +186,7 @@ private struct PromptMenuItems: View {
     var body: some View {
         Button("Dictate") { store.perform(.dictate) }.keyboardShortcut("v", modifiers: [.control, .command])
         Button("Attach Files…") { store.perform(.attach) }.keyboardShortcut("a", modifiers: [.shift, .command])
+        Button("Suggest How to Go On") { store.perform(.suggest) }.keyboardShortcut("g", modifiers: [.option, .command])
         Divider()
         ForEach(Array(store.phrases.prefix(9).enumerated()), id: \.offset) { i, p in
             Button { store.perform(.phrase(i)) } label: { Text(verbatim: String(p.prefix(60))) }

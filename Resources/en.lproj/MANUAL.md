@@ -225,7 +225,7 @@ The view you choose is used for every session. Sessions on a server are always s
 
 ### Folder on the server {#remote-folder}
 
-Opens in the Finder the folder of this project on the server where the session runs, to copy files in both directions.
+Opens in the Finder the folder of this session on the server where the session runs, to copy files in both directions.
 
 It needs that server's disk mounted on your Mac, with rclone, sshfs or similar. In Settings → Terminal you say in which folder it is and, if you like, the command that mounts it. To copy only one file you do not need any of this: see [Files on a server](#server-files).
 
@@ -257,6 +257,16 @@ Writes what you say. Press it, or ⌃⌘V, and speak; press it again to finish. 
 Texts you send often, one click away: ask how things are, tell it to go on, ask for a check. The first nine also have a shortcut, from ⌥⌘1 to ⌥⌘9.
 
 Write your own in Settings → Prompt, one per line. A phrase is sent at once, unless it ends in “…”: then it is only written, for you to finish it.
+
+### Suggestions {#suggest}
+
+Four ways to go on with what you are writing, or to start if you have written nothing. Press ⌥⌘G, choose one with 1 to 4, and it is written after your text. You send it.
+
+They take about 5 seconds. ↑, ↓ and Return also choose, and Esc closes them. If you go on writing, they go away. Press ⌥⌘G again for four others.
+
+To think of them, Claude Sonnet reads your text, the end of the conversation, the last commits, the open tasks in the project's note, and the names of your other projects and their latest sessions. Projects hidden by the work view stay out. This also happens in Codex and Cursor sessions, and it uses tokens of your Claude plan.
+
+**It learns from you.** It remembers what you chose, and writes what it notices about how you ask for things in a text file. Open it with “What it has learned” to read it, correct it or delete it. The file stays on this Mac; its lines are part of each request.
 
 ### Mode and model of the agent {#agent-mode}
 
@@ -300,15 +310,42 @@ Adds another machine where sessions can run. You must be able to enter it over S
 
 Write it as you would after `ssh`: `user@machine`, or its name in `~/.ssh/config`. It must run Linux and have `tmux` and the agents installed and signed in.
 
-Sessions run there in `~/hypercoder/<project>`. If the connection drops, or you close the Mac, they go on, and Hypercoder connects again by itself. If your server needs a VPN, turn it on first.
+Each session has its own folder there, `~/Hypercoder-remote-mac/<project>/<session>`. If the project already had a folder in `~/hypercoder`, its new sessions work in that one. If the connection drops, or you close the Mac, they go on, and Hypercoder connects again by itself. If your server needs a VPN, turn it on first.
 
-The files of your project are not copied there: ask the agent to clone the repository, or copy what it needs.
+A new session starts prepared, and its terminal shows how it goes:
+
+- **The project** is cloned from its repository, in the branch you are on. Changes without commit or push on this Mac are not there; the section [Access to this Mac](#mac-access) says how many. The server must be able to download the repository.
+- **Claude** also gets your rules (`~/.claude/CLAUDE.md` and the files it names), your skills and what it remembers of the project. Only what changed travels.
+- What Claude learns there comes back to this Mac every few minutes. A note changed in both places is kept twice.
+- What was edited on the server is not replaced, and files that seem to hold keys are not taken.
+
+Each part can be turned off in Settings → Terminal.
 
 ### Files on a server {#server-files}
 
 In a session on a server you can paste or drag images and files: Hypercoder copies them there and writes their path. To bring a file back, click its path in the terminal and it goes to Downloads.
 
 Large files ask first. To move many files, use the [folder button](#remote-folder).
+
+### Access to this Mac {#mac-access}
+
+Lets a session on a server use the files of this Mac without copying them there first. It is in the button with a laptop over the session, and in the right panel; it starts turned off and is chosen for each session:
+
+| | What the session can do on this Mac |
+|---|---|
+| Off | Nothing |
+| Read | See your home folder, without keys, accounts or the data of your apps |
+| Same as local | Everything a session here can: read it all, write, delete and run commands |
+
+The table compares it with a session on this Mac. Below it come the **notices**: what the session asked for and was not given. “Allow” gives it only that file; the arrow beside it, its whole folder. Their number is also over the session and in the lists.
+
+“Same as local” asks first, and ends when you turn it off, close the session or quit Hypercoder. While it lasts, any program running as you on that server, or whoever administers it, could use it too.
+
+- The agent uses a command called `mac`, which Hypercoder puts on the server. It needs Python 3 there. Sessions that were already open do not know it: “Tell the session” writes it in the prompt.
+- The Mac must be awake and Hypercoder open. If not, the session goes on, but without your files.
+- When a file is replaced, the version before is kept in `~/Library/Application Support/Hypercoder/Replaced`.
+- Every request is noted in `~/Library/Logs/Hypercoder-mac-access.log`.
+- What macOS itself blocks, such as Mail or Messages, stays blocked. What the session reads stays in its conversation, on the server.
 
 ### The cloud {#cloud}
 
@@ -467,7 +504,7 @@ The state of the project's repository: the branch, the files not committed yet, 
 
 ### Version {#version}
 
-The version of Hypercoder you are using and when it was built. Click it to see what each version brought.
+The version of Hypercoder you are using and when it was built. Click it to see what each version brought. The “Changelog” button in the top bar opens the same list.
 
 ## Memory {#memory}
 
@@ -572,6 +609,7 @@ Your conversations stay where each agent keeps them. Hypercoder reads those file
 | Codex conversations | `~/.codex/sessions` |
 | Cursor CLI conversations | `~/.cursor/chats` |
 | Your time in each project and session, by day | `~/Library/Application Support/Hypercoder/days` |
+| What the suggestions have learned about you | `~/Library/Application Support/Hypercoder/suggest` |
 | Log of the projects and sessions you open | `~/Library/Logs/Hypercoder/activity.log` |
 
 The log stays on this Mac and holds no conversations.

@@ -222,16 +222,16 @@ struct RemoteDisk: Codable, Equatable {
     }
 }
 
-/// Opens in the Finder the project's folder on the machine where the session runs.
+/// Opens in the Finder the session's folder on the machine where it runs.
 struct RemoteFolderButton: View {
     let host: String
-    let project: String
+    let folder: String
     @State private var opening = false
 
     var body: some View {
         Button {
             opening = true
-            RemoteDisk.open("~/hypercoder/" + Remote.folder(for: project), on: host) { opening = false }
+            RemoteDisk.open("~/" + folder, on: host) { opening = false }
         } label: {
             ZStack {
                 if opening { ProgressView().controlSize(.mini) } else { Image(systemName: "folder").font(.system(size: fs(12))) }
@@ -239,7 +239,7 @@ struct RemoteFolderButton: View {
             .frame(width: sp(24), height: sp(20)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(opening)
-        .help(tr("Open this project’s folder on \(host) in the Finder")).explains("remote-folder")
-        .accessibilityLabel(tr("Open this project’s folder on \(host) in the Finder"))
+        .help(tr("Open this session’s folder on \(host) in the Finder")).explains("remote-folder")
+        .accessibilityLabel(tr("Open this session’s folder on \(host) in the Finder"))
     }
 }

@@ -85,3 +85,22 @@ struct VersionButton: View {
         .help("See what’s new in each version").explains("version")
     }
 }
+
+/// Next to «Workflows» and «Agentic Swarms», in the top bar.
+struct ChangelogButton: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Button { openWindow(id: "novedades") } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "list.bullet.clipboard").font(.system(size: fs(10.5), weight: .semibold))
+                Text("Changelog").font(.system(size: fs(11), weight: .semibold))
+            }
+            .padding(.horizontal, 9).frame(height: 21)
+            .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.accentColor.opacity(0.22)))
+            .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("What each version of Hypercoder brought").explains("version")
+    }
+}

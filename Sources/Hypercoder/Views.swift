@@ -935,6 +935,7 @@ struct SessionRowView: View {
 
     @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
         if store.toReview.contains(row.id) { ReviewTag() }
+        if MacAccess.shared.count(row.id) > 0 { NoticeCount(n: MacAccess.shared.count(row.id)) }
         if case .elsewhere(let place, _) = row.state { PlaceTag(place: place, compact: true) }
         if agent, row.kind != .claude { AgentTag(kind: row.kind) }
         if let host = row.host { HostTag(host: host, compact: compact) }
@@ -1056,7 +1057,10 @@ struct SessionDetail: View {
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
                     SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Session"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
-                        if let r = t.remote, !r.isCloud { RemoteFolderButton(host: r.host, project: project.path) }
+                        if let r = t.remote, !r.isCloud {
+                            MacAccessBadge(session: r)
+                            RemoteFolderButton(host: r.host, folder: r.dir)
+                        }
                         if !t.unidentified { DayMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), cwd: t.cwd) }
                         if !t.unidentified, t.remote?.isCloud != true {
                             FlowSessionMenu(id: id, title: store.row(id, in: project.path)?.title ?? tr("Session"), kind: t.kind, project: project.path)
@@ -1077,7 +1081,10 @@ struct SessionDetail: View {
                     if t.running && store.chatMode && !t.unidentified && t.remote == nil {
                         ChatPane(session: t, project: project)
                     } else {
-                        TerminalHost(view: t.view)
+                        TerminalHost(view: t.view).overlay(alignment: .bottomLeading) {
+                            // Over the agent's box, so that you see what you have written.
+                            if Suggestions.shared.session == id { SuggestCard().padding(.horizontal, TerminalHost.Frame.outer * 2).padding(.bottom, t.boxHeight + TerminalHost.Frame.outer) }
+                        }
                     }
                     if store.showPromptBar, t.running, t.remote?.isCloud != true, !store.showsChat(t) {
                         PromptBar(session: t).padding(.horizontal, TerminalHost.Frame.outer).padding(.bottom, sp(8))

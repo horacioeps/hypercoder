@@ -5,6 +5,8 @@ import UserNotifications
 @main
 enum Launcher {
     static func main() {
+        OfflineExec.runIfAsked()
+        ServerSetup.runIfAsked()
         AppLanguage.prepare()
         HypercoderApp.main()
     }
@@ -201,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             Journal.shared.save()
             AppStore.shared.stopAll()
             FlowStore.shared.stopAll()
+            MacAccess.shared.stopAll()
         }
     }
 

@@ -1,5 +1,21 @@
 # What’s new in Hypercoder
 
+## 0.30.0 · 2026-12-29
+
+- “Suggest” (⌥⌘G), in the bar under the prompt: four ways to go on with what you are writing, from the session, the project and your other projects. Choose one with 1 to 4 and it is written, not sent.
+- It learns from what you choose, and keeps it in a text file you can read and correct.
+- “Changelog” button in the top bar, next to “Agentic Swarms”, to see what each version brought.
+
+## 0.29.0 · 2026-12-29
+
+- New sessions on a server start prepared: the project cloned from its repository and, for Claude, your rules, your skills and what it remembers of the project. What it learns there comes back to this Mac. Both can be turned off in Settings → Terminal.
+
+## 0.27.0 · 2026-12-29
+
+- Access to this Mac: a session on a server can read the files of this Mac, if you let it. A new section of the right panel compares what it can do with a session here, and warns you of what it asked for and was not given, to allow it with one click. It starts turned off.
+- “Same as local” gives it the same permissions as a session on this Mac, until you turn it off or close it.
+- Each new session on a server has its own folder, `~/Hypercoder-remote-mac/<project>/<session>`.
+
 ## 0.26.0 · 2026-12-29
 
 - “Your days” (⌥⌘J, or the bars in the top bar): for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project, and the tokens of each model.

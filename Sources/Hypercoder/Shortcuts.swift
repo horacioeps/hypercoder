@@ -30,6 +30,7 @@ enum ShortcutCatalog {
             Item(keys: ["⌃", "⌘", "S"], text: "Hide / show the sessions"),
             Item(keys: ["⌥", "⌘", "I"], text: "Hide / show the right panel"),
             Item(keys: ["⌥", "⌘", "P"], text: "Fold / unfold the right panel sections"),
+            Item(keys: ["⌥", "⌘", "G"], text: "Suggest how to go on with the prompt"),
             Item(keys: ["⌥", "⌘", "J"], text: "Your days: projects, sessions, time and tokens"),
             Item(keys: ["⌘", "+"], text: "Chat and terminal: larger text"),
             Item(keys: ["⌘", "−"], text: "Chat and terminal: smaller text"),

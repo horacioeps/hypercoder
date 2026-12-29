@@ -31,6 +31,9 @@ struct RightPanel: View {
                     .frame(height: PanelRows.title)
                     activityCard
                 }
+                if let id, let r = store.remotes[id], !r.isCloud {
+                    card("Access to this Mac", key: "acceso", icon: "laptopcomputer.and.arrow.down") { MacAccessContent(session: r).id(id) }
+                }
                 themeCard
                 if let id, FaenaStore.shared.isOn, store.row(id, in: project.path)?.kind == .claude {
                     card("Faena task", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
@@ -382,6 +385,7 @@ struct RightPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
                         if store.toReview.contains(id) { ReviewTag() }
+                        if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }
                         if let place { PlaceTag(place: place) }
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host) }
@@ -404,7 +408,7 @@ struct RightPanel: View {
     // MARK: Building blocks
 
     /// Section of the manual about each card.
-    private static let topics = ["sesiones": "open-sessions", "tema": "theme", "faena": "faena", "fork": "fork",
+    private static let topics = ["sesiones": "open-sessions", "tema": "theme", "faena": "faena", "acceso": "mac-access", "fork": "fork",
                                  "contexto": "context", "tokens": "tokens", "limites": "limits", "git": "git"]
 
     private func card<C: View>(_ name: String.LocalizationValue, key: String, icon: String, hint: String? = nil, @ViewBuilder _ content: () -> C) -> some View {

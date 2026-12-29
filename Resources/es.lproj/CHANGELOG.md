@@ -1,5 +1,21 @@
 # Novedades de Hypercoder
 
+## 0.30.0 · 2026-12-29
+
+- «Sugerir» (⌥⌘G), en la barra bajo el prompt: cuatro maneras de seguir lo que escribes, según la sesión, el proyecto y tus otros proyectos. Elige una del 1 al 4 y se escribe, sin enviarse.
+- Aprende de lo que eliges, y lo guarda en un fichero de texto que puedes leer y corregir.
+- Botón «Cambios» en la barra superior, junto a «Agentic Swarms», para ver lo que trajo cada versión.
+
+## 0.29.0 · 2026-12-29
+
+- Las sesiones nuevas en un servidor empiezan preparadas: el proyecto clonado desde su repositorio y, para Claude, tus reglas, tus skills y lo que recuerda del proyecto. Lo que aprende allí vuelve a este Mac. Las dos cosas se pueden apagar en Ajustes → Terminal.
+
+## 0.27.0 · 2026-12-29
+
+- Acceso a este Mac: una sesión de un servidor puede leer los ficheros de este Mac, si la dejas. Una sección nueva del panel derecho compara lo que puede hacer con una sesión de aquí, y te avisa de lo que pidió y no se le dio, para permitirlo con un clic. Empieza apagado.
+- «Igual que en local» le da los mismos permisos que a una sesión de este Mac, hasta que lo apagues o la cierres.
+- Cada sesión nueva en un servidor tiene su propia carpeta, `~/Hypercoder-remote-mac/<proyecto>/<sesión>`.
+
 ## 0.26.0 · 2026-12-29
 
 - «Tus días» (⌥⌘J, o las barras de la barra superior): en cada uno de los últimos 14 días, los proyectos y sesiones en los que trabajaste, el tiempo en cada uno, cuántas veces cambiaste de proyecto y los tokens de cada modelo.

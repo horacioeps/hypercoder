@@ -20,12 +20,14 @@ enum NoteRules {
     }
 
     /// Tasks still to do: «- [ ]», at any depth.
-    static func openTasks(in text: String) -> Int {
-        text.split(whereSeparator: \.isNewline).filter { l in
+    static func openTasks(in text: String) -> Int { openTaskLines(in: text).count }
+    static func openTaskLines(in text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline).compactMap { l in
             let t = l.drop { $0 == " " || $0 == "\t" || $0 == ">" }
-            guard let mark = t.first, "-*+".contains(mark) else { return false }
-            return t.dropFirst().drop { $0 == " " }.hasPrefix("[ ] ")
-        }.count
+            guard let mark = t.first, "-*+".contains(mark) else { return nil }
+            let rest = t.dropFirst().drop { $0 == " " }
+            return rest.hasPrefix("[ ] ") ? String(rest.dropFirst(4)) : nil
+        }
     }
 
     /// Names of the notes a text links to, once each, as they appear.

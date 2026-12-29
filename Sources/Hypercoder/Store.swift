@@ -166,9 +166,9 @@ final class AppStore {
         panelsDragged = true
         style.proporcion = false
     }
-    /// Collapsed right-panel sections. On every launch all start folded except the sessions one.
-    static let rightCards = ["sesiones", "tema", "fork", "contexto", "tokens", "limites", "git"]
-    var collapsedCards: Set<String> = Set(rightCards.filter { $0 != "sesiones" })
+    /// Collapsed right-panel sections. On every launch all start folded except the sessions one and the access to this Mac.
+    static let rightCards = ["sesiones", "acceso", "tema", "fork", "contexto", "tokens", "limites", "git"]
+    var collapsedCards: Set<String> = Set(rightCards.filter { $0 != "sesiones" && $0 != "acceso" })
     /// Groups folded inside «Open sessions» (working, waiting, idle, asleep, snoozed, closed); kept between launches.
     var foldedGroups: Set<String> = [] { didSet { defaults.set(foldedGroups.sorted(), forKey: "foldedGroups") } }
     var allCardsCollapsed: Bool { Set(Self.rightCards).isSubset(of: collapsedCards) }
@@ -318,6 +318,8 @@ final class AppStore {
         }
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
+        serverCopies = defaults.object(forKey: "serverCopies") as? Bool ?? true
+        serverClones = defaults.object(forKey: "serverClones") as? Bool ?? true
         useCursorArchive = defaults.object(forKey: "useCursorArchive") as? Bool ?? true
         projectKinds = (defaults.dictionary(forKey: "projectKinds") as? [String: String] ?? [:]).compactMapValues(ProjectKind.init)
         hidingPersonal = defaults.bool(forKey: "hidingPersonal")
@@ -495,7 +497,7 @@ final class AppStore {
         if showRightPanel { refreshIndicators() }
         if ticks % 2 == 0 { updateAttention(); unarchiveUsed(); recordWork() }
         ticks += 1
-        if ticks % 4 == 0 { identifyNewSessions() }
+        if ticks % 4 == 0 { identifyNewSessions(); MacAccess.shared.sync(self) }
         if ticks % 4 == 0, let p = currentPath { rescan(p) }
         // The right panel lists the sessions of every project (live, asleep, just closed): read those too, so their titles are the real ones.
         if ticks % 20 == 3 {
@@ -1066,6 +1068,14 @@ final class AppStore {
     var remoteDisks: [String: RemoteDisk] = [:] {
         didSet { defaults.set(remoteDisks.mapValues { ["folder": $0.folder, "command": $0.command] }, forKey: "remoteDisks") }
     }
+    /// Whether new sessions on a server take your rules, skills and memory, and clone the project.
+    var serverCopies = true { didSet { defaults.set(serverCopies, forKey: "serverCopies") } }
+    var serverClones = true { didSet { defaults.set(serverClones, forKey: "serverClones") } }
+    private func serverSetup(_ r: RemoteSession) -> [String] {
+        let s = ServerSetup(id: r.id, host: r.host, project: r.project, folder: r.dir, copies: serverCopies && r.kind == .claude, clones: serverClones)
+        guard s.copies || s.clones, let me = Bundle.main.executablePath, let d = try? JSONEncoder().encode(s) else { return [] }
+        return [me, ServerSetup.flag, d.base64EncodedString()]
+    }
     func addRemoteHost(_ h: String) {
         guard Remote.isValidHost(h), !remoteHosts.contains(h) else { return }
         remoteHost = (remoteHosts + [h]).joined(separator: ", ")
@@ -1189,7 +1199,8 @@ final class AppStore {
             let e = NSAlert(); e.messageText = tr("Couldn't copy to \(host)"); e.informativeText = error.localizedDescription; e.runModal()
             return
         }
-        let r = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, title: name, named: true)
+        let r = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, title: name, named: true,
+                              folder: Remote.sessionFolder(project: project, id: id), fresh: true)
         Remote.run("/usr/bin/ssh", Remote.sshOptions + ["-o", "BatchMode=yes", host, receive(r)], input: data) { out in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -1212,7 +1223,7 @@ final class AppStore {
     func newSession(_ kind: AgentKind, on host: String) {
         guard let project = currentPath else { addProjectViaPanel(); return }
         let id = UUID().uuidString.lowercased()
-        remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight)
+        remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, folder: Remote.sessionFolder(project: project, id: id), fresh: true)
         launch(id: id, project: project, cwd: project, resume: false, kind: kind)
     }
 
@@ -1249,7 +1260,11 @@ final class AppStore {
         a.addButton(withTitle: r.isCloud ? tr("Remove") : tr("End"))
         a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
-        if !r.isCloud { Remote.end(r) }
+        if !r.isCloud {
+            MacAccess.shared.bringMemory(r)
+            Remote.end(r)
+            try? FileManager.default.removeItem(atPath: ServerSetup.reports + "/\(r.id).json")
+        }
         commands[r.id] = nil
         terminals[r.id]?.stop()
         terminals[r.id] = nil
@@ -1293,6 +1308,10 @@ final class AppStore {
         ActivityLog.write(resume ? "session-open" : "session-new", project: project, "id=\(id)", "agent=\(kind.rawValue)", "cwd=\(cwd)", "current=\(currentPath ?? "-")")
         let t = TerminalSession(sessionId: id, project: project, cwd: cwd, kind: kind, remote: remotes[id])
         t.command = commands[id]
+        if let r = remotes[id], r.fresh == true {
+            t.setup = serverSetup(r)
+            remotes[id]?.fresh = nil
+        }
         t.applyFont(scale: fontScale)
         t.onExit = { t in
             MainActor.assumeIsolated {
@@ -1652,6 +1671,12 @@ final class AppStore {
     func limitReached(_ id: String, minutes: Int) {
         guard let project = currentPath else { return }
         notify(sessionId: id, project: project, body: tr("\(minutes) minutes today: that's the maximum you set."))
+    }
+
+    /// A session on a server is missing something of this Mac. Seen on screen, the number is enough.
+    func macNotice(_ n: MacNotice, id: String) {
+        guard let r = remotes[id], !NSApp.isActive || visibleSession != id else { return }
+        notify(sessionId: id, project: r.project, title: r.title, body: n.title + (n.path.isEmpty ? "" : ": " + n.shown))
     }
 
     private func tab(of cwd: String) -> String { projects.first { isInside(cwd, $0.path) }?.path ?? cwd }

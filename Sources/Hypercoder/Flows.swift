@@ -206,11 +206,15 @@ enum HeadlessAgent {
     struct Answer { var text = ""; var session: String?; var error: String? }
 
     /// Program and arguments. The instructions go through `promptFile` (Cursor) or the standard input (the others).
-    static func command(_ s: FlowStep, claude: String, env: [String: String], promptFile: String, answerFile: String, session: String? = nil) -> (path: String, args: [String])? {
+    static func command(_ s: FlowStep, claude: String, env: [String: String], promptFile: String, answerFile: String, session: String? = nil, only: String? = nil) -> (path: String, args: [String])? {
         let model = s.model.trimmingCharacters(in: .whitespaces)
         switch s.agent {
         case .claude:
             guard !claude.isEmpty else { return nil }
+            if let only { // just an answer: no tools, instructions of yours or conversation left behind
+                return (claude, ["-p", "--output-format", "json", "--strict-mcp-config", "--setting-sources", "", "--tools", "", "--no-session-persistence",
+                                 "--effort", "low", "--system-prompt", only] + (model.isEmpty ? [] : ["--model", model]))
+            }
             // Without your connectors (mail, calendar…): nobody is there to approve what it does with them.
             var a = ["-p", "--output-format", "json", "--strict-mcp-config", "--append-system-prompt", FlowText.stepRules]
             a += s.canEdit ? ["--permission-mode", "auto"] : ["--tools", "Read,Grep,Glob,WebSearch,WebFetch"]
@@ -231,8 +235,8 @@ enum HeadlessAgent {
         }
     }
 
-    /// Runs it off the main thread. `started` gets the process, to be able to stop it.
-    static func run(_ s: FlowStep, prompt: String, cwd: String, claude: String, started: @escaping (Process) -> Void, done: @escaping (Answer) -> Void) {
+    /// Runs it off the main thread. `started` gets the process, to be able to stop it. `only` (Claude): these instructions and nothing else.
+    static func run(_ s: FlowStep, prompt: String, cwd: String, claude: String, only: String? = nil, started: @escaping (Process) -> Void, done: @escaping (Answer) -> Void) {
         // A thread of its own: it only waits, maybe for many minutes, and the shared ones are few.
         Thread.detachNewThread {
             let fm = FileManager.default
@@ -244,7 +248,7 @@ enum HeadlessAgent {
             for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID"] { env[k] = nil }
             func file(_ n: String) -> URL { dir.appendingPathComponent(n) }
             let text = s.agent == .codex ? FlowText.stepRules + "\n\n" + prompt : prompt // it takes no separate rules
-            guard let c = command(s, claude: claude, env: env, promptFile: file("prompt").path, answerFile: file("answer").path, session: s.agent == .codex ? nil : session) else {
+            guard let c = command(s, claude: claude, env: env, promptFile: file("prompt").path, answerFile: file("answer").path, session: s.agent == .codex ? nil : session, only: only) else {
                 done(Answer(error: tr("\(s.agent.label) isn't installed on this Mac."))); return
             }
             do {

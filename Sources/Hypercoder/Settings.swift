@@ -121,6 +121,8 @@ struct SettingsView: View {
                     TextField(tr("Command that mounts \(h) (optional)"), text: Binding(get: { store.remoteDisks[h]?.command ?? "" }, set: { store.remoteDisks[h, default: RemoteDisk()].command = $0 }))
                 }
                 if !store.remoteHosts.isEmpty {
+                    Toggle("New sessions there clone the project from its repository", isOn: $s.serverClones)
+                    Toggle("Claude’s there take your rules, skills and memory, and what they learn comes back", isOn: $s.serverCopies)
                     Text("With the folder (rclone, sshfs…), the folder button of a session opens its project on the other machine in the Finder. It must show your home folder there.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -137,6 +139,7 @@ struct SettingsView: View {
                         .font(.system(size: 12)).frame(height: 96).scrollContentBackground(.hidden)
                         .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
                 }
+                LabeledContent("Suggestions (⌥⌘G)") { Button("Open what it has learned") { SuggestMemory.open() }.controlSize(.small) }
                 Text("They are sent with ⌥⌘1 to ⌥⌘9, in this order. One that ends in “…” is only written, for you to finish it.")
                     .font(.caption).foregroundStyle(.secondary)
             }
