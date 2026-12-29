@@ -1165,3 +1165,33 @@ struct AnswerStartTests {
         #expect(t.hasPrefix("G") && t.contains("D") && t.contains("a bit") && t.contains("the rest"))
     }
 }
+
+struct HelperTests {
+    private func h(_ n: String, about: String = "Resizes pictures") -> Helper { Helper(name: n, project: "/Users/x/garden", about: about) }
+
+    @Test func theNameOnTheCommandLineIsPlain() {
+        #expect(Helper.slug("  José María 2 ") == "jose-maria-2" && Helper.slug("¡!") == "" && Helper.slug("ALMA") == "alma")
+    }
+    @Test func whatIsMissingIsSaid() {
+        let a = h("Alma")
+        #expect(a.problem(among: []) == nil && a.problem(among: [a]) == nil)
+        #expect(h("álma").problem(among: [a]) != nil && h("").problem(among: []) != nil && h("B", about: " ").problem(among: []) != nil)
+    }
+    @Test func theSkillSaysHowToAskAndKeepsItsHeaderInOneLine() throws {
+        let t = HelperSkill.text(h("Alma", about: "Resizes \"big\"\npictures: all"), program: "/Applications/H C.app/x")
+        let head = t.split(separator: "\n", omittingEmptySubsequences: false).prefix(4)
+        #expect(head[0] == "---" && head[1] == "name: helper-alma" && head[3] == "---")
+        #expect(head[2].contains(#"\"big\" pictures: all"#) && t.contains(#""/Applications/H C.app/x" --ask alma <<"#))
+    }
+    @Test func onlyItsOwnSkillsAreTouched() throws {
+        let fm = FileManager.default, r = fm.temporaryDirectory.appendingPathComponent("hc-skills-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: r) }
+        func file(_ n: String) -> URL { r.appendingPathComponent(n + "/SKILL.md") }
+        for n in ["helper-mine", "other"] { try fm.createDirectory(at: r.appendingPathComponent(n), withIntermediateDirectories: true); try Data("yours".utf8).write(to: file(n)) }
+        HelperSkill.sync([h("Alma"), h("Mine")], program: "/x", roots: [r])
+        #expect(fm.fileExists(atPath: file("helper-alma").path))
+        #expect(try String(contentsOf: file("helper-mine"), encoding: .utf8) == "yours")
+        HelperSkill.sync([], program: "/x", roots: [r])
+        #expect(!fm.fileExists(atPath: file("helper-alma").path) && fm.fileExists(atPath: file("helper-mine").path) && fm.fileExists(atPath: file("other").path))
+    }
+}

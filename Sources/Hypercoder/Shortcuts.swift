@@ -64,6 +64,7 @@ enum ShortcutCatalog {
             Item(keys: ["⌥", "⌘", "W"], text: "Open or close the workflows"),
             Item(keys: ["⌥", "⌘", "L"], text: "Open or close the goals"),
             Item(keys: ["⌥", "⌘", "S"], text: "Open or close the swarms"),
+            Item(keys: ["⌥", "⌘", "A"], text: "Open or close the helpers"),
             Item(keys: ["⌥", "⌘", "R"], text: "Review the last sessions with another model"),
             Item(keys: ["⌘", "↩"], text: "Run"),
         ]),

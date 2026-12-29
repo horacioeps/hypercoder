@@ -261,14 +261,16 @@ struct TopTab: View {
     let icon: String
     let name: LocalizedStringKey
     var on = false
+    @Environment(\.namesInBar) private var names
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
-            Text(name).font(.system(size: fs(11), weight: .semibold))
+            if names { Text(name).font(.system(size: fs(11), weight: .semibold)) }
         }
-        .padding(.horizontal, 9).frame(height: 21)
+        .padding(.horizontal, names ? 9 : 7).frame(height: 21)
         .background(RoundedRectangle(cornerRadius: rad(6)).fill(Color.accentColor.opacity(on ? 0.45 : 0.22)))
         .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(name))
     }
 }

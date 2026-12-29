@@ -98,8 +98,8 @@ struct TabBar: View {
                 }
                 .fixedSize()
             }
-            FlowButtons().padding(.leading, sp(8))
-            Spacer(minLength: 24)
+            FlowButtons().padding(.leading, sp(8)).frame(maxWidth: .infinity, alignment: .leading).layoutPriority(-1)
+            Spacer(minLength: 12)
             HStack(spacing: 0) { controls }.fixedSize()
         }
         .padding(.leading, 76)
@@ -374,6 +374,7 @@ struct ProjectActions: View {
         Picker("Project type", selection: Binding(get: { store.kind(of: project.path) }, set: { if let k = $0 { store.setKind(k, of: project.path) } })) {
             ForEach(ProjectKind.allCases, id: \.self) { Text(verbatim: $0.label).tag(ProjectKind?.some($0)) }
         }
+        Button("Make It a Helper…") { FlowStore.shared.panel = .helpers; HelperStore.shared.new(project: project.path) }
         Button("Change the name shown…") { ProjectNames.ask(project) }
         Button("Close Project") { store.close(project: project) }
     }
@@ -570,7 +571,7 @@ struct ProjectView: View {
                     PanelDivider { d in store.freePanels(left: lw, right: rw); store.leftWidth = min(520, max(180, lw + d)) }
                 }
                 Group {
-                    if let at = store.manualAt { ManualPane(at: at) } else if let panel = flows.panel { FlowPane(panel: panel, project: project) } else if store.showThreads { ThreadsPane(project: project) } else { SessionDetail(project: project) }
+                    if let at = store.manualAt { ManualPane(at: at) } else if let panel = flows.panel { CenterPane(panel: panel, project: project) } else if store.showThreads { ThreadsPane(project: project) } else { SessionDetail(project: project) }
                 }
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
                 if store.showRightPanel {

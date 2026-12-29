@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.39.0 · 2026-12-29
+
+- «Ayudantes» (⌥⌘A, o su botón en la barra superior): pon nombre a un proyecto y, desde cualquier otro, dile al agente «dile a ese nombre que lo haga». Los conocen Claude, Codex y Cursor. {#helpers}
+- Con poco sitio, los botones de la barra superior muestran solo sus iconos. {#panels}
+
 ## 0.38.0 · 2026-12-29
 
 - ⌘↑ va al principio de la respuesta del agente, en el chat y en la terminal; otra vez, a la anterior. ⌘↓ vuelve al final. {#answer-start}

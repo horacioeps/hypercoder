@@ -493,7 +493,7 @@ final class FlowRun: Identifiable {
 
 // MARK: Store
 
-enum FlowPanel: String { case goals, workflows, swarms }
+enum FlowPanel: String { case goals, workflows, swarms, helpers }
 
 @MainActor @Observable
 final class FlowStore {
@@ -516,16 +516,18 @@ final class FlowStore {
     var shownWorkflowRun: String?
     var shownSwarmRun: String?
     var shownGoalRun: String?
-    func shown(_ p: FlowPanel) -> String? { p == .goals ? shownGoalRun : p == .swarms ? shownSwarmRun : shownWorkflowRun }
+    func shown(_ p: FlowPanel) -> String? {
+        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers: nil }
+    }
     func setShown(_ id: String?, _ p: FlowPanel) {
-        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id }
+        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers: break }
     }
     var pastSteps: [StepResult] { runs.prefix(20).flatMap { $0.data.results.values } }
 
     var current: Workflow? { workflows.first { $0.id == currentId } ?? workflows.first }
     var running: [FlowRun] { runs.filter(\.isRunning) }
     func run(_ id: String?) -> FlowRun? { id.flatMap { i in runs.first { $0.id == i } } }
-    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking }
+    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning) }
 
     private init() {
         workflows = load("workflows") ?? [FlowTemplate.chain, .consensus, .review, .build].map { $0.make() }
@@ -593,7 +595,7 @@ final class FlowStore {
     func start(_ p: FlowPanel, project: String) {
         let run: FlowRun
         switch p {
-        case .goals: return // it starts when you choose an option
+        case .goals, .helpers: return // a goal starts when you choose an option
         case .workflows:
             guard let w = current, !w.steps.isEmpty else { return }
             run = FlowRun(w, prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)

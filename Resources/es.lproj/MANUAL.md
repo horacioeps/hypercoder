@@ -435,7 +435,7 @@ Los ficheros del proyecto van por su repositorio: en el servidor se clona y aqu�
 
 ## Varios agentes juntos {#several-agents}
 
-Hay trabajos que salen mejor con más de un agente: uno escribe y otro revisa. Hypercoder tiene tres maneras: los objetivos, donde solo dices lo que quieres; los workflows, donde tú decides los pasos; y los swarms, donde los decide un coordinador.
+Hay trabajos que salen mejor con más de un agente: uno escribe y otro revisa. Hypercoder tiene cuatro maneras: los objetivos, donde solo dices lo que quieres; los workflows, donde tú decides los pasos; los swarms, donde los decide un coordinador; y los ayudantes, que son proyectos con nombre.
 
 Todos corren en este Mac y gastan de los límites de tus planes. Los agentes solo leen tus ficheros, salvo que les dejes cambiarlos.
 
@@ -482,6 +482,18 @@ Van dos revisiones a la vez y las demás esperan. Cada una cuenta para los lími
 Escribes un objetivo y un coordinador lo reparte entre varios agentes. Recoge lo que entregan y decide si hace falta otra ronda. Úsalo cuando no sabes qué pasos hacen falta. Su atajo es ⌥⌘S.
 
 Tú pones cuántos agentes trabajan a la vez y cuántas rondas hay como mucho. Eso es también lo máximo que puede gastar. En «Ejemplos» hay objetivos para empezar.
+
+### Ayudantes {#helpers}
+
+Un ayudante es uno de tus proyectos con nombre. Desde cualquier otro proyecto le dices al agente «dile a Alma que reduzca estas fotos», y el agente se lo pide a Alma, que lo hace en su propio proyecto y devuelve el resultado. El atajo es ⌥⌘A.
+
+Para hacer uno, pulsa «Ayudante nuevo», o haz clic derecho en un proyecto y elige «Convertirlo en ayudante…». Ponle un nombre corto y di qué sabe hacer; con «Escríbelo tú», un agente mira el proyecto y lo escribe. Elige también qué agente hace el trabajo.
+
+- Hypercoder escribe una skill con su nombre para Claude, Codex y Cursor, así que todos lo conocen. El agente también puede pedírselo por su cuenta cuando el trabajo necesita justo eso.
+- «Puede ejecutar cosas y cambiar ficheros de su proyecto» le deja hacer cosas, no solo contestar. No toca otros proyectos, y hace una cosa cada vez.
+- «Últimas peticiones» enseña quién pidió cada una, qué se le pidió y qué contestó. También puedes pedírselo tú con «Pedirle algo…».
+
+Cada petición empieza de cero y cuenta para los límites de tus planes. Funciona también con Hypercoder cerrado, pero solo en este Mac: las sesiones de un servidor no lo tienen.
 
 ## Hilos y forks {#forks}
 

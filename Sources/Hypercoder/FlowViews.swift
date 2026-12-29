@@ -16,35 +16,62 @@ extension AgentKind {
 struct FlowButtons: View {
     @Environment(FlowStore.self) private var flows
     var body: some View {
+        // With little room, only the icons; the mouse over one says its name.
+        ViewThatFits(in: .horizontal) { row.environment(\.namesInBar, true); row.environment(\.namesInBar, false) }
+    }
+
+    private var row: some View {
         HStack(spacing: 6) {
             Button { AppStore.shared.openQuickChat() } label: { TopTab(icon: "bubble.left.and.bubble.right", name: "Quick Chat") }
                 .buttonStyle(.plain).help("New chat for a question of no project (⌥⌘C)").explains("quick-chat")
-            button(.goals, "Goals", "target", tr("Say what you want to achieve, choose how far to go, and the agents do it"))
-            button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Runs a prompt through several agents, one after another or in parallel"))
-            button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("A coordinator divides the work among several agents"))
+            button(.goals, "Goals", "target", tr("Goals: say what you want to achieve, choose how far to go, and the agents do it"))
+            button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Workflows: run a prompt through several agents, one after another or in parallel"))
+            button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
+            button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
             ChangelogButton()
             ManualButton()
         }
         .fixedSize()
     }
 
-    private func button(_ p: FlowPanel, _ name: String, _ icon: String, _ help: String) -> some View {
-        let on = flows.panel == p, busy = flows.isRunning(p)
-        return Button { flows.panel = on ? nil : p } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
-                Text(verbatim: name).font(.system(size: fs(11), weight: .semibold))
-                if busy { Circle().fill(.green).frame(width: 7, height: 7) }
-            }
-            .foregroundStyle(on ? Color.white : Color.primary)
-            .padding(.horizontal, 9).frame(height: 21)
-            .background(RoundedRectangle(cornerRadius: rad(6)).fill(on ? Color.accentColor : Color.accentColor.opacity(0.22)))
-            .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
-            .contentShape(Rectangle())
+    private func button(_ p: FlowPanel, _ name: LocalizedStringKey, _ icon: String, _ help: String) -> some View {
+        Button { flows.panel = flows.panel == p ? nil : p } label: { FlowTab(icon: icon, name: name, on: flows.panel == p, busy: flows.isRunning(p)) }
+            .buttonStyle(.plain)
+            .help(help).explains(p.rawValue)
+            .accessibilityAddTraits(flows.panel == p ? .isSelected : [])
+    }
+}
+
+private struct NamesInBar: EnvironmentKey { static let defaultValue = true }
+extension EnvironmentValues { var namesInBar: Bool { get { self[NamesInBar.self] } set { self[NamesInBar.self] = newValue } } }
+
+private struct FlowTab: View {
+    let icon: String, name: LocalizedStringKey, on: Bool, busy: Bool
+    @Environment(\.namesInBar) private var names
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
+            if names { Text(name).font(.system(size: fs(11), weight: .semibold)) }
+            if busy { Circle().fill(.green).frame(width: 7, height: 7) }
         }
-        .buttonStyle(.plain)
-        .help(help).explains(p.rawValue)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .foregroundStyle(on ? Color.white : Color.primary)
+        .padding(.horizontal, names ? 9 : 7).frame(height: 21)
+        .background(RoundedRectangle(cornerRadius: rad(6)).fill(on ? Color.accentColor : Color.accentColor.opacity(0.22)))
+        .overlay(RoundedRectangle(cornerRadius: rad(6)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(name))
+    }
+}
+
+/// What takes the place of the session, in the center.
+struct CenterPane: View {
+    let panel: FlowPanel
+    let project: Project
+    var body: some View {
+        switch panel {
+        case .helpers: HelpersPane(project: project)
+        case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)
+        }
     }
 }
 

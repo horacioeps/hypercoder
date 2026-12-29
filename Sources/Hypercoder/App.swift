@@ -8,6 +8,7 @@ enum Launcher {
         OfflineExec.runIfAsked()
         ServerSetup.runIfAsked()
         AppLanguage.prepare()
+        HelperRun.runIfAsked()
         HypercoderApp.main()
     }
 }
@@ -67,6 +68,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("l", modifiers: [.option, .command])
                 Button { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .swarms ? nil : .swarms } } label: { Text(verbatim: "Agentic Swarms") }
                     .keyboardShortcut("s", modifiers: [.option, .command])
+                Button("Helpers") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .helpers ? nil : .helpers } }
+                    .keyboardShortcut("a", modifiers: [.option, .command])
                 Button("Your Days") { Journal.shared.open() }
                     .keyboardShortcut("j", modifiers: [.option, .command])
                 Button("Review with Another Model…") { ReviewStore.shared.open() }
@@ -137,6 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         MainActor.assumeIsolated { _ = AppStore.shared; Explainer.shared.start() }
         installShortcuts()
         BarHook.start()
+        MainActor.assumeIsolated { HelperStore.shared.start() }
         Handoff.start()
         DebugSnapshot.startIfRequested()
     }

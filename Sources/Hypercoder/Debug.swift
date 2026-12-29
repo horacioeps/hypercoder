@@ -131,6 +131,14 @@ enum DebugSnapshot {
                             let f = FlowStore.shared, text = w.dropFirst().joined(separator: " ")
                             if let p = s.currentPath, let panel = f.panel { if panel == .swarms { f.goal = text } else { f.prompt = text }; f.start(panel, project: p) }
                         case "flow-from": if w.count > 1, let p = s.currentPath { FlowStore.shared.open(.workflows, from: w[1], title: s.scannedTitle(w[1]) ?? "", kind: s.row(w[1], in: p)?.kind ?? .claude, project: p) }
+                        case "helper": // opens the panel; «new» name|about saves one in this project; «ask» and a text asks the first; «form» leaves it being made
+                            let h = HelperStore.shared, rest = w.dropFirst(2).joined(separator: " ").components(separatedBy: "|")
+                            FlowStore.shared.panel = .helpers
+                            if w.count > 2, w[1] == "new", let p = s.currentPath { h.new(project: p); h.draft?.name = rest[0]; h.draft?.about = rest.last!; h.save() }
+                            if w.last == "form", let p = s.currentPath { h.new(project: p); h.writeAbout() }
+                            if w.count > 2, w[1] == "ask", let x = h.list.first { h.question = rest[0]; h.ask(x) }
+                            if w.last == "show" { h.shownCall = h.calls.first?.id }
+                            try? "\(h.list)\n\(h.note ?? "-") \(h.draft.map { "\($0)" } ?? "-")\n\(h.calls)".write(toFile: path + ".helper.txt", atomically: true, encoding: .utf8)
                         case "goal": // estimates a goal; «choose» and a number picks an option; «on» goes on from the last one
                             let g = GoalStore.shared
                             FlowStore.shared.panel = .goals

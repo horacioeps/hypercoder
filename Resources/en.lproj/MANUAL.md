@@ -435,7 +435,7 @@ The files of the project go through its repository: on the server it is cloned, 
 
 ## Several agents together {#several-agents}
 
-Some work comes out better with more than one agent: one writes, another reviews. Hypercoder has three ways: goals, where you only say what you want; workflows, where you decide the steps; and swarms, where a coordinator decides them.
+Some work comes out better with more than one agent: one writes, another reviews. Hypercoder has four ways: goals, where you only say what you want; workflows, where you decide the steps; swarms, where a coordinator decides them; and helpers, which are projects with a name.
 
 They all run on this Mac and count towards the limits of your plans. The agents only read your files, unless you let them change them.
 
@@ -482,6 +482,18 @@ Two reviews run at once and the rest wait. Each one counts towards the limits of
 You write a goal, and a coordinator divides it among several agents. It gathers what they deliver and decides whether another round is needed. Use it when you do not know the steps. Its shortcut is ⌥⌘S.
 
 You set how many agents work at the same time and how many rounds there are at most. That is also the most it can spend. “Examples” has some goals to start from.
+
+### Helpers {#helpers}
+
+A helper is one of your projects with a name. From any other project you tell the agent “ask Alma to resize these pictures”, and the agent asks Alma, who does it in its own project and gives back the result. The shortcut is ⌥⌘A.
+
+To make one, press New Helper, or right-click a project and choose “Make It a Helper…”. Give it a short name and say what it can do; “Write It for Me” has an agent look at the project and write it. Choose also which agent does the work.
+
+- Hypercoder writes a skill with its name for Claude, Codex and Cursor, so all of them know it. The agent may also ask it on its own when the work needs exactly that.
+- “It can run things and change files in its project” lets it do things, not just answer. It does not touch other projects, and does one thing at a time.
+- “Last requests” shows who asked each one, what it was asked and what it answered. You can also ask it yourself with “Ask It…”.
+
+Each request starts from nothing and counts towards the limits of your plans. It works with Hypercoder closed too, but only on this Mac: sessions on a server do not have it.
 
 ## Threads and forks {#forks}
 

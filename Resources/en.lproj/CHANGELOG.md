@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.39.0 · 2026-12-29
+
+- “Helpers” (⌥⌘A, or its button in the top bar): give a name to a project, and from any other one tell the agent “ask that name to do it”. Claude, Codex and Cursor all know them. {#helpers}
+- With little room, the buttons of the top bar show only their icons. {#panels}
+
 ## 0.38.0 · 2026-12-29
 
 - ⌘↑ goes to the start of the agent's answer, in the chat and in the terminal; again, to the one before. ⌘↓ comes back to the end. {#answer-start}
