@@ -144,10 +144,25 @@ enum DebugSnapshot {
                             FlowStore.shared.panel = .goals
                             if w.count == 1 {}
                             else if w.count > 2, w[1] == "choose", let i = Int(w[2]), let p = g.plan { g.choose(p.options[i]) }
+                            else if w.count > 2, w[1] == "leave", let i = Int(w[2]), let p = g.plan { g.leave(p.options[i]); break }
                             else if w.last == "on", let r = FlowStore.shared.runs.first { g.goOn(r) }
                             else if w.count > 1, let p = s.currentPath { FlowStore.shared.shownGoalRun = nil; g.text = w.dropFirst().joined(separator: " "); g.estimate(project: p) }
                             let r = FlowStore.shared.runs.first
                             try? "\(g.isThinking) \(g.failure ?? "-") \(g.plan.map { "\($0)" } ?? "-")\nRUN \(r?.isRunning == true) \(r?.data.steps.map { "\($0.agent) \($0.name): \(r!.result($0.id).state) \(r!.result($0.id).tokens ?? 0)" } ?? [])\n\(r?.final ?? "")".write(toFile: path + ".goal.txt", atomically: true, encoding: .utf8)
+                        case "night": // «search», «add» all that was found, «start», «stop», «last», «most» and a %, «on»; always writes its state
+                            let n = NightStore.shared
+                            FlowStore.shared.panel = .night
+                            switch w.count > 1 ? w[1] : "" {
+                            case "search": n.search()
+                            case "add": for i in n.ideas { n.add(i) }
+                            case "start": n.startNow()
+                            case "stop": n.stopNow()
+                            case "last": n.stopAfterThis()
+                            case "most": n.settings.most = Int(w[2]) ?? 80
+                            case "on": n.settings.isOn.toggle(); n.settings.from = 0; n.settings.to = 0
+                            default: break
+                            }
+                            try? "\(n.work.map { "\($0)" } ?? "-") | \(n.note ?? "-") | \(NightStore.used()) | \(n.searching != nil) \(n.searchNote ?? "-")\n\(n.tasks.map { "\($0.state) \($0.option.name) \($0.tokens ?? 0) short=\($0.shortened) cuts=\($0.cuts) \($0.result.prefix(300))" }.joined(separator: "\n"))\nIDEAS \(n.ideas.count)".write(toFile: path + ".night.txt", atomically: true, encoding: .utf8)
                         case "flow-stop": FlowStore.shared.stopAll()
                         case "flow-insert": if w.count > 1, let r = FlowStore.shared.runs.first { FlowStore.shared.insert(r.final, into: w[1]) }
                         case "mouse": // from and to, in points from the top left of the window

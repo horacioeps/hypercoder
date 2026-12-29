@@ -28,6 +28,7 @@ struct FlowButtons: View {
             button(.workflows, "Workflows", "point.3.connected.trianglepath.dotted", tr("Workflows: run a prompt through several agents, one after another or in parallel"))
             button(.swarms, "Agentic Swarms", "circle.hexagongrid.fill", tr("Agentic Swarms: a coordinator divides the work among several agents"))
             button(.helpers, "Helpers", "person.wave.2", tr("Helpers: projects with a name that any agent can ask for things"))
+            button(.night, "Night", "moon.stars", tr("Night: long tasks in a queue, for while you sleep or whenever you say"), news: NightStore.shared.news)
             button(.usage, "Usage", "chart.bar.xaxis", tr("Usage: the tokens of each agent, by day, model, project and session"))
             button(.changelog, "Changelog", "list.bullet.clipboard", tr("What each version of Hypercoder brought"), about: "version")
             ManualButton()
@@ -35,10 +36,10 @@ struct FlowButtons: View {
         .fixedSize()
     }
 
-    private func button(_ p: FlowPanel, _ name: LocalizedStringKey, _ icon: String, _ help: String, about: String? = nil) -> some View {
+    private func button(_ p: FlowPanel, _ name: LocalizedStringKey, _ icon: String, _ help: String, about: String? = nil, news: Bool = false) -> some View {
         // The manual, while open, is over the panel: only its button is lit.
         let on = flows.panel == p && AppStore.shared.manualAt == nil
-        return Button { flows.panel = on ? nil : p } label: { TopTab(icon: icon, name: name, on: on, busy: flows.isRunning(p)) }
+        return Button { flows.panel = on ? nil : p } label: { TopTab(icon: icon, name: name, on: on, busy: flows.isRunning(p), news: news) }
             .buttonStyle(.plain)
             .help(help).explains(about ?? p.rawValue)
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -55,6 +56,7 @@ struct CenterPane: View {
     var body: some View {
         switch panel {
         case .helpers: HelpersPane(project: project)
+        case .night: NightPane()
         case .usage: UsagePane()
         case .changelog: ChangelogView()
         case .goals, .workflows, .swarms: FlowPane(panel: panel, project: project)

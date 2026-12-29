@@ -578,6 +578,20 @@ Lo que ha gastado esta sesión y lo que han gastado hoy todas las del mismo agen
 
 Cuenta lo que el agente lee además de lo que escribe. En una conversación larga el agente la vuelve a leer entera en cada paso, y por eso las sesiones largas gastan mucho más. Cursor CLI no da este dato.
 
+### Noche {#night}
+
+Una cola de tareas largas que los agentes hacen una detrás de otra mientras duermes, o cuando tú digas. Apruebas cada una antes de que entre, con su tiempo y su consumo ya estimados. Su atajo es ⌥⌘B.
+
+Hay dos formas de llenar la cola. En **Objetivos**, pulsa «Dejarlo para la noche» en la opción que te guste. O pulsa «Buscar tareas largas en mis proyectos»: un agente lee las listas de pendientes de tus proyectos (ficheros como TODO o ROADMAP, y el histórico) y propone las largas; tú añades las que quieras.
+
+- **Cada noche** hace que empiece sola a la hora que elijas. «Empezar ahora» la pone en marcha en cualquier momento, y «Hacer solo esta» hace una sola tarea.
+- Cuando acaba la noche, o un plan pasa del límite que permites, no empieza otra tarea. La que está en marcha termina su ronda y acaba con lo que tiene. Cursor no dice cuánto de su plan se ha gastado, así que no tiene ese freno.
+- Una tarea que cambia ficheros espera mientras una de tus sesiones trabaja en el mismo proyecto. Los cambios se quedan sin commit, para que los revises.
+- El Mac no se duerme mientras trabaja. Tiene que estar abierto, y enchufado para empezar sola.
+- Si Hypercoder se cierra a medias, la tarea vuelve a la cola y sigue cuando lo abres otra vez.
+
+Por la mañana, una notificación y un punto naranja en el botón te avisan de que hay resultados. Cada uno dice qué se ha hecho, qué queda y qué tienes que decidir.
+
 ### Consumo {#usage}
 
 Los tokens de Claude, Codex y Cursor en un solo sitio: cuántos ha gastado cada uno hoy, en los últimos 7 días o en los últimos 14, por día, modelo, proyecto y sesión. Su atajo es ⌥⌘U.

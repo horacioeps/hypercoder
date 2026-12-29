@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.41.0 · 2026-12-29
+
+- “Night” (⌥⌘B, or its button in the top bar): a queue of long tasks, already estimated and approved by you, that are done one at a time while you sleep or when you say, with a brake on your plans' limits and the results waiting in the morning. {#night}
+- It can look for long tasks in the lists of things to do of your projects, and remind you in the evening. {#night}
+- In Goals, each option can be left for the night. {#goals}
+
 ## 0.40.0 · 2026-12-29
 
 - The changelog opens inside the window, like the manual, and no longer in one of its own. {#version}

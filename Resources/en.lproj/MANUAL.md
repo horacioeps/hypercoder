@@ -578,6 +578,20 @@ How much this session has used, and how much all the sessions of the same agent 
 
 It counts what the agent reads as well as what it writes. In a long conversation the agent reads all of it again at each step, which is why long sessions use much more. Cursor CLI does not give this figure.
 
+### Night {#night}
+
+A queue of long tasks that the agents do one after another while you sleep, or whenever you say. You approve each one before it enters, with its time and its use already estimated. Its shortcut is ⌥⌘B.
+
+There are two ways to fill the queue. In **Goals**, press “Leave It for the Night” in the option you like. Or press “Look for Long Tasks in My Projects”: an agent reads the lists of things to do of your projects (files such as TODO or ROADMAP, and the history) and proposes the long ones; you add those you want.
+
+- **Every night** makes it begin by itself at the time you choose. “Start Now” begins at any moment, and “Run Only This One” does a single task.
+- When the night ends, or a plan goes over the limit you allow, no other task begins. The one in progress finishes its round and ends with what it has. Cursor doesn't say how much of its plan is used, so it has no such brake.
+- A task that changes files waits while one of your sessions is working in the same project. The changes are left without commit, for you to review.
+- The Mac doesn't go to sleep while it works. It has to be open, and plugged in to begin by itself.
+- If Hypercoder closes halfway, the task goes back to the queue and it goes on when you open it again.
+
+In the morning, a notification and an orange dot on the button tell you that there are results. Each one shows what was done, what is left and what you have to decide.
+
 ### Usage {#usage}
 
 The tokens of Claude, Codex and Cursor in one place: how many each one has used today, in the last 7 days or in the last 14, by day, model, project and session. Its shortcut is ⌥⌘U.

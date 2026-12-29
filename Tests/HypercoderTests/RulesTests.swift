@@ -1224,3 +1224,69 @@ struct OutboxTests {
         #expect(ready(true, false, false, nil) && !ready(false, false, false, nil))
     }
 }
+
+struct NightTests {
+    private var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Madrid")!; return c }
+    private func date(_ d: Int, _ h: Int, _ m: Int = 0) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))! }
+    private func task(_ goal: String, _ team: [AgentKind] = [.claude], edits: Bool = false, project: String = "/garden") -> NightTask {
+        let o = GoalOption(name: goal, delivers: "d", agents: 2, rounds: 2)
+        return NightTask(goal: goal, project: project, option: o, setup: o.setup(coordinator: .claude, team: team, canEdit: edits))
+    }
+
+    @Test func theNightGoesOverMidnight() {
+        let s = NightSettings(from: 23 * 60, to: 7 * 60)
+        #expect(NightRules.window(s, now: date(20, 22, 59), calendar: calendar) == nil)
+        for now in [date(20, 23), date(21, 3), date(21, 6, 59)] {
+            let w = NightRules.window(s, now: now, calendar: calendar)
+            #expect(w?.from == date(20, 23) && w?.to == date(21, 7))
+        }
+        #expect(NightRules.window(s, now: date(21, 7), calendar: calendar) == nil)
+        #expect(NightRules.next(s, now: date(21, 7), calendar: calendar) == date(21, 23) && NightRules.next(s, now: date(21, 23), calendar: calendar) == date(22, 23))
+        let early = NightSettings(from: 60, to: 5 * 60)
+        #expect(NightRules.window(early, now: date(21, 2), calendar: calendar)?.from == date(21, 1) && NightRules.window(early, now: date(21, 6), calendar: calendar) == nil)
+    }
+
+    @Test func itPicksTheFirstThatHasRoomAndDisturbsNobody() {
+        let a = task("a", [.claude, .codex]), b = task("b", edits: true, project: "/meadow"), c = task("c")
+        func pick(_ used: [AgentKind: Double], busy: Bool = false) -> String? { NightRules.pick([a, b, c], used: used, most: 80, busy: { busy && $0 == "/meadow" })?.goal }
+        #expect(pick([:]) == "a" && pick([.codex: 80]) == "b" && pick([.codex: 95], busy: true) == "c" && pick([.claude: 80]) == nil)
+    }
+
+    @Test func whatWasCutGoesBackToTheQueueButNotForEver() {
+        var t = task("a"); t.state = .running; t.run = "x"; t.started = Date()
+        var once = NightRules.recovered([t])[0]
+        #expect(once.state == .queued && once.cuts == 1 && once.run == nil && NightRules.instructions(once).count > NightRules.instructions(task("a")).count)
+        once.state = .running; once.cuts = 2
+        #expect(NightRules.recovered([once])[0].state == .failed)
+        #expect(NightRules.recovered([task("q")])[0].cuts == 0)
+    }
+
+    @Test func itReadsTheListsOfThingsToDoAndTheProposals() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (p, f) in [("garden", "TODO.md"), ("meadow", "notes.md"), ("orchard", "Roadmap.md")] {
+            try FileManager.default.createDirectory(at: dir.appendingPathComponent(p), withIntermediateDirectories: true)
+            try "plant trees in \(p)".write(to: dir.appendingPathComponent("\(p)/\(f)"), atomically: true, encoding: .utf8)
+        }
+        let places = NightSearch.read(["garden", "meadow", "orchard"].map { (path: dir.appendingPathComponent($0).path, name: $0) })
+        #expect(places.map(\.name) == ["garden", "orchard"] && NightSearch.prompt(places).contains("=== 2. orchard ==="))
+        let text = #"Here: {"tasks": [{"project": 2, "name": "Trees", "goal": "Plan them", "delivers": "a plan", "changesFiles": true, "agents": 9, "rounds": 0}, {"project": 7, "goal": "nowhere"}]}"#
+        let ideas = NightSearch.ideas(text, places: places)
+        #expect(ideas?.count == 1 && ideas?[0].project == places[1].path && ideas?[0].canEdit == true && ideas?[0].option.agents == 6 && ideas?[0].option.rounds == 1)
+        #expect(NightSearch.ideas("no", places: places) == nil && NightSearch.ideas(#"{"tasks": []}"#, places: places) == [])
+    }
+
+    @MainActor @Test func aSwarmInAHurryAnswersWithWhatItHas() {
+        let r = FlowRun(swarm: SwarmSetup(team: [.claude], agents: 1, rounds: 5), goal: "g", project: "/garden")
+        var asked: [(String, (HeadlessAgent.Answer) -> Void)] = []
+        r.execute = { _, p, _, _, done in asked.append((p, done)) }
+        r.advance()
+        r.finished(r.data.steps[0], HeadlessAgent.Answer(text: #"{"tasks": [{"agent": "claude", "title": "t", "instruction": "i"}], "answer": ""}"#))
+        r.wrapUp()
+        #expect(r.data.swarm?.rounds == 1)
+        r.finished(r.data.steps[1], HeadlessAgent.Answer(text: "report"))
+        // The coordinator is told that it is the last word, and whatever it says is the end.
+        r.finished(r.data.steps[2], HeadlessAgent.Answer(text: #"{"tasks": [{"agent": "claude", "title": "t", "instruction": "more"}], "answer": "done"}"#))
+        #expect(!r.isRunning && r.final == "done" && r.data.steps.count == 3)
+    }
+}

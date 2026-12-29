@@ -360,6 +360,8 @@ final class FlowRun: Identifiable {
         var review: Bool? = nil
         /// What you wrote in Goals; `prompt` also has the extent you chose.
         var goal: String? = nil
+        /// One of the queue of long tasks, which gives its own notice at the end.
+        var night: Bool? = nil
         var panel: FlowPanel { goal != nil ? .goals : swarm != nil ? .swarms : .workflows }
     }
     private(set) var data: Saved
@@ -389,6 +391,7 @@ final class FlowRun: Identifiable {
     }
 
     func markAsReview() { data.review = true }
+    func markAsNight() { data.night = true }
     func markAsGoal(_ text: String) { data.goal = text; data.title = String(text.replacingOccurrences(of: "\n", with: " ").prefix(60)) }
 
     /// The answers nobody receives, which are the result.
@@ -483,6 +486,14 @@ final class FlowRun: Identifiable {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
     }
 
+    /// A swarm ends its round, if one has begun, and the coordinator answers with what there is.
+    func wrapUp() {
+        guard isRunning, let s = data.swarm, let turn = data.steps.filter({ $0.turn != nil }).max(by: { $0.turn! < $1.turn! }) else { return }
+        // Waiting for its workers, or not begun: its next words are the last ones.
+        let most = result(turn.id).state == .pending ? turn.turn! - 1 : turn.turn!
+        data.swarm?.rounds = min(s.rounds, max(most, 1))
+    }
+
     func stop() {
         guard isRunning else { return }
         stopped = true
@@ -493,7 +504,7 @@ final class FlowRun: Identifiable {
 
 // MARK: Store
 
-enum FlowPanel: String { case goals, workflows, swarms, helpers, usage, changelog }
+enum FlowPanel: String { case goals, workflows, swarms, helpers, night, usage, changelog }
 
 @MainActor @Observable
 final class FlowStore {
@@ -517,17 +528,18 @@ final class FlowStore {
     var shownSwarmRun: String?
     var shownGoalRun: String?
     func shown(_ p: FlowPanel) -> String? {
-        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .usage, .changelog: nil }
+        switch p { case .goals: shownGoalRun; case .swarms: shownSwarmRun; case .workflows: shownWorkflowRun; case .helpers, .night, .usage, .changelog: nil }
     }
     func setShown(_ id: String?, _ p: FlowPanel) {
-        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .usage, .changelog: break }
+        switch p { case .goals: shownGoalRun = id; case .swarms: shownSwarmRun = id; case .workflows: shownWorkflowRun = id; case .helpers, .night, .usage, .changelog: break }
     }
     var pastSteps: [StepResult] { runs.prefix(20).flatMap { $0.data.results.values } }
 
     var current: Workflow? { workflows.first { $0.id == currentId } ?? workflows.first }
     var running: [FlowRun] { runs.filter(\.isRunning) }
     func run(_ id: String?) -> FlowRun? { id.flatMap { i in runs.first { $0.id == i } } }
-    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning) }
+    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning)
+        || p == .night && (NightStore.shared.work != nil || NightStore.shared.searching != nil) }
 
     private init() {
         workflows = load("workflows") ?? [FlowTemplate.chain, .consensus, .review, .build].map { $0.make() }
@@ -595,7 +607,7 @@ final class FlowStore {
     func start(_ p: FlowPanel, project: String) {
         let run: FlowRun
         switch p {
-        case .goals, .helpers, .usage, .changelog: return // a goal starts when you choose an option
+        case .goals, .helpers, .night, .usage, .changelog: return // a goal starts when you choose an option
         case .workflows:
             guard let w = current, !w.steps.isEmpty else { return }
             run = FlowRun(w, prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)
@@ -628,6 +640,13 @@ final class FlowStore {
         r.advance()
     }
 
+    func startNight(_ r: FlowRun, done: @escaping () -> Void) {
+        r.markAsNight()
+        r.onEnd = { r in FlowStore.shared.ended(r); done() }
+        runs.insert(r, at: 0)
+        r.advance()
+    }
+
     private func ended(_ r: FlowRun) {
         let dir = Self.folder
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -637,7 +656,7 @@ final class FlowStore {
             runs.removeAll { $0.id == old.id }
         }
         let review = r.data.review == true
-        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, !AppStore.shared.isHidden(r.data.project),
+        guard Bundle.main.bundleIdentifier != nil, !r.wasStopped, r.data.night != true, !AppStore.shared.isHidden(r.data.project),
               !review || !ReviewStore.shared.isWorking && !ReviewStore.shared.isShown else { return }
         let c = UNMutableNotificationContent()
         c.title = review ? tr("The reviews have finished") : r.data.title
@@ -650,6 +669,7 @@ final class FlowStore {
 
     func show(_ id: String) {
         if id == GoalStore.notice { shownGoalRun = nil; panel = .goals; return }
+        if id == NightStore.notice { panel = .night; return }
         guard let r = run(id) else { return }
         if r.data.review == true { ReviewStore.shared.open(); return }
         setShown(id, r.data.panel); panel = r.data.panel

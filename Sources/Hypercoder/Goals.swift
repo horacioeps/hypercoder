@@ -148,6 +148,14 @@ struct GoalCost: Equatable {
         FlowStore.shared.startGoal(a, o)
     }
 
+    /// To the queue of long tasks.
+    func leave(_ o: GoalOption) {
+        guard let a = asked, plan != nil else { return }
+        asked = nil; plan = nil; failure = nil; text = ""; done = ""
+        NightStore.shared.add(a, o)
+        FlowStore.shared.panel = .night
+    }
+
     /// Goes on from what a finished goal left.
     func goOn(_ r: FlowRun) {
         cancel()
@@ -291,6 +299,7 @@ private struct GoalCard: View {
             }
             .foregroundStyle(.secondary)
             if best { button.buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command) } else { button.buttonStyle(.bordered) }
+            later
         }
         .font(.system(size: fs(12)))
         .padding(sp(14)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -300,5 +309,9 @@ private struct GoalCard: View {
 
     private var button: some View {
         Button { GoalStore.shared.choose(option) } label: { Text("Start This One").frame(maxWidth: .infinity) }
+    }
+    private var later: some View {
+        Button { GoalStore.shared.leave(option) } label: { Label("Leave It for the Night", systemImage: "moon.stars").frame(maxWidth: .infinity) }
+            .buttonStyle(.bordered).help("It goes to the queue of long tasks, and you see it there").explains("night")
     }
 }

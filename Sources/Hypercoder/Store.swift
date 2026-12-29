@@ -515,6 +515,7 @@ final class AppStore {
         if ticks % 10 == 7 { RemoteLinks.shared.tick() }
         if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch(); AutoContinue.shared.plan(before: cutBefore) }
         if ticks > 8, ticks % 4 == 2 { AutoContinue.shared.tick() }
+        if ticks > 16, ticks % 10 == 6 { NightStore.shared.tick() }
         if ticks == 5 { for p in projects where p.path != currentPath { rescan(p.path) } } // their last activity, to order them
         if ticks > 5, ticks % 4 == 1, NSApp.modalWindow == nil { orderProjects() }
         if ticks % 10 == 2, showMemory {
@@ -1573,7 +1574,7 @@ final class AppStore {
 
     /// While waiting: restarts once only timers are left (they may never end; the alert already said so).
     private func restartIfReady() {
-        guard FlowStore.shared.running.isEmpty else { return }
+        guard FlowStore.shared.running.isEmpty, NightStore.shared.work == nil else { return }
         inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             guard s.restartPending, found.allSatisfy({ s.blockers($0.0, $0.1).allSatisfy { $0 == .scheduled || $0 == .noHistory } }) else { return }
@@ -1884,7 +1885,7 @@ final class AppStore {
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.todayTokens != t { AppStore.shared.todayTokens = t } } }
             }
         }
-        if ticks % 10 == 5 || (codexUsage == nil && ticks % 2 == 1), let p = currentPath, shownAgent(p) == .codex || FlowStore.shared.panel == .usage {
+        if ticks % 10 == 5 || (codexUsage == nil && ticks % 2 == 1), let p = currentPath, shownAgent(p) == .codex || FlowStore.shared.panel == .usage || NightStore.shared.work != nil {
             DispatchQueue.global(qos: .utility).async {
                 let u = CodexCounter.shared.overview()
                 DispatchQueue.main.async { MainActor.assumeIsolated { if AppStore.shared.codexUsage != u { AppStore.shared.codexUsage = u } } }

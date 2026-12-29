@@ -249,12 +249,14 @@ struct TopTab: View {
     let icon: String
     let name: LocalizedStringKey
     var on = false, busy = false
+    /// Something new to look at.
+    var news = false
     @Environment(\.namesInBar) private var names
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: icon).font(.system(size: fs(10.5), weight: .semibold))
             if names { Text(name).font(.system(size: fs(11), weight: .semibold)) }
-            if busy { Circle().fill(.green).frame(width: 7, height: 7) }
+            if busy { Circle().fill(.green).frame(width: 7, height: 7) } else if news { Circle().fill(.orange).frame(width: 7, height: 7) }
         }
         .foregroundStyle(on ? Color.white : Color.primary)
         .padding(.horizontal, names ? 9 : 7).frame(height: 21)

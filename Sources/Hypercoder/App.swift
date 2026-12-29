@@ -70,6 +70,8 @@ struct HypercoderApp: App {
                     .keyboardShortcut("s", modifiers: [.option, .command])
                 Button("Helpers") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .helpers ? nil : .helpers } }
                     .keyboardShortcut("a", modifiers: [.option, .command])
+                Button("Night") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .night ? nil : .night } }
+                    .keyboardShortcut("b", modifiers: [.option, .command])
                 Button("Usage") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .usage ? nil : .usage } }
                     .keyboardShortcut("u", modifiers: [.option, .command])
                 Button("Your Days") { Journal.shared.open() }
@@ -211,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             AppStore.shared.recordWork(last: true)
             Journal.shared.save()
             AppStore.shared.stopAll()
+            NightStore.shared.stopAll()
             FlowStore.shared.stopAll()
             Consensus.shared.stopAll()
             MacAccess.shared.stopAll()
