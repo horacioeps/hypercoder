@@ -93,10 +93,22 @@ struct ChatPane: View {
                     .padding(.horizontal, sp(6))
                 }
                 composer(id: id, working: working)
+                if store.showPromptBar { PromptBar(session: session).padding(.horizontal, sp(2)) }
             }
             // As wide as the band of your messages.
             .frame(maxWidth: ChatLayout.maxWidth.map { $0 + ChatLayout.gutter * 2 } ?? .infinity)
-            .padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(16)).padding(.top, sp(6))
+            .padding(.horizontal, ChatLayout.margin - ChatLayout.gutter).padding(.bottom, sp(store.showPromptBar ? 9 : 16)).padding(.top, sp(6))
+            .onChange(of: store.chatAsk) { _, ask in
+                guard let ask else { return }
+                store.chatAsk = nil
+                focused = true
+                switch ask {
+                case .attach: attachFiles()
+                case .write(let t): draft += (draft.isEmpty || draft.last?.isWhitespace == true ? "" : " ") + t
+                // Once the box has the keyboard.
+                case .dictate: DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { AppStore.startDictation() }
+                }
+            }
             .frame(maxWidth: .infinity)
         }
         // The same card as the terminal, so switching between both views doesn't move anything.
@@ -146,8 +158,10 @@ struct ChatPane: View {
                     return !files.isEmpty
                 })
             HStack {
-                Button { attachFiles() } label: { Image(systemName: "paperclip") }
-                    .buttonStyle(.borderless).help("Attach files (their path is sent)").explains("attach")
+                if !store.showPromptBar {
+                    Button { attachFiles() } label: { Image(systemName: "paperclip") }
+                        .buttonStyle(.borderless).help("Attach files (their path is sent)").explains("attach")
+                }
                 Spacer()
                 Button { submit(id) } label: {
                     Image(systemName: "arrow.up").font(.system(size: 12, weight: .bold))

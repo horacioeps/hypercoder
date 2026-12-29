@@ -1,5 +1,10 @@
 # Novedades de Hypercoder
 
+## 0.24.0 · 2026-12-29
+
+- Una barra bajo el prompt, en el chat y en la terminal, con lo que más haces y su atajo: dictar (⌃⌘V), adjuntar (⇧⌘A), tus frases (⌥⌘1 a ⌥⌘9), el modo y el modelo del agente, compactar y parar.
+- Las frases son textos que envías a menudo. Escribe las tuyas en Ajustes → Prompt; la que acaba en «…» solo se escribe, para que la termines.
+
 ## 0.23.0 · 2026-12-29
 
 - Las sesiones enviadas desde Faena llevan una etiqueta morada, «Por revisar», en todas las listas, hasta que pulses «Revisada» encima de la sesión. Con un clic derecho se la puedes poner a cualquiera.

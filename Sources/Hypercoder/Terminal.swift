@@ -233,7 +233,7 @@ final class HCTerminalView: LocalProcessTerminalView {
     /// Set when the program runs on another machine: files are copied there first.
     var remoteHost: String?
 
-    private func give(_ files: [URL]) {
+    func give(_ files: [URL]) {
         guard let host = remoteHost else { send(txt: files.map { shellQuote($0.path) }.joined(separator: " ") + " "); return }
         doing.append(tr("Copying to \(host)…"))
         Remote.upload(files, to: host) { [weak self] paths in

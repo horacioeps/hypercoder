@@ -235,11 +235,40 @@ Write in the box at the bottom and press Return to send. ⇧Return starts a new 
 
 When Claude asks for permission or offers several options, they appear as buttons over the box. Under each answer you see when it ended. Right-click one of your messages to copy it or to start a [fork](#fork) from it.
 
+### The bar under the prompt {#prompt-bar}
+
+Under the box where you write, in the chat and in the terminal, a row of buttons has what you do most while writing. Next to each one is its shortcut.
+
+- [Dictate](#dictate), [Attach](#attach) and your [phrases](#phrases).
+- [Mode and Model](#agent-mode) of the agent, and Compact, which summarizes the conversation.
+- Stop, only while the agent is working.
+
+With little room the names go first and then the shortcuts; the mouse over a button says both. You can hide the bar in Settings → Prompt: the shortcuts and the Prompt menu go on working.
+
+### Dictating {#dictate}
+
+Writes what you say. Press it, or ⌃⌘V, and speak; press it again to finish. Nothing is sent until you read it and press Return, except with Claude's own dictation.
+
+- In a Claude session, in the terminal view, it uses Claude's dictation if you have it on with a tap of the space bar. That one sends your message by itself when it ends, if it has three words or more.
+- Everywhere else it uses the Mac's dictation, which must be on in System Settings → Keyboard → Dictation.
+
+### Your phrases {#phrases}
+
+Texts you send often, one click away: ask how things are, tell it to go on, ask for a check. The first nine also have a shortcut, from ⌥⌘1 to ⌥⌘9.
+
+Write your own in Settings → Prompt, one per line. A phrase is sent at once, unless it ends in “…”: then it is only written, for you to finish it.
+
+### Mode and model of the agent {#agent-mode}
+
+Mode goes to the next way of working of the agent: ask before each change, accept the edits, only plan. Model opens the list of models to choose from.
+
+Mode is the same as ⇧Tab and appears in the terminal view, where the agent says which mode it is in. Which ones there are depends on the agent.
+
 ### Images and files {#attach}
 
 Attaches files to your message. Images are shown over the text, and the agent sees them; of any other file, its path is sent.
 
-There are three ways: the clip button, dragging them to the box, or pasting an image with ⌘V. The cross on an image removes it. In the terminal view, ⌘V and ⌃V paste images too.
+There are three ways: the “Attach” button (⇧⌘A), dragging them to the box, or pasting an image with ⌘V. The cross on an image removes it. In the terminal view, ⌘V and ⌃V paste images too.
 
 ### Links {#links}
 

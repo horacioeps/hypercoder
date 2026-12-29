@@ -235,11 +235,40 @@ Escribe en el cuadro de abajo y pulsa Intro para enviar. ⇧Intro empieza una l�
 
 Cuando Claude pide permiso u ofrece varias opciones, salen como botones sobre el cuadro. Debajo de cada respuesta ves cuándo terminó. Haz clic derecho en un mensaje tuyo para copiarlo o para hacer un [fork](#fork) desde él.
 
+### La barra bajo el prompt {#prompt-bar}
+
+Debajo del cuadro donde escribes, en el chat y en la terminal, una fila de botones tiene lo que más haces mientras escribes. Junto a cada uno está su atajo.
+
+- [Dictar](#dictate), [Adjuntar](#attach) y tus [frases](#phrases).
+- [Modo y Modelo](#agent-mode) del agente, y Compactar, que resume la conversación.
+- Parar, solo mientras el agente trabaja.
+
+Con poco sitio se quitan primero los nombres y luego los atajos; el ratón sobre un botón dice los dos. Puedes ocultar la barra en Ajustes → Prompt: los atajos y el menú Prompt siguen valiendo.
+
+### Dictar {#dictate}
+
+Escribe lo que dices. Púlsalo, o ⌃⌘V, y habla; púlsalo otra vez para terminar. No se envía nada hasta que lo lees y pulsas Intro, salvo con el dictado propio de Claude.
+
+- En una sesión de Claude, en la vista de terminal, usa el dictado de Claude si lo tienes activado con un toque de la barra espaciadora. Ese envía solo tu mensaje al acabar, si tiene tres palabras o más.
+- En lo demás usa el dictado del Mac, que tiene que estar activado en Ajustes del Sistema → Teclado → Dictado.
+
+### Tus frases {#phrases}
+
+Textos que envías a menudo, a un clic: preguntar cómo va, decirle que siga, pedirle un repaso. Las nueve primeras tienen también un atajo, de ⌥⌘1 a ⌥⌘9.
+
+Escribe las tuyas en Ajustes → Prompt, una por línea. Una frase se envía al momento, salvo que acabe en «…»: entonces solo se escribe, para que la termines.
+
+### Modo y modelo del agente {#agent-mode}
+
+Modo pasa a la siguiente manera de trabajar del agente: preguntar antes de cada cambio, aceptar los cambios, solo planear. Modelo abre la lista de modelos para elegir.
+
+Modo es lo mismo que ⇧Tab y sale en la vista de terminal, donde el agente dice en qué modo está. Los que hay dependen del agente.
+
 ### Imágenes y ficheros {#attach}
 
 Adjunta ficheros a tu mensaje. Las imágenes se ven sobre el texto, y el agente las ve también; de cualquier otro fichero se envía su ruta.
 
-Hay tres maneras: el botón del clip, arrastrarlos al cuadro o pegar una imagen con ⌘V. La cruz de una imagen la quita. En la vista de terminal, ⌘V y ⌃V también pegan imágenes.
+Hay tres maneras: el botón «Adjuntar» (⇧⌘A), arrastrarlos al cuadro o pegar una imagen con ⌘V. La cruz de una imagen la quita. En la vista de terminal, ⌘V y ⌃V también pegan imágenes.
 
 ### Enlaces {#links}
 

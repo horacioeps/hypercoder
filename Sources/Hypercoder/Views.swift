@@ -1057,6 +1057,9 @@ struct SessionDetail: View {
                     } else {
                         TerminalHost(view: t.view)
                     }
+                    if store.showPromptBar, t.running, t.remote?.isCloud != true, !store.showsChat(t) {
+                        PromptBar(session: t).padding(.horizontal, TerminalHost.Frame.outer).padding(.bottom, sp(8))
+                    }
                 }
             } else if let row = store.row(id, in: project.path) {
                 SessionPreview(row: row, project: project)

@@ -878,3 +878,18 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(n == ["/Users/x/Garden": 2, "/Users/x/Kitchen": 0, "/Users/x/Boat": 4])
     }
 }
+
+@Suite struct PromptBarTests {
+    @Test func aPhraseIsSentUnlessItEndsInDots() {
+        #expect(Phrases.parse("Go on.") == ("Go on.", true))
+        #expect(Phrases.parse("How would you do this: …") == ("How would you do this: ", false))
+        #expect(Phrases.parse("Look at...") == ("Look at ", false))
+        #expect(Phrases.read(" One \n\n  Two\n") == ["One", "Two"])
+    }
+    @Test func onlyClaudesTapDictationStartsWithASpace() {
+        #expect(ClaudeVoice.startsWithATap(Data(#"{"voice":{"enabled":true,"mode":"tap"}}"#.utf8)))
+        #expect(!ClaudeVoice.startsWithATap(Data(#"{"voice":{"enabled":true}}"#.utf8)))
+        #expect(!ClaudeVoice.startsWithATap(Data(#"{"voice":{"enabled":false,"mode":"tap"}}"#.utf8)))
+        #expect(!ClaudeVoice.startsWithATap(Data()))
+    }
+}

@@ -1,5 +1,10 @@
 # What’s new in Hypercoder
 
+## 0.24.0 · 2026-12-29
+
+- A bar under the prompt, in the chat and in the terminal, with what you do most and its shortcut: dictate (⌃⌘V), attach (⇧⌘A), your phrases (⌥⌘1 to ⌥⌘9), the mode and the model of the agent, compact and stop.
+- Phrases are texts you send often. Write yours in Settings → Prompt; one that ends in “…” is only written, for you to finish it.
+
 ## 0.23.0 · 2026-12-29
 
 - Sessions sent from Faena carry a purple “To review” label in every list, until you press “Reviewed” over the session. With a right click you can put it on any session.

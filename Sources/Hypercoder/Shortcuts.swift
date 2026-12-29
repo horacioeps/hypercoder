@@ -47,6 +47,12 @@ enum ShortcutCatalog {
             Item(keys: ["esc"], text: "Stop Claude"),
             Item(keys: ["⌘", "V"], text: "Paste an image"),
         ]),
+        Group(title: "Prompt", symbol: "character.cursor.ibeam", items: [
+            Item(keys: ["⌃", "⌘", "V"], text: "Dictate"),
+            Item(keys: ["⇧", "⌘", "A"], text: "Attach images or files"),
+            Item(keys: ["⌥", "⌘", "1…9"], text: "Send one of your phrases"),
+            Item(keys: ["⇧", "⇥"], text: "Next mode of the agent (terminal)"),
+        ]),
         Group(title: "Several agents", symbol: "point.3.connected.trianglepath.dotted", items: [
             Item(keys: ["⌥", "⌘", "W"], text: "Open or close the workflows"),
             Item(keys: ["⌥", "⌘", "S"], text: "Open or close the swarms"),

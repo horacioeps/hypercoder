@@ -728,3 +728,33 @@
 "Takes the “To review” label off this session" = "Quita a esta sesión la etiqueta «Por revisar»";
 "Mark as Reviewed" = "Marcar como revisada";
 "Label “To review”" = "Etiquetar «Por revisar»";
+
+/* Bar under the prompt */
+"Prompt" = "Prompt";
+"Go on." = "Sigue.";
+"Tell me in a few lines what is done and what is left." = "Dime en pocas líneas qué está hecho y qué falta.";
+"Check what you just did and correct any mistake." = "Repasa lo que acabas de hacer y corrige los fallos.";
+"Before changing anything, tell me how you would do this: …" = "Antes de cambiar nada, dime cómo harías esto: …";
+"Send or delete your text first" = "Envía o borra antes tu texto";
+"Dictate" = "Dictar";
+"Write by speaking. Press it again to finish." = "Escribe hablando. Púlsalo otra vez para terminar.";
+"Attach" = "Adjuntar";
+"Attach images or files" = "Adjuntar imágenes o ficheros";
+"Attach Files…" = "Adjuntar ficheros…";
+"Phrases" = "Frases";
+"Texts you send often" = "Textos que envías a menudo";
+"Edit the phrases in Settings…" = "Editar las frases en Ajustes…";
+"Mode" = "Modo";
+"Next permission mode of the agent: ask, accept edits, plan…" = "Siguiente modo de permisos del agente: preguntar, aceptar cambios, plan…";
+"Choose the model" = "Elegir el modelo";
+"Compact" = "Compactar";
+"Summarizes the conversation to free its context" = "Resume la conversación para liberar su contexto";
+"Stop" = "Parar";
+"Stops what the agent is doing" = "Para lo que el agente está haciendo";
+"Show the bar of buttons under the prompt" = "Mostrar la barra de botones bajo el prompt";
+"Phrases, one per line" = "Frases, una por línea";
+"Put back the usual ones" = "Volver a las de siempre";
+"They are sent with ⌥⌘1 to ⌥⌘9, in this order. One that ends in “…” is only written, for you to finish it." = "Se envían con ⌥⌘1 a ⌥⌘9, en este orden. La que acaba en «…» solo se escribe, para que la termines.";
+"Send one of your phrases" = "Enviar una de tus frases";
+"Next mode of the agent (terminal)" = "Siguiente modo del agente (terminal)";
+"Model" = "Modelo";

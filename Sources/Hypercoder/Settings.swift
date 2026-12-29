@@ -125,6 +125,21 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+            Section("Prompt") {
+                Toggle("Show the bar of buttons under the prompt", isOn: $s.showPromptBar)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Phrases, one per line")
+                        Spacer()
+                        if store.ownPhrases != nil { Button("Put back the usual ones") { store.ownPhrases = nil }.controlSize(.small) }
+                    }
+                    TextEditor(text: Binding(get: { store.ownPhrases ?? Phrases.usual.joined(separator: "\n") }, set: { store.ownPhrases = $0 }))
+                        .font(.system(size: 12)).frame(height: 96).scrollContentBackground(.hidden)
+                        .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+                }
+                Text("They are sent with ⌥⌘1 to ⌥⌘9, in this order. One that ends in “…” is only written, for you to finish it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Cursor") {
                 Toggle("Use Cursor's recent projects in ⌘O", isOn: $s.useCursorRecents)
                 Toggle("Set apart the sessions archived in Cursor", isOn: $s.useCursorArchive)

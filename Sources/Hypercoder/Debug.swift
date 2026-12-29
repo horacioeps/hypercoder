@@ -203,6 +203,10 @@ enum DebugSnapshot {
                                 try? "\(n.vault ?? "-") \(n.notes.count) \(s.projects.map { "\($0.name): \(n.state($0.path).map { "\($0)" } ?? "-")" }.joined(separator: "\n"))".write(toFile: path + ".note.txt", atomically: true, encoding: .utf8)
                             }
                         case "to-review": if w.count > 1 { s.setToReview(!s.toReview.contains(w[1]), w[1]) }
+                        case "prompt": // an action of the bar, or the number of a phrase
+                            let all: [String: PromptAction] = ["dictate": .dictate, "attach": .attach, "stop": .stop, "mode": .mode, "compact": .compact, "model": .model]
+                            if w.count > 1, let a = all[w[1]] ?? Int(w[1]).map(PromptAction.phrase) { s.perform(a) }
+                        case "chat": s.setChatMode(w.last != "off")
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }
                         case "stop": if w.count > 1 { s.stop(w[1]) }

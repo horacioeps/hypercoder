@@ -106,6 +106,16 @@ final class AppStore {
     /// When each one was archived in this run: its last turn, from before, doesn't bring it back.
     @ObservationIgnored private var archivedAt: [String: Double] = [:]
     /// Sessions archived here (right click → Archivar), kept across launches.
+    /// The bar under the prompt (`PromptBar`).
+    var showPromptBar = true { didSet { defaults.set(showPromptBar, forKey: "promptBar") } }
+    /// Yours; while you haven't changed them, the usual ones in the language of the app.
+    var phrases: [String] {
+        get { ownPhrases.map(Phrases.read) ?? Phrases.usual }
+        set { ownPhrases = newValue.joined(separator: "\n") }
+    }
+    var ownPhrases: String? { didSet { defaults.set(ownPhrases, forKey: "phrases") } }
+    var chatAsk: ChatAsk?
+    var promptNote: String?
     /// Sessions with the «To review» label.
     var toReview: Set<String> = [] { didSet { defaults.set(Array(toReview), forKey: "toReview") } }
     var localArchived: Set<String> = [] { didSet { defaults.set(Array(localArchived), forKey: "archivedSessions") } }
@@ -264,6 +274,8 @@ final class AppStore {
         wrapLines = defaults.object(forKey: "wrapLines") as? Bool ?? true
         tintTabs = defaults.object(forKey: "tintTabs") as? Bool ?? true
         localArchived = Set(defaults.stringArray(forKey: "archivedSessions") ?? [])
+        showPromptBar = defaults.object(forKey: "promptBar") as? Bool ?? true
+        ownPhrases = defaults.string(forKey: "phrases")
         toReview = Set(defaults.stringArray(forKey: "toReview") ?? [])
         reopened = Set(defaults.stringArray(forKey: "reopenedSessions") ?? [])
         projectsInBar = defaults.bool(forKey: "projectsInBar")

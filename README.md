@@ -67,6 +67,7 @@
 ### Chat and terminal
 
 - **Two views of the same session (⌘T):** a clean **chat** (Markdown, tables, bubbles, smooth scrolling) or the agent's **real terminal**. Claude's permission prompts and menus show up as buttons in the chat.
+- **A bar under the prompt**, in both views, with what you do most and its shortcut: dictate, attach files, send one of your own phrases, change the agent's mode or model, compact and stop.
 - **One-click links** to web addresses and files that exist (full paths, with spaces, cut across lines, or relative to the project, like `Sources/App.swift:12`). Programs and scripts are never run: they are shown in the Finder.
 - **When each answer ended** is shown under it in the chat and, for Claude, also in the terminal.
 

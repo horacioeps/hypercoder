@@ -74,6 +74,7 @@ struct HypercoderApp: App {
                 ShortcutsMenuItem()
                 ChangelogMenuItem()
             }
+            PromptMenu()
             CommandMenu("Projects") {
                 Button("Next Project   ⌘W") { AppStore.shared.cycleProject(back: false) }
                 Button("Previous Project   ⌘⇧W") { AppStore.shared.cycleProject(back: true) }
