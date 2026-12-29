@@ -281,7 +281,7 @@ enum DebugSnapshot {
                             try? (["working \(r.isWorking)"] + r.items.map { i in "\(i.id) \(i.waiting) \(i.kind) \(i.title) \(r.run(i.id).map { "\($0.isRunning) \($0.failed) \(CrossReview.read($0.final))" } ?? "-")" }).joined(separator: "\n").write(toFile: path + ".review.txt", atomically: true, encoding: .utf8)
                         case "journal": // opens it, or chooses a day; writes what it has
                             let j = Journal.shared
-                            if !j.isShown { j.open() } else if w.count > 1 { j.chosen = w[1] }
+                            if FlowStore.shared.panel != .usage || !j.showsDays { j.open() } else if w.count > 1 { j.chosen = w[1] }
                             try? (["progress \(j.progress ?? 1)"] + j.days.map { d in "\(d.day) \(Int(d.seconds)) s, \(d.projects.count) projects, \(d.sessions.count) sessions, \(d.switches) changes, \(d.use.total) tokens \(d.models.mapValues(\.total))" }).joined(separator: "\n").write(toFile: path + ".journal.txt", atomically: true, encoding: .utf8)
                         case "continue-with": if w.count > 2, let k = AgentKind(rawValue: w[1]), let x = s.scannedSession(w[2]) { s.continueWith(k, x) }
                         case "reopen": if w.count > 1 { s.reopen(w[1]) }

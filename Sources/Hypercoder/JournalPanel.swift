@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// «Your days»: a day on the right, chosen in the list on the left.
-struct JournalPanel: View {
-    let space: CGSize
+/// «Your days», in the Usage panel: what you did each day. A day on the right, chosen in the list on the left.
+struct DaysView: View {
     @Environment(AppStore.self) private var store
     private var journal: Journal { .shared }
 
@@ -10,40 +9,34 @@ struct JournalPanel: View {
 
     var body: some View {
         let days = days
-        let day = days.first { $0.day == journal.chosen } ?? days.first
-        VStack(spacing: 0) {
-            HStack(spacing: sp(10)) {
-                Text("Your days").font(.system(size: fs(15), weight: .semibold))
-                if let p = journal.progress {
-                    ProgressView(value: p).frame(width: 120).controlSize(.small)
-                    if days.isEmpty { Text("Reading the sessions of the last \(Journal.span) days. The first time takes a while.").font(.system(size: fs(11.5))).foregroundStyle(.secondary) }
+        if let day = days.first(where: { $0.day == journal.chosen }) ?? days.first {
+            HStack(spacing: 0) {
+                ScrollView { VStack(spacing: sp(1)) { list(days, chosen: day.day) }.padding(sp(6)) }.frame(width: wide(190))
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: sp(16)) {
+                        HStack {
+                            Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(JournalText.write([day], name: ProjectNames.shown, title: title), forType: .string) }
+                                .help("Copies this day as text")
+                            Button("Ask Claude…") { ask(days) }.help("Starts a session that looks at these days with you and suggests what to change")
+                        }
+                        .controlSize(.small)
+                        detail(day, before: Array(days.drop { $0.day >= day.day }))
+                    }
+                    .padding(sp(16)).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 0)
-                if let day {
-                    Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(JournalText.write([day], name: ProjectNames.shown, title: title), forType: .string) }
-                        .help("Copies this day as text")
-                    Button("Ask Claude…") { ask(days) }.help("Starts a session that looks at these days with you and suggests what to change")
-                }
-                Button("Close") { journal.isShown = false }.keyboardShortcut(.cancelAction)
+                .id(day.day)
             }
-            .controlSize(.small).padding(sp(12))
-            Divider()
-            if let day {
-                HStack(spacing: 0) {
-                    ScrollView { VStack(spacing: sp(1)) { list(days, chosen: day.day) }.padding(sp(6)) }.frame(width: sp(210))
-                    Divider()
-                    ScrollView { detail(day, before: Array(days.drop { $0.day >= day.day })).padding(sp(16)).frame(maxWidth: .infinity, alignment: .leading) }.id(day.day)
-                }
-            } else {
-                Spacer()
-                if journal.progress == nil { Text("Nothing in the last \(Journal.span) days.").foregroundStyle(.secondary) }
-                Spacer()
+        } else {
+            VStack {
+                if journal.progress == nil { Text("Nothing in the last \(Journal.span) days.") } else { Text("Reading the sessions of the last \(Journal.span) days. The first time takes a while.") }
             }
+            .font(.system(size: fs(12))).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: min(space.width - 40, 1080), height: min(space.height - 68, 760))
-        .pickerCard()
-        .explains("journal")
     }
+
+    /// Widths grow with the text of the panels.
+    private func wide(_ v: CGFloat) -> CGFloat { v * CGFloat(store.panelScale) }
 
     private func title(_ s: DaySummary.Session) -> String { journal.titles[s.id] ?? tr("Session \(String(s.id.prefix(8)))") }
 
@@ -59,9 +52,9 @@ struct JournalPanel: View {
             Button { journal.chosen = d.day } label: {
                 VStack(alignment: .leading, spacing: sp(3)) {
                     HStack {
-                        Text(verbatim: date(d.day)).font(.system(size: fs(12.5), weight: d.day == chosen ? .semibold : .regular))
+                        Text(verbatim: date(d.day)).font(.system(size: fs(12.5), weight: d.day == chosen ? .semibold : .regular)).lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(verbatim: d.hasTime ? spell(d.seconds) : formatTokens(d.use.total)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary)
+                        Text(verbatim: d.hasTime ? spell(d.seconds) : formatTokens(d.use.total)).font(.system(size: fs(11)).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
                     }
                     bar(Double(d.use.total) / Double(most), .accentColor.opacity(0.6))
                 }
@@ -105,16 +98,9 @@ struct JournalPanel: View {
                          [d.hasTime ? (p.seconds > 0 ? spell(p.seconds) : "–") : nil, p.sessions == 1 ? tr("1 session") : tr("\(p.sessions) sessions"), formatTokens(p.use.total)])
                 }
             }
-            if !d.models.isEmpty {
-                part("Models") {
-                    ForEach(d.models.sorted { $0.value.total > $1.value.total }, id: \.key) { m, u in
-                        line(m, color: .secondary, part: Double(u.total) / Double(max(1, d.use.total)), [tr("\(u.replies) replies"), tr("\(formatTokens(u.written)) written"), formatTokens(u.total)])
-                    }
-                }
-            }
             part("Sessions") {
                 ForEach(d.sessions.prefix(40)) { s in
-                    Button { journal.isShown = false; store.jump(to: s.id, cwd: s.project) } label: {
+                    Button { FlowStore.shared.panel = nil; store.jump(to: s.id, cwd: s.project) } label: {
                         HStack(spacing: sp(8)) {
                             Circle().fill(color(s.project, d)).frame(width: 8, height: 8)
                             Text(verbatim: title(s)).font(.system(size: fs(12.5))).lineLimit(1)
@@ -178,7 +164,7 @@ struct JournalPanel: View {
 
     private func line(_ name: String, color: Color, part: Double, _ values: [String?]) -> some View {
         HStack(spacing: sp(10)) {
-            Text(verbatim: name).font(.system(size: fs(12.5))).lineLimit(1).frame(width: sp(230), alignment: .leading)
+            Text(verbatim: name).font(.system(size: fs(12.5))).lineLimit(1).frame(width: wide(230), alignment: .leading)
             bar(part, color)
             columns(values)
         }
@@ -187,7 +173,7 @@ struct JournalPanel: View {
     private func columns(_ values: [String?]) -> some View {
         HStack(spacing: sp(6)) {
             ForEach(Array(values.compactMap { $0 }.enumerated()), id: \.offset) { _, v in
-                Text(verbatim: v).font(.system(size: fs(11.5)).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).frame(width: sp(88), alignment: .trailing)
+                Text(verbatim: v).font(.system(size: fs(11.5)).monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).frame(width: wide(84), alignment: .trailing)
             }
         }
     }
@@ -197,7 +183,7 @@ struct JournalPanel: View {
         guard let project = store.currentPath else { return }
         let text = tr("These are my last days of work with coding agents, as Hypercoder counts them. Tell me what they show about how I share my time between projects, how often I change, and where the tokens go. Then suggest three concrete changes, the most useful first. Use only these data and say so when they aren't enough.")
             + "\n\n" + JournalText.write(Array(days.prefix(7)), name: ProjectNames.shown, title: title)
-        journal.isShown = false
+        FlowStore.shared.panel = nil
         store.launch(id: UUID().uuidString.lowercased(), project: project, cwd: project, resume: false, opening: ["--name", tr("My days"), "--", text])
     }
 }

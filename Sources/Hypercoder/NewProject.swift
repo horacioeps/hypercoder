@@ -171,7 +171,7 @@ final class ProjectCreator {
         guard working == nil else { isShown = true; return }
         let s = AppStore.shared
         s.showPicker = false; s.showTasks = false
-        ReviewStore.shared.isShown = false; Journal.shared.isShown = false
+        ReviewStore.shared.isShown = false
         // Left halfway: it is still there.
         if made == nil {
             new = NewProject(name: name)

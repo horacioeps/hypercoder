@@ -222,7 +222,8 @@ final class Journal {
     static let shared = Journal()
     /// How many days it goes back.
     nonisolated static let span = 14
-    var isShown = false
+    /// In «Usage»: the days instead of the tokens.
+    var showsDays = UserDefaults.standard.bool(forKey: "usageShowsDays") { didSet { UserDefaults.standard.set(showsDays, forKey: "usageShowsDays") } }
     var chosen = ""
     private(set) var days: [DaySummary] = []
     /// Part already read, the first time; nil when it is up to date.
@@ -264,13 +265,10 @@ final class Journal {
     // MARK: Reading
 
     func open() {
-        let s = AppStore.shared
-        s.showPicker = false
-        s.showTasks = false
-        ReviewStore.shared.isShown = false
-        ProjectCreator.shared.isShown = false
+        AppStore.shared.hideCards()
         chosen = UsageScan.day(Date())
-        isShown = true
+        showsDays = true
+        FlowStore.shared.panel = .usage
         load()
     }
 

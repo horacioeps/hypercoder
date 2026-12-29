@@ -56,44 +56,49 @@ struct UsagePane: View {
     private var journal: Journal { .shared }
 
     var body: some View {
-        let days = journal.days.map { $0.only { !store.isHidden($0) } }
-        let r = UsageReport.make(days, last: UsageReport.last(span), agent: agent)
+        @Bindable var j = journal
         VStack(spacing: 0) {
             CenterHeader(icon: "chart.bar.xaxis", title: "Usage") {
                 if let p = journal.progress { ProgressView(value: p).frame(width: 90).controlSize(.small) }
+                Picker("", selection: $j.showsDays) { Text("Tokens").tag(false); Text("Your days").tag(true) }.pickerStyle(.segmented).labelsHidden().fixedSize()
                 Button { journal.load() } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless).disabled(journal.progress != nil).help("Read again")
             }
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: sp(20)) {
-                    HStack(spacing: sp(14)) {
-                        Picker("", selection: $span) { Text("Today").tag(1); Text("7 days").tag(7); Text("14 days").tag(14) }.pickerStyle(.segmented).labelsHidden().fixedSize()
-                        Picker("", selection: $agent) {
-                            Text("All").tag(AgentKind?.none)
-                            ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { Text(verbatim: $0.short).tag(AgentKind?.some($0)) }
-                        }
-                        .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    }
-                    if journal.days.isEmpty, journal.progress != nil {
-                        Text("Reading the sessions of the last \(Journal.span) days. The first time takes a while.").foregroundStyle(.secondary)
-                    }
-                    if !journal.days.isEmpty {
-                        figures(r)
-                        if span > 1 { chart(r) }
-                        table("Agents", r.agents, r) { AgentKind(rawValue: $0.id)?.short ?? $0.id }
-                    }
-                    if !r.models.isEmpty { table("Models", r.models, r) { $0.id } }
-                    limits
-                    if !r.projects.isEmpty { table("Projects", Array(r.projects.prefix(12)), r) { ProjectNames.shown($0.id) } }
-                    if !r.sessions.isEmpty { sessions(r) }
-                    Text("“Read again” is what the model goes over in each answer because it was already in the conversation; its price is much lower than that of what is new. The figures come from the files of each agent on this Mac. Cursor doesn't say its own, so only its sessions are counted.")
-                        .font(.system(size: fs(11))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.system(size: fs(12))).padding(sp(16)).frame(maxWidth: .infinity, alignment: .leading)
-            }
+            if journal.showsDays { DaysView().explains("journal") } else { tokens }
         }
         .background(readingSurface)
         .onAppear { journal.load() }
+    }
+
+    private var tokens: some View {
+        let r = UsageReport.make(journal.days.map { $0.only { !store.isHidden($0) } }, last: UsageReport.last(span), agent: agent)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: sp(20)) {
+                HStack(spacing: sp(14)) {
+                    Picker("", selection: $span) { Text("Today").tag(1); Text("7 days").tag(7); Text("14 days").tag(14) }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Picker("", selection: $agent) {
+                        Text("All").tag(AgentKind?.none)
+                        ForEach([AgentKind.claude, .codex, .cursor], id: \.self) { Text(verbatim: $0.short).tag(AgentKind?.some($0)) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                }
+                if journal.days.isEmpty, journal.progress != nil {
+                    Text("Reading the sessions of the last \(Journal.span) days. The first time takes a while.").foregroundStyle(.secondary)
+                }
+                if !journal.days.isEmpty {
+                    figures(r)
+                    if span > 1 { chart(r) }
+                    table("Agents", r.agents, r) { AgentKind(rawValue: $0.id)?.short ?? $0.id }
+                }
+                if !r.models.isEmpty { table("Models", r.models, r) { $0.id } }
+                limits
+                if !r.projects.isEmpty { table("Projects", Array(r.projects.prefix(12)), r) { ProjectNames.shown($0.id) } }
+                if !r.sessions.isEmpty { sessions(r) }
+                Text("“Read again” is what the model goes over in each answer because it was already in the conversation; its price is much lower than that of what is new. The figures come from the files of each agent on this Mac. Cursor doesn't say its own, so only its sessions are counted.")
+                    .font(.system(size: fs(11))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.system(size: fs(12))).padding(sp(16)).frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func figures(_ r: UsageReport) -> some View {

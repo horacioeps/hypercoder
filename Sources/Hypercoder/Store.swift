@@ -98,7 +98,7 @@ final class AppStore {
     /// The list of tasks to start a session from.
     var showTasks = false
     @ObservationIgnored var taskDrafts: [String: TaskDraft] = [:]
-    func openTasks() { showPicker = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false; showTasks = true }
+    func openTasks() { showPicker = false; ReviewStore.shared.isShown = false; ProjectCreator.shared.isShown = false; showTasks = true }
     /// Sessions archived in Cursor (read from its database every 10 s).
     var cursorArchived: Set<String> = [] {
         // Archived in Cursor again after being used here: that is the latest word.
@@ -387,7 +387,7 @@ final class AppStore {
         if hidingPersonal {
             showPicker = false
             showTasks = false
-            ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false
+            ReviewStore.shared.isShown = false; ProjectCreator.shared.isShown = false
             snoozeTarget = nil
             showMemoryList = false
             // Those already on screen or in the Notification Center may name a personal session.
@@ -876,7 +876,7 @@ final class AppStore {
     // MARK: Projects
 
     /// ⌘O and the + button: open the picker with Cursor's recent projects.
-    func addProjectViaPanel() { showTasks = false; ReviewStore.shared.isShown = false; Journal.shared.isShown = false; ProjectCreator.shared.isShown = false; showPicker = true }
+    func addProjectViaPanel() { showTasks = false; ReviewStore.shared.isShown = false; ProjectCreator.shared.isShown = false; showPicker = true }
 
     /// Soft, well-separated hues for the project tabs, in the order they are handed out.
     static let tabHues: [Double] = [0.58, 0.07, 0.36, 0.78, 0.50, 0.95, 0.14, 0.68, 0.0, 0.25]

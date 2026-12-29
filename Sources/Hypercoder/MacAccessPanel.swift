@@ -186,7 +186,7 @@ struct MacAccessBadge: View {
                 Text("Access to this Mac").font(.system(size: fs(12.5), weight: .semibold))
                 MacAccessContent(session: session)
             }
-            .padding(sp(14)).frame(width: sp(300)).environment(store)
+            .padding(sp(14)).frame(width: 300 * CGFloat(AppStore.shared.panelScale)).environment(store)
         }
     }
     static func text(_ level: MacAccessLevel, _ n: Int) -> String {

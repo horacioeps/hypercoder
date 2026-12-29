@@ -100,7 +100,7 @@
 - **Projects from nothing (⌥⌘N):** write a name and an idea, and it creates the folder, git and, if you want, a repository on GitHub, and opens the first session with the idea.
 - **Night (⌥⌘B):** a queue of long tasks, estimated and approved by you, that the agents do one at a time while you sleep, within the plan limits you allow; it can also look for them in your projects' to-do lists.
 - **Usage (⌥⌘U):** the tokens of each agent by day, model, project and session, telling apart what is new from what is read again, with the limits of your plans together.
-- **Your days (⌥⌘J):** for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project and the tokens of each model, with a few remarks on what stands out. Everything stays on your Mac.
+- **Your days (⌥⌘J):** inside Usage, for each of the last 14 days, the projects and sessions you worked in, the time in each, how often you changed project and the tokens of each model, with a few remarks on what stands out. Everything stays on your Mac.
 - **Agentic Swarms:** a coordinator divides a goal among several agents, gathers what they deliver and decides whether another round is needed, with a maximum of agents and rounds.
 - Both run on this Mac. Agents only read unless you let them change files.
 

@@ -697,9 +697,9 @@ A change of language applies when you restart. Everything is kept in `~/Library/
 
 ### Your days {#journal}
 
-What you did each day: the projects and sessions you worked in, how long, how often you changed, and the tokens each model used. It keeps the last 14 days in view.
+What you did each day: the projects and sessions you worked in, how long, how often you changed and the tokens. The detail of the tokens is in the first part of the panel. It keeps the last 14 days in view.
 
-Open it with ⌥⌘J or the bars in the top bar. Choose a day on the left. The colored strip shows the day in order, each project in its color.
+It is the second part of **Usage**: open it with ⌥⌘J, or with “Your days” at the top of that panel. Choose a day on the left. The colored strip shows the day in order, each project in its color.
 
 - **Time** counts only with Hypercoder in front and you using the Mac. It starts with this version: earlier days show only tokens and sessions.
 - **Tokens** are read from the files of Claude and Codex, whichever program you used. Cursor CLI does not give them.

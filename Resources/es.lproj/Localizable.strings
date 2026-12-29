@@ -808,7 +808,6 @@
 "1 session" = "1 sesión";
 "%lld sessions" = "%lld sesiones";
 "%lld replies" = "%lld respuestas";
-"%@ written" = "%@ escritos";
 "and %lld more" = "y %lld más";
 "Go to this session" = "Ir a esta sesión";
 "%lld projects" = "%lld proyectos";
@@ -823,7 +822,6 @@
 "%lld %% fewer tokens than the average of the days before." = "Un %lld %% menos de tokens que la media de los días anteriores.";
 "%lld sessions had one or two answers: maybe they fitted in one you already had." = "%lld sesiones tuvieron una o dos respuestas: quizá cabían en una que ya tenías.";
 "Your days: projects, sessions, time and tokens" = "Tus días: proyectos, sesiones, tiempo y tokens";
-"Your days: projects, sessions, time and tokens (⌥⌘J)" = "Tus días: proyectos, sesiones, tiempo y tokens (⌥⌘J)";
 "Access to this Mac" = "Acceso a este Mac";
 "Give this session the same permissions as one on this Mac?" = "¿Dar a esta sesión los mismos permisos que a una de este Mac?";
 "It will be able to read everything, keys included, and to change, delete and run anything on this Mac, without asking. While it lasts, so could any program running as you on %@, or whoever administers it. It ends when you turn it off, close the session or quit Hypercoder." = "Podrá leerlo todo, claves incluidas, y cambiar, borrar y ejecutar cualquier cosa en este Mac, sin preguntar. Mientras dure, también podrá hacerlo cualquier programa que corra con tu usuario en %@, o quien lo administre. Termina cuando lo apagues, cierres la sesión o salgas de Hypercoder.";
@@ -1209,3 +1207,4 @@
 "The estimate takes into account those of this project, so as not to repeat them." = "La estimación tiene en cuenta las de este proyecto, para no repetirlas.";
 "For the night" = "Para la noche";
 "Open the Queue" = "Abrir la cola";
+

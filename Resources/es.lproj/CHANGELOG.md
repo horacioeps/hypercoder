@@ -1,5 +1,9 @@
 # Novedades de Hypercoder
 
+## 0.41.2 · 2026-12-29
+
+- «Tus días» es ahora una parte de «Consumo», en el centro de la ventana, y ya no una tarjeta aparte con la mitad de las mismas cifras. Sus columnas, demasiado estrechas con el estilo Apple, tienen su ancho correcto. {#journal}
+
 ## 0.41.1 · 2026-12-29
 
 - «Noche» está ahora al lado de «Objetivos», que muestra lo que espera en su cola y la lee antes de estimar, para no proponer dos veces el mismo trabajo. {#goals}

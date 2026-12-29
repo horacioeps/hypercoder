@@ -72,9 +72,9 @@ struct HypercoderApp: App {
                     .keyboardShortcut("a", modifiers: [.option, .command])
                 Button("Night") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .night ? nil : .night } }
                     .keyboardShortcut("b", modifiers: [.option, .command])
-                Button("Usage") { MainActor.assumeIsolated { let f = FlowStore.shared; f.panel = f.panel == .usage ? nil : .usage } }
+                Button("Usage") { MainActor.assumeIsolated { let f = FlowStore.shared; if f.panel == .usage, !Journal.shared.showsDays { f.panel = nil } else { Journal.shared.showsDays = false; f.panel = .usage } } }
                     .keyboardShortcut("u", modifiers: [.option, .command])
-                Button("Your Days") { Journal.shared.open() }
+                Button("Your Days") { MainActor.assumeIsolated { if FlowStore.shared.panel == .usage, Journal.shared.showsDays { FlowStore.shared.panel = nil } else { Journal.shared.open() } } }
                     .keyboardShortcut("j", modifiers: [.option, .command])
                 Button("Review with Another Model…") { ReviewStore.shared.open() }
                     .keyboardShortcut("r", modifiers: [.option, .command])

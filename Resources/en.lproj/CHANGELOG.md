@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.41.2 · 2026-12-29
+
+- “Your days” is now a part of “Usage”, in the center of the window, and no longer a card apart with half of the same figures. Its columns, too narrow with the Apple style, have their right width. {#journal}
+
 ## 0.41.1 · 2026-12-29
 
 - “Night” is now beside “Goals”, which shows what is waiting in its queue and reads it before estimating, so as not to propose the same work twice. {#goals}

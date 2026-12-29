@@ -697,9 +697,9 @@ El cambio de idioma se aplica al reiniciar. Todo se guarda en `~/Library/Prefere
 
 ### Tus días {#journal}
 
-Lo que hiciste cada día: en qué proyectos y sesiones trabajaste, cuánto tiempo, cuántas veces cambiaste y los tokens que gastó cada modelo. Tiene a la vista los últimos 14 días.
+Lo que hiciste cada día: en qué proyectos y sesiones trabajaste, cuánto tiempo, cuántas veces cambiaste y los tokens. El detalle de los tokens está en la primera parte del panel. Tiene a la vista los últimos 14 días.
 
-Ábrelo con ⌥⌘J o con las barras de la barra superior. Elige un día a la izquierda. La tira de colores muestra el día en orden, cada proyecto con su color.
+Es la segunda parte de **Consumo**: ábrelo con ⌥⌘J, o con «Tus días» en lo alto de ese panel. Elige un día a la izquierda. La tira de colores muestra el día en orden, cada proyecto con su color.
 
 - **El tiempo** solo cuenta con Hypercoder delante y tú usando el Mac. Empieza en esta versión: los días anteriores solo tienen tokens y sesiones.
 - **Los tokens** se leen de los ficheros de Claude y Codex, uses el programa que uses. Cursor CLI no los da.
