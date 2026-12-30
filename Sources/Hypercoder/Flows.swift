@@ -391,7 +391,6 @@ final class FlowRun: Identifiable {
     }
 
     func markAsReview() { data.review = true }
-    func markAsGoal(_ text: String) { data.goal = text; data.title = String(text.replacingOccurrences(of: "\n", with: " ").prefix(60)) }
 
     /// The answers nobody receives, which are the result.
     var final: String {
@@ -537,7 +536,7 @@ final class FlowStore {
     var current: Workflow? { workflows.first { $0.id == currentId } ?? workflows.first }
     var running: [FlowRun] { runs.filter(\.isRunning) }
     func run(_ id: String?) -> FlowRun? { id.flatMap { i in runs.first { $0.id == i } } }
-    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && GoalStore.shared.isThinking || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning) || p == .daily && DailyNotes.shared.work != nil
+    func isRunning(_ p: FlowPanel) -> Bool { running.contains { $0.data.panel == p } || p == .goals && (GoalStore.shared.isThinking || !NightStore.shared.goalsAtWork.isEmpty) || p == .helpers && HelperStore.shared.calls.contains(where: \.isRunning) || p == .daily && DailyNotes.shared.work != nil
         || p == .night && (NightStore.shared.work != nil || NightStore.shared.searching != nil) || p == .plan && PlanStore.shared.asking != nil }
 
     private init() {
@@ -615,13 +614,6 @@ final class FlowStore {
             run = FlowRun(swarm: swarm, goal: goal.trimmingCharacters(in: .whitespacesAndNewlines), project: project, origin: origin)
             shownSwarmRun = run.id
         }
-        launch(run)
-    }
-
-    func startGoal(_ a: GoalStore.Asked, _ o: GoalOption) {
-        let run = FlowRun(swarm: o.setup(coordinator: swarm.coordinator, team: swarm.team, canEdit: a.canEdit), goal: GoalPlan.agreed(goal: a.goal, done: a.done, o), project: a.project)
-        run.markAsGoal(a.goal)
-        shownGoalRun = run.id
         launch(run)
     }
 

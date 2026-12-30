@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.47.0 · 2026-12-30
+
+- Un objetivo es ahora una sesión nueva de su proyecto. La ves trabajar, se queda en el proyecto y puedes seguir con ella. También eliges qué agente lo hace y dónde. {#goals}
+- Las sesiones empezadas desde Objetivos y desde Noche llevan una etiqueta de su propio color junto al nombre, y la conservan. {#goals}
+- «Tus objetivos», en Objetivos, enseña los últimos, con un botón para abrir la sesión de cada uno. {#goals}
+
 ## 0.46.1 · 2026-12-30
 
 - Las tareas de Noche que acabaron en los dos últimos días, hechas por una versión anterior, se abren ahora como sesiones de sus proyectos, en «Te esperan». {#night}

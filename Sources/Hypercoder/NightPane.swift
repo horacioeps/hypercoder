@@ -1,12 +1,19 @@
 import SwiftUI
 
-/// Beside the name of the session that is doing a long task by itself.
-struct NightMark: View {
+/// Beside the name of a session, for good: it was started from Goals or from Night.
+struct OriginTag: View {
     let id: String
     var body: some View {
-        if NightStore.shared.isWorking(id) {
-            Image(systemName: "moon.stars.fill").font(.system(size: fs(11.5))).foregroundStyle(.indigo)
-                .help("It is doing a long task of the Night queue by itself").accessibilityLabel(Text("Night")).explains("night")
+        if let o = NightStore.shared.origin(id) {
+            let color = o == .goals ? Color.teal : .indigo
+            HStack(spacing: sp(3)) {
+                Image(systemName: o == .goals ? "target" : "moon.stars.fill").font(.system(size: fs(9), weight: .semibold))
+                Text(o == .goals ? "Goals" : "Night").font(.system(size: fs(10), weight: .semibold))
+            }
+            .foregroundStyle(.white).lineLimit(1).fixedSize()
+            .padding(.horizontal, sp(6)).padding(.vertical, sp(1.5))
+            .background(Capsule().fill(color))
+            .help(o == .goals ? "Started from Goals" : "Started from Night").explains(o == .goals ? "goals" : "night")
         }
     }
 }
@@ -71,7 +78,7 @@ struct NightPane: View {
                 HStack(spacing: sp(10)) {
                     ProgressView().controlSize(.small)
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        if let t = night.current { Text(verbatim: "\(t.option.name) · \(FlowPane.time(t.started, nil))").font(.system(size: fs(14), weight: .semibold)) } else {
+                        if let t = night.current { Text(verbatim: "\(t.name) · \(FlowPane.time(t.started, nil))").font(.system(size: fs(14), weight: .semibold)) } else {
                             Text("Waiting to begin the next one").font(.system(size: fs(14), weight: .semibold))
                         }
                     }
@@ -202,7 +209,7 @@ struct NightPane: View {
                 HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
                     Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: fs(10))).foregroundStyle(.secondary).frame(width: 12)
                     Image(systemName: t.state == .done ? "checkmark.circle.fill" : t.state == .failed ? "xmark.circle.fill" : "stop.circle.fill").foregroundStyle(t.state == .done ? .green : t.state == .failed ? .red : .secondary)
-                    Text(verbatim: t.option.name).fontWeight(.semibold)
+                    Text(verbatim: t.name).fontWeight(.semibold)
                     Text(verbatim: ProjectNames.shown(t.project) + (t.session == nil ? "" : t.way.map { " · " + $0.label } ?? "")).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Text(verbatim: [t.ended?.formatted(date: .abbreviated, time: .shortened), t.started == nil ? nil : FlowPane.time(t.started, t.ended), t.tokens.flatMap { $0 > 0 ? formatTokens($0) + " tokens" : nil }].compactMap { $0 }.joined(separator: " · "))

@@ -1072,7 +1072,6 @@
 "What do you want to achieve?" = "¿Qué quieres conseguir?";
 "It goes on from the result of the last time." = "Sigue a partir del resultado de la última vez.";
 "Start from nothing" = "Empezar de cero";
-"The agents can change files (then they work one at a time)" = "Los agentes pueden cambiar ficheros (entonces trabajan de uno en uno)";
 "See Three Options" = "Ver tres opciones";
 "Nothing starts yet: an agent looks at “%@” and estimates it. You choose." = "Todavía no empieza nada: un agente mira «%@» y lo estima. Tú eliges.";
 "Looking at the project to estimate it…" = "Mirando el proyecto para estimarlo…";
@@ -1349,9 +1348,17 @@
 "Do not change any file: the whole result goes in your last message." = "No cambies ningún fichero: el resultado entero va en tu último mensaje.";
 "If you can give work to agents of your own, use %lld at the same time at most, in %lld rounds at most, and wait for all of them. Don't save the session or write logs or histories." = "Si puedes dar trabajo a agentes tuyos, usa como mucho %1$lld a la vez, en %2$lld rondas como mucho, y espera a que acaben todos. No guardes la sesión ni escribas registros ni históricos.";
 "When everything is finished, and only then, end your last message with a line that has only the words NIGHT, WORK and DONE, in capitals and joined by hyphens." = "Cuando todo esté terminado, y solo entonces, acaba tu último mensaje con una línea que tenga solo las palabras NIGHT, WORK y DONE, en mayúsculas y unidas con guiones.";
-"It is doing a long task of the Night queue by itself" = "Está haciendo sola una tarea larga de la cola de Noche";
 "Like the rest: %@" = "Como las demás: %@";
 "Which agent does it, and where" = "Qué agente la hace, y dónde";
 "Done by" = "Las hace";
 "unless a task says otherwise" = "salvo que una tarea diga otra cosa";
 "Add All to the Queue" = "Añadir todas a la cola";
+"It was cut when Hypercoder closed. You can go on with it in its session." = "Se cortó al cerrarse Hypercoder. Puedes seguir con él en su sesión.";
+"The goal is finished." = "El objetivo ha terminado.";
+"It can change the files of the project" = "Puede cambiar los ficheros del proyecto";
+"in a new session of “%@”" = "en una sesión nueva de «%@»";
+"Your goals" = "Tus objetivos";
+"Remove it from this list; its session stays" = "Quitarlo de esta lista; su sesión se queda";
+"Started from Goals" = "Empezada desde Objetivos";
+"Started from Night" = "Empezada desde Noche";
+"Who does it" = "Quién lo hace";

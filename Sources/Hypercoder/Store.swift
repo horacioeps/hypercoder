@@ -1405,10 +1405,10 @@ final class AppStore {
         }
         let id = UUID().uuidString.lowercased()
         if w.host.isEmpty {
-            let name = w.agent == .claude ? ["--name", n.option.name] : []
+            let name = w.agent == .claude ? ["--name", n.name] : []
             quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags + name + ["--", text]) }
         } else {
-            remotes[id] = RemoteSession(id: id, project: n.project, host: w.host, kind: w.agent, light: terminalIsLight, title: n.option.name, named: true,
+            remotes[id] = RemoteSession(id: id, project: n.project, host: w.host, kind: w.agent, light: terminalIsLight, title: n.name, named: true,
                                         folder: Remote.sessionFolder(project: n.project, id: id), fresh: true)
             quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags) }
             send(text, to: id) // it waits until the agent is ready
@@ -1552,7 +1552,7 @@ final class AppStore {
         let minutes = sleepMinutes
         guard minutes > 0, !inspecting else { return }
         let due = terminals.values.filter { t in
-            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId) && !NightStore.shared.isWorking(t.sessionId)
+            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId) && !NightStore.shared.isDoing(t.sessionId)
                 && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, statusDate(t)])
         }
         guard !due.isEmpty else { return }
@@ -1651,7 +1651,7 @@ final class AppStore {
 
     /// While waiting: restarts once only timers are left (they may never end; the alert already said so).
     private func restartIfReady() {
-        guard FlowStore.shared.running.isEmpty, NightStore.shared.work == nil else { return }
+        guard FlowStore.shared.running.isEmpty, NightStore.shared.work == nil, NightStore.shared.goalsAtWork.isEmpty else { return }
         inspect(terminals.values.filter { $0.running && $0.remote == nil }) { found in
             let s = AppStore.shared
             guard s.restartPending, found.allSatisfy({ s.blockers($0.0, $0.1).allSatisfy { $0 == .scheduled || $0 == .noHistory } }) else { return }
@@ -1914,6 +1914,11 @@ final class AppStore {
         c.sound = .default
         c.userInfo = ["sessionId": sessionId, "project": project]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: sessionId + "-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
+    }
+
+    func goalEnded(_ id: String, project: String) {
+        guard !NSApp.isActive || visibleSession != id else { return }
+        notify(sessionId: id, project: project, body: tr("The goal is finished."))
     }
 
     func show(sessionId: String, project: String) {

@@ -485,16 +485,19 @@ Todos corren en este Mac y gastan de los límites de tus planes. Los agentes sol
 
 ### Objetivos {#goals}
 
-Escribes lo que quieres conseguir. Un agente mira el proyecto y propone tres maneras de hacerlo: una corta, una media y una larga. Tú eliges, y los agentes hacen el trabajo sin que sigas cada sesión. Su atajo es ⌥⌘L.
+Escribes lo que quieres conseguir. Un agente mira el proyecto y propone tres maneras de hacerlo: una corta, una media y una larga. Tú eliges, y un agente la hace en una sesión nueva del proyecto. Su atajo es ⌥⌘L.
 
 Cada opción dice lo que tendrás al final, lo que queda fuera, cuánto tarda más o menos y cuántas ejecuciones puede usar como mucho. Una viene recomendada, con el motivo. Nada empieza hasta que pulsas «Empezar esta».
 
 - Puedes seguir con otra cosa: un aviso te dice cuándo están las opciones, y otro cuándo ha terminado el objetivo.
-- Los agentes solo leen, salvo que les dejes cambiar ficheros. Entonces trabajan de uno en uno.
+- **Quién lo hace** elige el agente y el sitio: Claude, Codex o Cursor, en este Mac o en uno de tus servidores.
+- Solo lee y busca en la web, salvo que le dejes cambiar los ficheros del proyecto.
+- Su sesión está en «Trabajando» en el panel derecho mientras trabaja, y después en «Te esperan». Se queda en la lista de su proyecto, con una etiqueta verde azulada **Objetivos** junto al nombre; las de Noche llevan una etiqueta violeta **Noche**.
+- «Tus objetivos», debajo del cuadro, enseña los últimos, con un botón para abrir la sesión de cada uno.
 - «Seguir con él», una vez terminado, estima otras tres maneras a partir de ese resultado.
 - Debajo del objetivo ves lo que espera en **Noche**. La estimación lee las tareas de ese proyecto, para no proponer dos veces el mismo trabajo.
 
-La estimación es una ejecución más del coordinador. El tiempo y los tokens salen de lo que tardaron tus últimos pasos; con menos de cinco, el tiempo es una cifra aproximada y los tokens no salen. Si cierras Hypercoder con un objetivo en marcha, se para.
+La estimación es una ejecución más del agente que elijas. El tiempo y los tokens salen de lo que tardaron tus últimos pasos; con menos de cinco, el tiempo es una cifra aproximada y los tokens no salen. Si cierras Hypercoder con un objetivo en marcha, sigue en la misma sesión cuando lo abres otra vez, dentro de doce horas.
 
 ### Noche {#night}
 
@@ -502,7 +505,7 @@ Una cola de tareas largas que los agentes hacen una detrás de otra mientras due
 
 Hay dos formas de llenar la cola. En **Objetivos**, pulsa «Dejarlo para la noche» en la opción que te guste. O pulsa «Buscar tareas largas en mis proyectos»: un agente lee las listas de pendientes de tus proyectos (ficheros como TODO o ROADMAP, y el histórico) y propone las largas; tú añades las que quieras.
 
-Cada tarea es una sesión nueva de su propio proyecto. Mientras trabaja, está en «Trabajando» en el panel derecho, con una luna junto a su nombre: haz clic en ella para verla. Cuando acaba pasa a «Te esperan», y puedes seguir con ella como con cualquier otra sesión.
+Cada tarea es una sesión nueva de su propio proyecto. Mientras trabaja, está en «Trabajando» en el panel derecho, con una etiqueta violeta **Noche** junto a su nombre: haz clic en ella para verla. La etiqueta se queda ahí después. Cuando acaba pasa a «Te esperan», y puedes seguir con ella como con cualquier otra sesión.
 
 - **Las hace** dice qué agente hace las tareas y dónde: Claude, Codex o Cursor, en este Mac o en uno de tus servidores. Cada tarea de la cola tiene su propio menú, para cambiarlo solo en ella antes de que empiece.
 - **Cada noche** hace que empiece sola a la hora que elijas. «Empezar ahora» la pone en marcha en cualquier momento, y «Hacer solo esta» hace una sola tarea.

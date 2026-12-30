@@ -147,10 +147,11 @@ enum DebugSnapshot {
                             if w.count == 1 {}
                             else if w.count > 2, w[1] == "choose", let i = Int(w[2]), let p = g.plan { g.choose(p.options[i]) }
                             else if w.count > 2, w[1] == "leave", let i = Int(w[2]), let p = g.plan { g.leave(p.options[i]); break }
-                            else if w.last == "on", let r = FlowStore.shared.runs.first { g.goOn(r) }
+                            else if w.last == "on", let r = NightStore.shared.goals.first { g.goOn(r) }
+                            else if w.last == "stop", let r = NightStore.shared.goals.first { NightStore.shared.stopGoal(r) }
                             else if w.count > 1, let p = s.currentPath { FlowStore.shared.shownGoalRun = nil; g.text = w.dropFirst().joined(separator: " "); g.estimate(project: p) }
-                            let r = FlowStore.shared.runs.first
-                            try? "\(g.isThinking) \(g.failure ?? "-") \(g.plan.map { "\($0)" } ?? "-")\nRUN \(r?.isRunning == true) \(r?.data.steps.map { "\($0.agent) \($0.name): \(r!.result($0.id).state) \(r!.result($0.id).tokens ?? 0)" } ?? [])\n\(r?.final ?? "")".write(toFile: path + ".goal.txt", atomically: true, encoding: .utf8)
+                            let r = FlowStore.shared.runs.first, list = NightStore.shared.goals.map { "GOAL \($0.state) \($0.name) cuts=\($0.cuts) \($0.session ?? "-") \($0.session.flatMap(NightStore.shared.origin)?.rawValue ?? "-") \($0.result.prefix(200))" }.joined(separator: "\n")
+                            try? "\(list)\n\(g.isThinking) \(g.failure ?? "-") \(g.plan.map { "\($0)" } ?? "-")\nRUN \(r?.isRunning == true) \(r?.data.steps.map { "\($0.agent) \($0.name): \(r!.result($0.id).state) \(r!.result($0.id).tokens ?? 0)" } ?? [])\n\(r?.final ?? "")".write(toFile: path + ".goal.txt", atomically: true, encoding: .utf8)
                         case "tree": // «note» and its path, «ask», «calendar», «dates», «accept», «wait» and two pieces of titles; writes its state
                             let p = PlanStore.shared, f = FaenaStore.shared, note = s.currentPath.flatMap { p.note(for: $0) } ?? ""
                             FlowStore.shared.panel = .plan

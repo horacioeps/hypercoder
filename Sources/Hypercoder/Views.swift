@@ -923,12 +923,12 @@ struct SessionRowView: View {
 
     private var hasTags: Bool {
         if case .elsewhere = row.state { return true }
-        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id) || AutoContinue.shared.marked.contains(row.id) || DayStore.shared.returned[row.id] != nil || DayStore.shared.isSnoozed(row.id) || NightStore.shared.isWorking(row.id)
+        return row.kind != .claude || row.host != nil || store.toReview.contains(row.id) || AutoContinue.shared.marked.contains(row.id) || DayStore.shared.returned[row.id] != nil || DayStore.shared.isSnoozed(row.id) || NightStore.shared.origin(row.id) != nil
     }
 
     @ViewBuilder private func tags(compact: Bool, agent: Bool = true) -> some View {
         SnoozeMark(id: row.id)
-        NightMark(id: row.id)
+        OriginTag(id: row.id)
         ContinuedMark(id: row.id)
         if store.toReview.contains(row.id) { ReviewTag() }
         if MacAccess.shared.count(row.id) > 0 { NoticeCount(n: MacAccess.shared.count(row.id)) }
@@ -1008,6 +1008,7 @@ struct SessionBar<Trailing: View>: View {
     let state: RowState
     let kind: AgentKind
     let host: String?
+    var id: String?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -1020,6 +1021,7 @@ struct SessionBar<Trailing: View>: View {
                     .layoutPriority(1)
                 Text(verbatim: "›").font(.system(size: fs(15), weight: .regular)).foregroundStyle(.tertiary)
                 Text(verbatim: title).font(.system(size: fs(15), weight: .bold)).truncationMode(.tail)
+                if let id { OriginTag(id: id) }
             }
             .lineLimit(1)
             .help("\(project.name) › \(title)").explains("session-bar")
@@ -1048,7 +1050,7 @@ struct SessionDetail: View {
                 }
             } else if let t = store.terminals[id] {
                 VStack(spacing: sp(0)) {
-                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Session"), state: store.state(of: id), kind: t.kind, host: t.remote?.host) {
+                    SessionBar(project: project, title: store.row(id, in: project.path)?.title ?? tr("Session"), state: store.state(of: id), kind: t.kind, host: t.remote?.host, id: id) {
                         if let r = t.remote, !r.isCloud {
                             MacAccessBadge(session: r)
                             RemoteFolderButton(host: r.host, folder: r.dir)
@@ -1109,7 +1111,7 @@ struct SessionPreview: View {
     var body: some View {
         let msgs: [PreviewMessage] = store.conversations[row.id] ?? []
         VStack(alignment: .leading, spacing: sp(0)) {
-            SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host) {
+            SessionBar(project: project, title: row.title, state: row.state, kind: row.kind, host: row.host, id: row.id) {
                 DayMenu(id: row.id, title: row.title, cwd: row.cwd)
                 if row.host == nil, row.file != nil { SummaryButton() }
                 if row.host == nil, row.file != nil { FlowSessionMenu(id: row.id, title: row.title, kind: row.kind, project: project.path) }

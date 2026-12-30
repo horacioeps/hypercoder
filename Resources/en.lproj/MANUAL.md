@@ -485,16 +485,19 @@ They all run on this Mac and count towards the limits of your plans. The agents 
 
 ### Goals {#goals}
 
-You write what you want to achieve. An agent looks at the project and proposes three ways of doing it: a short one, a medium one and a long one. You choose, and the agents do the work without you following each session. Its shortcut is ⌥⌘L.
+You write what you want to achieve. An agent looks at the project and proposes three ways of doing it: a short one, a medium one and a long one. You choose, and an agent does it in a new session of the project. Its shortcut is ⌥⌘L.
 
 Each option says what you will have at the end, what is left out, about how long it takes and how many runs it can use at most. One of them is recommended, with the reason. Nothing starts until you press “Start This One”.
 
 - You can go on with something else: a notification tells you when the options are ready, and another when the goal is finished.
-- The agents only read, unless you let them change files. Then they work one at a time.
+- **Who does it** chooses the agent and the place: Claude, Codex or Cursor, on this Mac or on one of your servers.
+- It only reads and searches the web, unless you let it change the files of the project.
+- Its session is under “Working” in the right panel while it works, and then under “Waiting for you”. It stays in the list of its project, with a green-blue **Goals** label beside its name; the ones of Night have a violet **Night** label.
+- “Your goals”, under the box, lists the last ones, with a button to open the session of each.
 - “Go On With It”, once finished, estimates three more ways from that result.
 - Under the goal you see what is waiting in **Night**. The estimate reads the tasks of that project, so as not to propose the same work twice.
 
-The estimate is one more run of the coordinator. The time and the tokens come from what your last steps took; with fewer than five, the time is a rough figure and the tokens are not shown. If you quit Hypercoder while a goal is running, it stops.
+The estimate is one more run of the agent you choose. The time and the tokens come from what your last steps took; with fewer than five, the time is a rough figure and the tokens are not shown. If you quit Hypercoder while a goal is at work, it goes on in the same session when you open it again, within twelve hours.
 
 ### Night {#night}
 
@@ -502,7 +505,7 @@ A queue of long tasks that the agents do one after another while you sleep, or w
 
 There are two ways to fill the queue. In **Goals**, press “Leave It for the Night” in the option you like. Or press “Look for Long Tasks in My Projects”: an agent reads the lists of things to do of your projects (files such as TODO or ROADMAP, and the history) and proposes the long ones; you add those you want.
 
-Each task is a new session of its own project. While it works, it is under “Working” in the right panel, with a moon beside its name: click it to watch it. When it ends, it goes to “Waiting for you”, and you can go on with it as with any other session.
+Each task is a new session of its own project. While it works, it is under “Working” in the right panel, with a violet **Night** label beside its name: click it to watch it. The label stays there afterwards. When it ends, it goes to “Waiting for you”, and you can go on with it as with any other session.
 
 - **Done by** says which agent does the tasks and where: Claude, Codex or Cursor, on this Mac or on one of your servers. Each task in the queue has its own menu, to change it only there before it begins.
 - **Every night** makes it begin by itself at the time you choose. “Start Now” begins at any moment, and “Run Only This One” does a single task.

@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.47.0 · 2026-12-30
+
+- A goal is now a new session of its project. You see it work, it stays in the project and you can go on with it. You also choose which agent does it and where. {#goals}
+- The sessions started from Goals and from Night have a label of their own colour beside the name, and keep it. {#goals}
+- “Your goals”, in Goals, lists the last ones, with a button to open the session of each. {#goals}
+
 ## 0.46.1 · 2026-12-30
 
 - Night tasks that ended in the last two days, done by an earlier version, open now as sessions of their projects, under “Waiting for you”. {#night}

@@ -1331,6 +1331,16 @@ struct NightTests {
         #expect(Scanner.isScript(Data(line.utf8)) && !Scanner.isScript(Data((line + #"{"type":"custom-title","customTitle":"Roses"}"# + "\n").utf8)))
     }
 
+    @Test func aGoalGoesOnAfterARestartIfItWasNotLongAgo() {
+        var g = task("roses", NightWay()); g.fromGoals = true; g.state = .running; g.session = "s"; g.started = date(21, 10)
+        let soon = NightRules.recoveredGoals([g], now: date(21, 11))[0], late = NightRules.recoveredGoals([g], now: date(22, 11))[0]
+        #expect(soon.state == .queued && soon.session == "s" && soon.started == g.started && late.state == .stopped && late.session == "s" && !late.result.isEmpty)
+        g.state = .done
+        #expect(NightRules.recoveredGoals([g], now: date(25, 1)) == [g])
+        // A session is not called «Medium».
+        #expect(g.name == "roses" && NightTask.title(" Prune\nthe roses ") == "Prune the roses")
+    }
+
     @Test func itsSessionEndsWhenItSaysSo() throws {
         func look(_ s: String, _ marked: Bool = false, _ minutes: Double = 1) -> NightRules.Look { NightRules.look(status: s, marked: marked, quiet: minutes * 60) }
         #expect(look("busy", true, 99) == .goesOn && look("idle") == .goesOn && look("idle", true) == .done && look("idle", false, 31) == .silent)

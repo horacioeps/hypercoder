@@ -3,7 +3,7 @@ import UserNotifications
 
 // Goals: you say what you want to achieve; an agent looks at the project and proposes three ways of different extent,
 // you choose one, and a coordinator launches the agents and coordinates them until it is done.
-// What runs in the end is a swarm (Flows.swift) with the size you chose.
+// What runs in the end is a session of the project (Night.swift), of the size you chose.
 
 /// One of the three ways to reach a goal.
 struct GoalOption: Codable, Equatable, Identifiable {
@@ -123,7 +123,7 @@ struct GoalCost: Equatable {
         guard !goal.isEmpty, !isThinking else { return }
         let a = Asked(goal: goal, done: done, project: project, canEdit: canEdit)
         asked = a; plan = nil; failure = nil
-        let step = FlowStep(name: tr("Goals"), agent: FlowStore.shared.swarm.coordinator)
+        let step = FlowStep(name: tr("Goals"), agent: NightStore.shared.goalWay.agent)
         execute(step, GoalPlan.prompt(goal: goal, done: a.done, canEdit: a.canEdit, waiting: NightStore.shared.waiting(in: project)), project, { p in
             DispatchQueue.main.async { MainActor.assumeIsolated { if self.asked == a { self.process = p } else { p.terminate() } } }
         }, { answer in
@@ -149,7 +149,11 @@ struct GoalCost: Equatable {
     func choose(_ o: GoalOption) {
         guard let a = asked, plan != nil else { return }
         asked = nil; plan = nil; failure = nil; text = ""; done = ""
-        FlowStore.shared.startGoal(a, o)
+        // You see it work in its session.
+        if let id = NightStore.shared.startGoal(a, o) {
+            FlowStore.shared.panel = nil
+            AppStore.shared.jump(to: id, cwd: a.project)
+        }
     }
 
     /// To the queue of long tasks.
@@ -164,6 +168,12 @@ struct GoalCost: Equatable {
     func goOn(_ r: FlowRun) {
         cancel()
         text = r.data.goal ?? ""; done = r.final; canEdit = r.data.swarm?.canEdit ?? false
+        FlowStore.shared.shownGoalRun = nil
+    }
+
+    func goOn(_ t: NightTask) {
+        cancel()
+        text = t.goal; done = t.result; canEdit = t.setup.canEdit
         FlowStore.shared.shownGoalRun = nil
     }
 
@@ -211,17 +221,52 @@ struct GoalPane: View {
                 .font(.system(size: fc(13))).frame(height: 110).focused($focused).takesKeyboard($focused)
                 .scrollContentBackground(.hidden).padding(sp(6))
                 .background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.06)))
-            Toggle("The agents can change files (then they work one at a time)", isOn: $g.canEdit)
-            SwarmTeam()
+            Toggle("It can change the files of the project", isOn: $g.canEdit)
+            HStack(spacing: sp(8)) {
+                Text("Who does it")
+                NightWayMenu(way: NightStore.shared.goalWay) { NightStore.shared.goalWay = $0 ?? NightWay() }
+                Text("in a new session of “\(project.name)”").foregroundStyle(.secondary)
+            }
             HStack(spacing: sp(12)) {
                 Button { g.estimate(project: project.path) } label: { Label("See Three Options", systemImage: "list.number") }
                     .buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command)
                     .disabled(g.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Text("Nothing starts yet: an agent looks at “\(project.name)” and estimates it. You choose.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            started
             night
         }
         .font(.system(size: fs(12)))
+    }
+
+    /// The goals that were started, each with its session.
+    @ViewBuilder private var started: some View {
+        let list = NightStore.shared.goals.filter { !AppStore.shared.isHidden($0.project) }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: sp(8)) {
+                Text("Your goals").font(.system(size: fs(13), weight: .semibold))
+                ForEach(list.prefix(12)) { t in
+                    HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
+                        Image(systemName: t.state == .done ? "checkmark.circle.fill" : t.state == .failed ? "xmark.circle.fill" : t.state == .stopped ? "stop.circle.fill" : "play.circle.fill")
+                            .foregroundStyle(t.state == .failed ? .red : t.state == .stopped ? .secondary : Color.green)
+                        VStack(alignment: .leading, spacing: sp(2)) {
+                            Text(verbatim: t.name).fontWeight(.medium).lineLimit(2).help(t.goal)
+                            Text(verbatim: [ProjectNames.shown(t.project), t.way?.label, t.option.name, t.started?.formatted(date: .abbreviated, time: .shortened)].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                            if t.session == nil, !t.result.isEmpty { Text(verbatim: t.result).foregroundStyle(.orange) }
+                        }
+                        Spacer(minLength: 0)
+                        if let id = t.session { Button("Open Its Session") { flows.panel = nil; AppStore.shared.jump(to: id, cwd: t.project) } }
+                        if t.state == .running { Button("Stop") { NightStore.shared.stopGoal(t) } } else {
+                            if t.state == .done { Button("Go On With It") { GoalStore.shared.goOn(t) }.help("Estimates three ways to go on from this result") }
+                            Button { NightStore.shared.removeGoal(t) } label: { Image(systemName: "xmark") }.help("Remove it from this list; its session stays").accessibilityLabel(Text("Remove it from this list; its session stays"))
+                        }
+                    }
+                    .controlSize(.small)
+                    .padding(sp(8)).background(RoundedRectangle(cornerRadius: rad(8)).fill(Color.primary.opacity(0.04)))
+                }
+            }
+            .padding(.top, sp(8)).explains("goals")
+        }
     }
 
     /// What waits for the night, which the estimate also takes into account.
@@ -237,7 +282,7 @@ struct GoalPane: View {
                 ForEach(shown.prefix(6)) { t in
                     HStack(spacing: sp(6)) {
                         Image(systemName: t.state == .running ? "play.circle.fill" : "clock").foregroundStyle(t.state == .running ? Color.green : .secondary)
-                        Text(verbatim: t.option.name).lineLimit(1)
+                        Text(verbatim: t.name).lineLimit(1)
                         Text(verbatim: ProjectNames.shown(t.project)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .help(t.goal)
@@ -296,7 +341,7 @@ struct GoalPane: View {
     private func cards(_ a: GoalStore.Asked, _ p: GoalPlan, _ past: [StepResult]) -> some View {
         ForEach(Array(p.options.enumerated()), id: \.element.id) { i, o in
             GoalCard(option: o, best: i == p.recommended, canEdit: a.canEdit,
-                     cost: .of(o.setup(coordinator: flows.swarm.coordinator, team: flows.swarm.team, canEdit: a.canEdit), past: past))
+                     cost: .of(o.setup(coordinator: NightStore.shared.goalWay.agent, team: [NightStore.shared.goalWay.agent], canEdit: a.canEdit), past: past))
         }
     }
 }

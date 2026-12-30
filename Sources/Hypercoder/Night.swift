@@ -34,7 +34,16 @@ struct NightTask: Codable, Identifiable, Equatable {
     var cuts = 0
     /// Told to finish early, with what it had.
     var shortened = false
+    /// Started from Goals, at once: it doesn't go through the queue. Optional: earlier versions don't have it.
+    var fromGoals: Bool?
+    /// What you wrote, when the option's name («Medium») says nothing by itself.
+    var title: String?
+    var name: String { title ?? option.name }
+    static func title(_ goal: String) -> String { String(goal.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ").prefix(70)) }
 }
+
+/// Where a session was started from, kept for good: its label in the lists.
+enum SessionOrigin: String, Codable { case goals, night }
 
 /// A long task found in your projects, for you to approve.
 struct NightIdea: Codable, Identifiable, Equatable {
@@ -56,6 +65,8 @@ struct NightSettings: Codable, Equatable {
     var remindAt = 21 * 60
     /// For the tasks without one of their own. Optional: settings saved by earlier versions don’t have it.
     var way: NightWay?
+    /// The one of Goals.
+    var goalWay: NightWay?
 }
 
 enum NightRules {
@@ -93,6 +104,19 @@ enum NightRules {
             t.cuts += 1; t.started = nil
             t.state = t.cuts > 2 ? .failed : .queued
             if t.state == .failed { t.ended = Date(); t.result = tr("It was cut several times because Hypercoder closed.") }
+            return t
+        }
+    }
+
+    /// Goals that were at it when Hypercoder closed go on, if it was not long ago.
+    static func recoveredGoals(_ goals: [NightTask], now: Date = Date()) -> [NightTask] {
+        zip(goals, recovered(goals)).map { old, new in
+            var t = new
+            guard old.state == .running || old.state == .queued, t.state == .queued else { return t }
+            t.started = old.started
+            if now.timeIntervalSince(old.started ?? .distantPast) > 12 * 3600 {
+                t.state = .stopped; t.ended = now; t.result = tr("It was cut when Hypercoder closed. You can go on with it in its session.")
+            }
             return t
         }
     }
@@ -201,6 +225,9 @@ final class NightStore {
     private struct File: Codable { var tasks: [NightTask] = [], ideas: [NightIdea] = [], settings = NightSettings(), over: Date?, reminded: Date?, news = false, note: String?
         /// To go on if Hypercoder closes halfway.
         var work: Work?
+        var goals: [NightTask]?
+        /// By session.
+        var origins: [String: SessionOrigin]?
     }
     private var file = File()
     var tasks: [NightTask] { file.tasks }
@@ -218,17 +245,22 @@ final class NightStore {
     private(set) var searchNote: String?
     @ObservationIgnored private var searchProcess: Process?
     @ObservationIgnored private var awake: NSObjectProtocol?
-    /// Since when the one in progress is not working.
-    @ObservationIgnored private var quietSince: Date?
+    /// Since when each one in progress is not working.
+    @ObservationIgnored private var quietSince: [String: Date] = [:]
     @ObservationIgnored private var closing = false
 
     var queued: [NightTask] { tasks.filter { $0.state == .queued } }
     var past: [NightTask] { tasks.filter { ![.queued, .running].contains($0.state) }.sorted { ($0.ended ?? .distantPast) > ($1.ended ?? .distantPast) } }
     var current: NightTask? { tasks.first { $0.state == .running } }
+    /// Those of Goals, the last one first.
+    var goals: [NightTask] { file.goals ?? [] }
+    var goalsAtWork: [NightTask] { goals.filter { [.queued, .running].contains($0.state) } }
+    private var all: [NightTask] { tasks + goals }
+    func origin(_ session: String) -> SessionOrigin? { file.origins?[session] }
 
     /// What Goals has to know before estimating another one in that project.
     func waiting(in project: String) -> [String] {
-        tasks.filter { [.queued, .running].contains($0.state) && $0.project == project }.map { "\($0.option.name): \($0.goal)" }
+        all.filter { [.queued, .running].contains($0.state) && $0.project == project }.map { "\($0.option.name): \($0.goal)" }
     }
 
     // MARK: Kept
@@ -240,6 +272,14 @@ final class NightStore {
     private init() {
         if let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: d) { file = f }
         file.tasks = NightRules.recovered(file.tasks)
+        file.goals = file.goals.map { NightRules.recoveredGoals($0) }
+        for t in all { label(t) }
+    }
+
+    private func label(_ t: NightTask) {
+        guard let id = t.session else { return }
+        let o = t.fromGoals == true ? SessionOrigin.goals : .night
+        if file.origins?[id] != o { file.origins = (file.origins ?? [:]).merging([id: o]) { $1 } }
     }
 
     private func save() {
@@ -260,7 +300,7 @@ final class NightStore {
     func adopt() {
         let s = AppStore.shared
         for t in past where t.session == nil && t.state == .done && (t.ended ?? .distantPast) > Date().addingTimeInterval(-2 * 86_400) {
-            guard let r = t.run.flatMap(FlowStore.shared.run), let id = Self.lastConversation(r.data.steps, r.data.results), s.adopt(id, name: t.option.name, project: t.project) else { continue }
+            guard let r = t.run.flatMap(FlowStore.shared.run), let id = Self.lastConversation(r.data.steps, r.data.results), s.adopt(id, name: t.name, project: t.project) else { continue }
             change(t.id) { $0.session = id; $0.way = NightWay() }
         }
     }
@@ -268,7 +308,7 @@ final class NightStore {
     // MARK: Queue
 
     func add(_ a: GoalStore.Asked, _ o: GoalOption) {
-        add(NightTask(goal: a.goal, before: a.done, project: a.project, option: o, setup: setup(o, a.canEdit)))
+        add(NightTask(goal: a.goal, before: a.done, project: a.project, option: o, setup: setup(o, a.canEdit), title: NightTask.title(a.goal)))
     }
     func add(_ i: NightIdea) {
         add(NightTask(goal: i.goal, project: i.project, option: i.option, setup: setup(i.option, i.canEdit)))
@@ -283,7 +323,7 @@ final class NightStore {
     func remove(_ t: NightTask) { guard t.state != .running else { return }; file.tasks.removeAll { $0.id == t.id }; save() }
     func putBack(_ t: NightTask) {
         guard let i = file.tasks.firstIndex(where: { $0.id == t.id }), t.state != .running else { return }
-        var n = NightTask(goal: t.goal, before: t.before, project: t.project, option: t.option, setup: t.setup)
+        var n = NightTask(goal: t.goal, before: t.before, project: t.project, option: t.option, setup: t.setup, title: t.title)
         n.id = t.id
         file.tasks.remove(at: i); file.tasks.append(n); save()
     }
@@ -298,13 +338,39 @@ final class NightStore {
     var usual: NightWay { settings.way ?? NightWay() }
     func setWay(_ w: NightWay?, for t: NightTask) { change(t.id) { $0.way = w } }
     /// It works by itself in that session: it is not for you yet.
-    func isWorking(_ session: String) -> Bool { current?.session == session }
+    func isWorking(_ session: String) -> Bool {
+        guard isDoing(session) else { return false }
+        // One of Goals that asks you something is for you: you are there.
+        return current?.session == session || AppStore.shared.live.first { $0.sessionId == session }?.status != "waiting"
+    }
+    func isDoing(_ session: String) -> Bool { current?.session == session || goals.contains { $0.state == .running && $0.session == session } }
     /// It will go on with it by itself after a restart.
-    func keeps(_ session: String) -> Bool { file.work != nil && tasks.contains { $0.session == session && [.queued, .running].contains($0.state) } }
+    func keeps(_ session: String) -> Bool {
+        file.work != nil && tasks.contains { $0.session == session && [.queued, .running].contains($0.state) } || goalsAtWork.contains { $0.session == session }
+    }
     /// A session got its final id.
-    func move(_ old: String, to new: String) { if let t = tasks.first(where: { $0.session == old }) { change(t.id) { $0.session = new } } }
+    func move(_ old: String, to new: String) {
+        if let o = file.origins?.removeValue(forKey: old) { file.origins?[new] = o; save() }
+        if let t = all.first(where: { $0.session == old }) { change(t.id) { $0.session = new } }
+    }
 
     func seen() { if file.news { file.news = false; save() } }
+
+    // MARK: Goals
+
+    var goalWay: NightWay { get { settings.goalWay ?? NightWay() } set { settings.goalWay = newValue } }
+
+    /// At once, whatever the queue does. Its session, if it could begin.
+    @discardableResult func startGoal(_ a: GoalStore.Asked, _ o: GoalOption) -> String? {
+        let w = goalWay
+        let t = NightTask(goal: a.goal, before: a.done, project: a.project, option: o, setup: o.setup(coordinator: w.agent, team: [w.agent], canEdit: a.canEdit),
+                          way: w, fromGoals: true, title: NightTask.title(a.goal))
+        file.goals = [t] + goals.filter { $0.state == .running || $0.state == .queued } + goals.filter { $0.state != .running && $0.state != .queued }.prefix(30)
+        save(); start(t)
+        return goals.first { $0.id == t.id }?.session
+    }
+    func stopGoal(_ t: NightTask) { if t.state == .running { finish(t, .stopped) } }
+    func removeGoal(_ t: NightTask) { guard t.state != .running else { return }; file.goals?.removeAll { $0.id == t.id }; save() }
 
     // MARK: Work
 
@@ -331,6 +397,7 @@ final class NightStore {
 
     /// Every few seconds.
     func tick(now: Date = Date()) {
+        for t in goalsAtWork { if t.state == .running { watch(t, now) } else { start(t) } }
         if work != nil { keepAwake(true); advance(now: now); return }
         // Hypercoder closed halfway, not long ago.
         if let w = file.work {
@@ -384,30 +451,31 @@ final class NightStore {
             change(t.id) { $0.state = .failed; $0.ended = Date(); $0.result = tr("\(w.label) could not begin: the agent or the server is not there.") }
             return
         }
-        quietSince = nil
+        quietSince[t.id] = nil
         change(t.id) { $0.state = .running; $0.started = $0.started ?? Date(); $0.session = id; $0.way = w; $0.shortened = false }
-        launched = Date()
+        launched[t.id] = Date()
     }
 
-    @ObservationIgnored private var launched = Date()
+    @ObservationIgnored private var launched: [String: Date] = [:]
 
     /// Whether the one in progress has ended.
     private func watch(_ t: NightTask, _ now: Date) {
         let s = AppStore.shared
         guard let id = t.session, let x = s.terminals[id], x.running else {
             // Opening again takes a moment.
-            if now.timeIntervalSince(launched) > 60 { finish(t, .stopped, tr("Its session was closed.")) }
+            if now.timeIntervalSince(launched[t.id] ?? .distantPast) > 60 { finish(t, .stopped, tr("Its session was closed.")) }
             return
         }
         // A session of Claude that publishes nothing is asking something before it begins.
         let status = x.kind == .claude && x.remote == nil ? s.live.first { $0.pid == x.pid }?.status ?? "waiting" : x.liveInfo.status
-        if status == "busy" { quietSince = nil; return }
-        let since = quietSince ?? now
-        quietSince = since
+        if status == "busy" { quietSince[t.id] = nil; return }
+        let since = quietSince[t.id] ?? now
+        quietSince[t.id] = since
         let marked = status == "idle" && (x.shows(NightRules.mark) || s.lastAnswer(id)?.contains(NightRules.mark) == true)
         switch NightRules.look(status: status, marked: marked, quiet: now.timeIntervalSince(since)) {
         case .goesOn: break
         case .done: finish(t, .done)
+        case .needsYou where t.fromGoals == true: break // you answer it, and it goes on
         case .needsYou: finish(t, .stopped, tr("It is waiting for an answer of yours in its session."))
         case .silent: finish(t, .done, tr("It ended without saying whether it had finished: look at its session."))
         }
@@ -418,8 +486,8 @@ final class NightStore {
         let text = NightRules.clean(s.lastAnswer(id) ?? "")
         func whole(_ x: String) -> String { String([note, x].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n").prefix(60_000)) }
         change(t.id) { $0.ended = Date(); $0.state = state; $0.result = whole(text) }
-        quietSince = nil
-        file.news = true; save()
+        quietSince[t.id] = nil
+        if t.fromGoals != true { file.news = true; save() }
         if text.isEmpty, let r = s.remotes[id] {
             Task {
                 guard let x = await Task.detached(operation: { DailySources.lastAnswer(r) }).value else { return }
@@ -427,12 +495,13 @@ final class NightStore {
             }
         }
         s.endNight(id, asks: s.terminals[id]?.menuPrompt != nil)
-        advance()
+        if t.fromGoals != true { advance() } else if state == .done { s.goalEnded(id, project: t.project) }
     }
 
     private func change(_ id: String, _ c: (inout NightTask) -> Void) {
+        if let i = file.goals?.firstIndex(where: { $0.id == id }) { c(&file.goals![i]); label(file.goals![i]); return save() }
         guard let i = file.tasks.firstIndex(where: { $0.id == id }) else { return }
-        c(&file.tasks[i])
+        c(&file.tasks[i]); label(file.tasks[i])
         // The last results; the queue is never cut.
         let old = Set(past.dropFirst(40).map(\.id))
         if !old.isEmpty { file.tasks.removeAll { old.contains($0.id) } }

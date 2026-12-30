@@ -391,7 +391,7 @@ struct RightPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: sp(6)) {
                         Text(title).font(.system(size: fs(12.5), weight: .medium)).lineLimit(store.titleLines)
                         if bell { SnoozeMark(id: id) }
-                        NightMark(id: id)
+                        OriginTag(id: id)
                         ContinuedMark(id: id)
                         if store.toReview.contains(id) { ReviewTag() }
                         if MacAccess.shared.count(id) > 0 { NoticeCount(n: MacAccess.shared.count(id)) }
