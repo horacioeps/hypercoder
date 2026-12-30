@@ -72,6 +72,8 @@ final class AppStore {
     var live: [LiveInfo] = []
     var terminals: [String: TerminalSession] = [:] // session → terminal open here
     var attention: Set<String> = []
+    /// Reopened ones that were under “Waiting for you”, and until when they stay there (seconds since 1970) if you don't write in them.
+    var waitingUntil: [String: Double] = [:]
     /// Sessions closed to free memory that resume when you go back to them.
     var sleeping: [String: SleepingSession] = [:]
     /// Minutes idle before a session goes to sleep (0 = never).
@@ -2072,15 +2074,30 @@ final class AppStore {
         }
     }
 
+    /// Whether it goes under “Waiting for you”: not looked at yet, asking for something, or finished less than half an hour ago.
+    func waits(_ l: LiveInfo) -> Bool {
+        WaitingMark.of(l, attention: attention.contains(l.sessionId), kept: waitingUntil[l.sessionId], now: Date().timeIntervalSince1970) != nil
+    }
+
+    /// What has to be kept of it when its program is closed and opened again.
+    private func waitingMark(_ id: String) -> Double? {
+        let now = Date().timeIntervalSince1970
+        if attention.contains(id) { return WaitingMark.always }
+        guard let l = live.first(where: { $0.sessionId == id && runsHere($0) }) else { return waitingUntil[id].flatMap { $0 > now ? $0 : nil } }
+        return WaitingMark.of(l, attention: false, kept: waitingUntil[id], now: now)
+    }
+
+    /// Opened again: it goes back under “Waiting for you”.
+    private func keepWaiting(_ id: String, _ mark: Double) {
+        if mark >= WaitingMark.always, id != visibleSession { attention.insert(id); updateBadge() }
+        else { waitingUntil[id] = min(mark, Date().timeIntervalSince1970 + WaitingMark.recent) }
+    }
+
     /// Right panel list, in the same order: cut, working, back today, waiting for you, idle.
     func activityOrder() -> [LiveInfo] {
         let all = live.filter { !$0.isAutomatic && !hiddenAsArchived($0.sessionId) && !isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { idleSince($0) > idleSince($1) }
-        let now = Date().timeIntervalSince1970 * 1000
         func works(_ l: LiveInfo) -> Bool { l.status == "busy" || NightStore.shared.isWorking(l.sessionId) }
-        func waiting(_ l: LiveInfo) -> Bool {
-            !works(l) && (attention.contains(l.sessionId) || l.status != "idle"
-                                   || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
-        }
+        func waiting(_ l: LiveInfo) -> Bool { !works(l) && waits(l) }
         let back = shownReturned.map(\.id), cut = shownCut.map(\.info.sessionId).filter { !back.contains($0) }, rest = all.filter { !cut.contains($0.sessionId) && !back.contains($0.sessionId) }
         func these(_ ids: [String]) -> [LiveInfo] { ids.compactMap { id in all.first { $0.sessionId == id } } }
         return these(cut) + rest.filter(works) + these(back) + rest.filter(waiting) + rest.filter { !works($0) && !waiting($0) }
@@ -2148,6 +2165,7 @@ final class AppStore {
     /// `opening`: more arguments for it. `calls`: it is marked as waiting for you.
     private func setReopening(_ t: TerminalSession, opening: [String] = [], calls: Bool = false, first: @escaping @MainActor () -> Void = {}) {
         let (id, project, cwd, kind) = (t.sessionId, t.project, t.cwd, t.kind)
+        let mark = waitingMark(id)
         t.onExit = { _ in
             MainActor.assumeIsolated {
                 let s = AppStore.shared
@@ -2157,6 +2175,7 @@ final class AppStore {
                 s.quietly(project) { s.launch(id: id, project: project, cwd: cwd, resume: true, kind: kind, opening: opening) }
                 if calls { s.attention.insert(id); s.updateBadge() }
                 if let shown, shown != id { s.selection[project] = shown; s.save() }
+                if !calls, let mark { s.keepWaiting(id, mark) }
             }
         }
     }
@@ -2198,6 +2217,7 @@ final class AppStore {
             .map { ["id": $0.sessionId, "project": $0.project, "cwd": $0.cwd, "kind": $0.kind.rawValue] }
         let asleep = sleeping.values.map(\.saved)
         defaults.set(open + asleep, forKey: "openSessions")
+        defaults.set(open.reduce(into: [String: Double]()) { d, s in if let id = s["id"], let m = waitingMark(id) { d[id] = m } }, forKey: "waitingSessions")
         defaults.set(usualChatMode, forKey: "chatMode")
     }
 
@@ -2205,6 +2225,7 @@ final class AppStore {
     /// The ones asleep stay asleep, unless one is on screen.
     func restoreOpenSessions() {
         guard let saved = defaults.array(forKey: "openSessions") as? [[String: String]], !saved.isEmpty else { return }
+        let waited = defaults.dictionary(forKey: "waitingSessions") as? [String: Double] ?? [:]
         let keepSelection = selection
         let onScreen = visibleSession
         let busyElsewhere = Set(live.map(\.sessionId))
@@ -2220,6 +2241,7 @@ final class AppStore {
                    kind: AgentKind(rawValue: s["kind"] ?? "claude") ?? .claude, expected: true)
         }
         selection = keepSelection
+        for (id, mark) in waited where terminals[id] != nil && mark > Date().timeIntervalSince1970 { keepWaiting(id, mark) }
         save()
         tick += 1
     }
@@ -2234,4 +2256,20 @@ final class AppStore {
     // Chat reading: body text goes from 13 to 15 pt.
     let base = AppStore.shared.style.lectura && size >= 12.5 && size <= 14 ? 15 : size
     return typeScale(base) * CGFloat(AppStore.shared.fontScale)
+}
+
+/// Until when a session counts as waiting for you (seconds since 1970); nil: it doesn't.
+enum WaitingMark {
+    /// Until you look at it or answer.
+    static let always = 4_000_000_000.0
+    /// One you have already seen, after its last answer.
+    static let recent = 30.0 * 60
+
+    /// `kept`: what it had before being reopened. It counts until you write in it: then its own dates say it.
+    static func of(_ l: LiveInfo, attention: Bool, kept: Double?, now: Double) -> Double? {
+        if l.status == "busy" { return nil }
+        if attention || l.status != "idle" { return always }
+        let until = l.promptedAt > 0 ? l.statusUpdatedAt / 1000 + recent : kept ?? 0
+        return until > now ? until : nil
+    }
 }

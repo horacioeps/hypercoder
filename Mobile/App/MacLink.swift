@@ -82,13 +82,14 @@ final class MacLink {
 
     /// Tries every address of the Mac at once and keeps the first that answers with the right key.
     private func connect() {
-        guard active, let p = pairing, let port = NWEndpoint.Port(rawValue: p.port) else { return }
+        guard active, let p = pairing else { return }
         round += 1
         let mine = round
         if status != .unreachable, status != .refused { status = .connecting }
         var refused = false
         for host in p.hosts {
-            let c = NWConnection(host: NWEndpoint.Host(host), port: port, using: PhoneLink.parameters(keys: [(p.id, p.key)]))
+            guard let to = PhoneLink.endpoint(host, port: p.port) else { continue }
+            let c = NWConnection(to: to, using: PhoneLink.parameters(keys: [(p.id, p.key)]))
             attempts.append(c)
             c.stateUpdateHandler = { [weak self, weak c] s in
                 MainActor.assumeIsolated {

@@ -60,6 +60,12 @@ import Testing
         #expect(found == [p.code])
     }
 
+    @Test func anAddressCanHaveItsOwnPort() {
+        #expect(PhoneLink.endpoint("203.0.113.7:8443", port: 1) == .hostPort(host: "203.0.113.7", port: 8443))
+        #expect(PhoneLink.endpoint("mac.local", port: 47_321) == .hostPort(host: "mac.local", port: 47_321))
+        #expect(PhoneLink.endpoint("mac.local:x", port: 1) == nil && PhoneLink.endpoint("", port: 1) == nil)
+    }
+
     @Test func theKeyOfTheServerIsOnlyForTheRelay() throws {
         let line = PhoneRelay.line(publicKey: "ssh-ed25519 AAAA me\n")
         #expect(line.hasPrefix("restrict,") && line.hasSuffix(" ssh-ed25519 AAAA me") && !line.contains("\n"))

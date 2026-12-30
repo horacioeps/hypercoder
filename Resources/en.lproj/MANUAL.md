@@ -209,7 +209,7 @@ From left to right you may find: the [agent and place](#agent-place), the [folde
 
 ### Codes: SH and TF {#codes}
 
-Each session has a short code that is only its own, such as SH-k7m2pq. It is in the bar over the session and under its name in the right panel. Click it to copy it, and use it to say which session you mean.
+Each session has a short code that is only its own, such as SH-k7m2pq. It is in the bar over the session. Click it to copy it, and use it to say which session you mean.
 
 If the session is linked to a [Faena task](#faena), the code of the task, such as `TF-ab12cd`, is beside it. Click it to see the task in Faena. It stays there when the task is finished.
 
@@ -437,7 +437,7 @@ Each model in the list says when its authors published it, the newest first; one
 | ⚠︎ and the processor | It does not fit in the cards, and part of it runs in the processor: slow |
 | ✗ doesn't fit there | The server has not enough memory |
 
-It is measured the first time the model is used there, with the context it has then. Before that it is worked out from its size, and has the sign ≈.
+It is measured each time the model is used there alone, with the context it has then. Before that it is worked out from its size, and has the sign ≈.
 
 - Esc stops it. What you write while it works is sent afterwards.
 
@@ -447,7 +447,7 @@ It is measured the first time the model is used there, with the context it has t
 | `/context 32768` | Change the size of the context; 65536 at first. A larger one takes more memory of the graphics card |
 | `/compact` | Summarize the conversation to free context. It also happens by itself |
 | `/think` | Turn on or off that it thinks before answering |
-| `/auto` | Stop asking before it acts, until the session closes |
+| `/auto` | Stop asking before it runs or writes on that server, in this session and the new ones. Again, it asks. What it may do on this Mac is what “Access to this Mac” says |
 | `/clear`, `/help`, `/exit` | Start from scratch, see the list, close |
 
 The model leaves the graphics card after ten minutes without use. The conversation is kept on the server and opens again where it was. It does not leave it: these sessions are not in Daily Summary and have no Suggest, which ask Claude. The commands it runs can use the internet, as any other.
@@ -510,7 +510,7 @@ To add a device, open Settings (⌘,) → iPhone and iPad → “Add an iPhone o
 - **What stays the same:** nothing you do there changes what is on the screen of this Mac. Hidden personal projects are not shown there either.
 - **Sessions on a server** are shown as a terminal. The ones in the cloud, and those open in another program, can't be written to from there.
 - **At home** it works on the same network as the Mac.
-- **Away from home** it goes through a server of yours. Write it in Settings as you would after `ssh` and press Return, add the line that “Copy the line for the server” gives you to `~/.ssh/authorized_keys` there, and open the port 47321 in its firewall. The server needs Python 3. Its key only allows this, and the server can't read what passes. Then connect once at home, so that the device learns the address. Instead of a server you can use Tailscale on both.
+- **Away from home** it goes through a server of yours. Write it in Settings as you would after `ssh` and press Return, add the line that “Copy the line for the server” gives you to `~/.ssh/authorized_keys` there, and open the port 8443 in its firewall. The server needs Python 3. Its key only allows this, and the server can't read what passes. Then connect once at home, so that the device learns the address. Instead of a server you can use Tailscale on both.
 - **Keep this Mac awake while it is plugged in**, in Settings, stops it from sleeping by itself. With the lid closed and no display connected it sleeps anyway.
 - **Safety:** what travels is encrypted from the device to this Mac, with a key for each device. If you lose one, remove it in Settings and it can no longer connect.
 
@@ -809,7 +809,7 @@ How Hypercoder behaves when it is updated, when it tells you something, and wher
 
 There is a new version of Hypercoder on this Mac, and it starts to work when you restart. The button closes the app and opens it again with your sessions.
 
-If a session would lose something, because it is working or has unsent text, Hypercoder asks first. “Restart When They Finish” waits for all of them; press “Cancel” on the strip if you change your mind. The conversations are never lost. Scheduled tasks inside a session are.
+If a session would lose something, because it is working or has unsent text, Hypercoder asks first. “Restart When They Finish” waits for all of them; press “Cancel” on the strip if you change your mind. The conversations are never lost. Scheduled tasks inside a session are. The sessions that were waiting for you are still under “Waiting for you” afterwards.
 
 ### Notifications {#notifications}
 

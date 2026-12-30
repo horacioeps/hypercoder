@@ -209,7 +209,7 @@ De izquierda a derecha puedes encontrar: el [agente y el sitio](#agent-place), l
 
 ### Códigos: SH y TF {#codes}
 
-Cada sesión tiene un código corto que es solo suyo, como SH-k7m2pq. Está en la barra de la sesión y debajo de su nombre en el panel derecho. Haz clic en él para copiarlo, y úsalo para decir a qué sesión te refieres.
+Cada sesión tiene un código corto que es solo suyo, como SH-k7m2pq. Está en la barra de la sesión. Haz clic en él para copiarlo, y úsalo para decir a qué sesión te refieres.
 
 Si la sesión está enlazada con una [tarea de Faena](#faena), a su lado está el código de la tarea, como `TF-ab12cd`. Haz clic en él para ver la tarea en Faena. Sigue ahí cuando la tarea se termina.
 
@@ -437,7 +437,7 @@ Cada modelo de la lista dice cuándo lo publicaron sus autores, primero los más
 | ⚠︎ y el procesador | No cabe en las tarjetas y una parte corre en el procesador: lento |
 | ✗ no cabe allí | El servidor no tiene memoria suficiente |
 
-Se mide la primera vez que el modelo se usa allí, con el contexto que tenga entonces. Antes se calcula por su tamaño y lleva el signo ≈.
+Se mide cada vez que el modelo se usa allí él solo, con el contexto que tenga entonces. Antes se calcula por su tamaño y lleva el signo ≈.
 
 - Esc lo para. Lo que escribas mientras trabaja se envía después.
 
@@ -447,7 +447,7 @@ Se mide la primera vez que el modelo se usa allí, con el contexto que tenga ent
 | `/context 32768` | Cambiar el tamaño del contexto; al principio, 65536. Uno mayor ocupa más memoria de la tarjeta gráfica |
 | `/compact` | Resumir la conversación para liberar contexto. También ocurre solo |
 | `/think` | Que piense o no antes de responder |
-| `/auto` | Que deje de preguntar antes de actuar, hasta cerrar la sesión |
+| `/auto` | Que deje de preguntar antes de ejecutar o escribir en ese servidor, en esta sesión y en las nuevas. Otra vez, y vuelve a preguntar. Lo que puede hacer en este Mac es lo que diga «Acceso a este Mac» |
 | `/clear`, `/help`, `/exit` | Empezar de cero, ver la lista, cerrar |
 
 El modelo deja la tarjeta gráfica tras diez minutos sin uso. La conversación se guarda en el servidor y se abre otra vez donde estaba. No sale de allí: estas sesiones no están en Daily Summary ni tienen Suggest, que preguntan a Claude. Las órdenes que ejecuta pueden usar internet, como cualquier otra.
@@ -510,7 +510,7 @@ Para añadir un aparato, abre Ajustes (⌘,) → iPhone y iPad → «Añadir un 
 - **Qué no cambia:** nada de lo que hagas allí cambia lo que hay en la pantalla de este Mac. Los proyectos personales ocultos tampoco salen allí.
 - **Las sesiones de un servidor** se ven como terminal. En las de la nube, y en las que están abiertas en otro programa, no se puede escribir desde allí.
 - **En casa** funciona en la misma red que el Mac.
-- **Fuera de casa** pasa por un servidor tuyo. Escríbelo en Ajustes como lo harías tras `ssh` y pulsa Intro, añade allí a `~/.ssh/authorized_keys` la línea que te da «Copiar la línea para el servidor» y abre el puerto 47321 en su cortafuegos. El servidor necesita Python 3. Su clave solo permite esto, y el servidor no puede leer lo que pasa. Después conéctate una vez en casa, para que el aparato aprenda la dirección. En lugar de un servidor puedes usar Tailscale en los dos.
+- **Fuera de casa** pasa por un servidor tuyo. Escríbelo en Ajustes como lo harías tras `ssh` y pulsa Intro, añade allí a `~/.ssh/authorized_keys` la línea que te da «Copiar la línea para el servidor» y abre el puerto 8443 en su cortafuegos. El servidor necesita Python 3. Su clave solo permite esto, y el servidor no puede leer lo que pasa. Después conéctate una vez en casa, para que el aparato aprenda la dirección. En lugar de un servidor puedes usar Tailscale en los dos.
 - **Mantener este Mac despierto mientras esté enchufado**, en Ajustes, evita que se duerma solo. Con la tapa cerrada y sin monitor conectado se duerme de todos modos.
 - **Seguridad:** lo que viaja va cifrado desde el aparato hasta este Mac, con una clave para cada aparato. Si pierdes uno, quítalo en Ajustes y ya no podrá conectarse.
 
@@ -809,7 +809,7 @@ Qué hace Hypercoder cuando se actualiza y cuando te avisa de algo, y dónde gua
 
 Hay una versión nueva de Hypercoder en este Mac, y empieza a funcionar cuando reinicias. El botón cierra la app y la vuelve a abrir con tus sesiones.
 
-Si alguna sesión perdería algo, porque trabaja o tiene texto sin enviar, Hypercoder pregunta antes. «Reiniciar cuando acaben» las espera a todas; pulsa «Cancelar» en la franja si cambias de idea. Las conversaciones no se pierden nunca. Las tareas programadas dentro de una sesión, sí.
+Si alguna sesión perdería algo, porque trabaja o tiene texto sin enviar, Hypercoder pregunta antes. «Reiniciar cuando acaben» las espera a todas; pulsa «Cancelar» en la franja si cambias de idea. Las conversaciones no se pierden nunca. Las tareas programadas dentro de una sesión, sí. Las sesiones que te esperaban siguen después en «Te esperan».
 
 ### Notificaciones {#notifications}
 

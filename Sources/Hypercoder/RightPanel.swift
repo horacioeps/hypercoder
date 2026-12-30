@@ -254,17 +254,13 @@ struct RightPanel: View {
     private var activityCard: some View {
         let snoozed = DayStore.shared.plan.snoozed.filter { !store.isHidden($0.value.cwd) }.sorted { ($0.value.until, $0.key) < ($1.value.until, $1.key) }
         let all = store.live.filter { !$0.isAutomatic && !store.hiddenAsArchived($0.sessionId) && !store.isHidden($0.cwd) && !DayStore.shared.isSnoozed($0.sessionId) }.sorted { store.idleSince($0) > store.idleSince($1) }
-        let now = Date().timeIntervalSince1970 * 1000
         // The ones cut go apart, on top, until you write in them.
         let back = store.shownReturned
         let cut = store.shownCut, cutIds = Set(cut.map(\.info.sessionId) + back.map(\.id))
         // Working · waiting for you (just finished, asking for permission or not looked at yet) · idle.
         let night = NightStore.shared
         let working = all.filter { $0.status == "busy" || night.isWorking($0.sessionId) }
-        let waiting = all.filter { l in
-            l.status != "busy" && !night.isWorking(l.sessionId) && !cutIds.contains(l.sessionId) && (store.attention.contains(l.sessionId) || l.status != "idle"
-                                   || (l.promptedAt > 0 && now - l.statusUpdatedAt < 30 * 60 * 1000))
-        }
+        let waiting = all.filter { !night.isWorking($0.sessionId) && !cutIds.contains($0.sessionId) && store.waits($0) }
         let waitingIds = Set(waiting.map(\.sessionId))
         let idle = all.filter { $0.status != "busy" && !night.isWorking($0.sessionId) && !waitingIds.contains($0.sessionId) && !cutIds.contains($0.sessionId) }
         let ended = store.recentlyEnded.filter { !store.isHidden($0.info.cwd) && !cutIds.contains($0.info.sessionId) && !DayStore.shared.isSnoozed($0.info.sessionId) }
@@ -382,10 +378,10 @@ struct RightPanel: View {
         .help(open ? tr("Fold") : tr("Unfold"))
     }
 
-    /// Under the name: project, code and state.
+    /// Under the name: project and state.
     private func under(_ id: String, _ cwd: String, _ state: String) -> String {
         let name: String? = projectName(of: cwd, projects: store.projects.map(\.path))
-        return [name, store.code(id)?.replacingOccurrences(of: "-", with: "\u{2011}"), state.isEmpty ? nil : state].compactMap { $0 }.joined(separator: " · ")
+        return [name, state.isEmpty ? nil : state].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// `state`: only what the heading above doesn't say already.

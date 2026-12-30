@@ -669,6 +669,17 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(two.unlinked(from: s2) == one.text)
         #expect(one.unlinked(from: s1) == "Llamar a [[Ana López|Ana]] #work")
     }
+    @Test func waitingSurvivesARestart() {
+        func l(_ status: String, asked: Double = 0, at: Double = 0) -> LiveInfo {
+            LiveInfo(pid: 1, sessionId: "s", cwd: "/x", status: status, kind: "", entrypoint: "cli", name: nil, nameSource: nil, promptedAt: asked * 1000, statusUpdatedAt: at * 1000)
+        }
+        func m(_ i: LiveInfo, _ attention: Bool = false, _ kept: Double? = nil) -> Double? { WaitingMark.of(i, attention: attention, kept: kept, now: 10_000) }
+        #expect(m(l("idle"), true) == WaitingMark.always && m(l("waiting")) == WaitingMark.always) // not seen yet, or asking for something
+        #expect(m(l("busy"), true, WaitingMark.always) == nil)
+        #expect(m(l("idle", asked: 9_000, at: 9_500)) == 11_300 && m(l("idle", asked: 100, at: 200)) == nil) // seen: half an hour
+        #expect(m(l("idle"), false, 11_300) == 11_300 && m(l("idle"), false, 9_999) == nil && m(l("idle")) == nil) // just reopened: what it had
+        #expect(m(l("idle", asked: 100, at: 200), false, 11_300) == nil) // you wrote in it after that
+    }
     @Test func shortCodes() {
         #expect(ShortCode.full(s1) == "m8qe2myuznuq" && ShortCode.session(s1) == "SH-m8qe2m") // the same as Faena's server
         #expect(ShortCode.session(s1.uppercased()) == ShortCode.session(s1) && ShortCode.session(s2) != ShortCode.session(s1))

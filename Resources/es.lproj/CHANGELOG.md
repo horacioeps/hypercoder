@@ -1,5 +1,19 @@
 # Novedades de Hypercoder
 
+## 0.51.3 · 2026-12-30
+
+- Fuera de casa, el servidor para iPhone y iPad usa ahora el puerto 8443, que muchos cortafuegos ya dejan pasar. Actualiza también la app del aparato. {#phone}
+
+## 0.51.2 · 2026-12-30
+
+- Un modelo local ya no pregunta para mirar en este Mac cuando junta varias órdenes en una o filtra lo que sale. {#local-models}
+- Con un modelo local, `/auto` se recuerda: las sesiones nuevas de ese servidor tampoco preguntan, hasta que lo escribas otra vez. También puedes contestarlo cuando pregunta. Lo que puede hacer en este Mac sigue siendo lo que diga «Acceso a este Mac». {#local-models}
+
+## 0.51.1 · 2026-12-30
+
+- Las sesiones que estaban en «Te esperan» siguen ahí después de reiniciar Hypercoder, o cuando se reabren por un cambio de tema. Antes pasaban a «En reposo». {#restart}
+- El panel derecho ya no enseña el código debajo de cada nombre. Está en la barra de la sesión y en el menú del clic derecho. {#codes}
+
 ## 0.51.0 · 2026-12-30
 
 - Cada sesión tiene un código corto propio, como SH-k7m2pq, en la barra de la sesión y en el panel derecho. Con un clic se copia. Las sesiones antiguas también tienen el suyo. {#codes}

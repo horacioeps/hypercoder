@@ -239,7 +239,7 @@ final class PhoneServer {
             if !ip.hasPrefix("169.254."), name.hasPrefix("en") || PhoneRules.isTailscale(ip) { ips.append(ip) }
         }
         let local = SCDynamicStoreCopyLocalHostName(nil).map { [$0 as String + ".local"] } ?? []
-        return ips.filter(PhoneRules.isTailscale) + local + ips.filter { !PhoneRules.isTailscale($0) } + [PhoneTunnel.shared.address].compactMap { $0 }
+        return ips.filter(PhoneRules.isTailscale) + local + ips.filter { !PhoneRules.isTailscale($0) } + [PhoneTunnel.shared.address].compactMap { $0 }.map { "\($0):\(PhoneRelay.publicPort)" }
     }
 }
 

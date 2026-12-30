@@ -1,5 +1,19 @@
 # What’s new in Hypercoder
 
+## 0.51.3 · 2026-12-30
+
+- Away from home, the server for iPhone and iPad now uses the port 8443, which many firewalls already let through. Update the app on the device too. {#phone}
+
+## 0.51.2 · 2026-12-30
+
+- A local model no longer asks to look through this Mac when it joins several orders in one, or filters what comes out. {#local-models}
+- With a local model, `/auto` is remembered: that server's new sessions don't ask either, until you write it again. You can also answer it when it asks. What it may do on this Mac is still what “Access to this Mac” says. {#local-models}
+
+## 0.51.1 · 2026-12-30
+
+- The sessions that were under “Waiting for you” are still there after restarting Hypercoder, or when they are reopened for a new theme. They went to “Idle” before. {#restart}
+- The right panel no longer shows the code under each name. It is over the session, and in the menu of a right click. {#codes}
+
 ## 0.51.0 · 2026-12-30
 
 - Each session has a short code of its own, such as SH-k7m2pq, over the session and in the right panel. A click copies it. Old sessions have theirs too. {#codes}

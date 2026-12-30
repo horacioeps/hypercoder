@@ -95,7 +95,7 @@ private struct PhoneAway: View {
         }
         Text(PhoneServer.addresses().contains(where: PhoneRules.isTailscale)
              ? "Tailscale is on: it also works away from home."
-             : "On the network of this Mac it needs nothing else. Away from home it goes through that server, which can’t read what passes: add the line to its ~/.ssh/authorized_keys and open the port \(String(PhoneLink.defaultPort)) in its firewall. With Tailscale on both you don’t need a server.")
+             : "On the network of this Mac it needs nothing else. Away from home it goes through that server, which can’t read what passes: add the line to its ~/.ssh/authorized_keys and open the port \(String(PhoneRelay.publicPort)) in its firewall. With Tailscale on both you don’t need a server.")
             .font(.caption).foregroundStyle(.secondary)
         Toggle("Keep this Mac awake while it is plugged in", isOn: $tunnel.staysAwake)
         Text("Without it, an idle Mac goes to sleep and can’t be reached. The screen still turns off. With the lid closed and no display connected it sleeps anyway.").font(.caption).foregroundStyle(.secondary)

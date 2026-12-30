@@ -130,7 +130,8 @@ ES = {
     "more lines": "líneas más", "Conversation summarized to free context.": "Conversación resumida para liberar contexto.",
     "Summarizing the conversation…": "Resumiendo la conversación…", "There is nothing to summarize yet.": "Aún no hay nada que resumir.",
     "It has taken many steps. Write “go on” to let it continue.": "Lleva muchos pasos. Escribe «sigue» para que continúe.",
-    "Now it doesn't ask before acting, until you close the session or write /auto again.": "Ahora no pregunta antes de actuar, hasta que cierres la sesión o escribas /auto otra vez.",
+    "Now it doesn't ask before acting on this server, in this session or the new ones. /auto makes it ask again.": "Ahora no pregunta antes de actuar en este servidor, ni en esta sesión ni en las nuevas. Con /auto vuelve a preguntar.",
+    "/auto don't ask again": "/auto no preguntar más", "It doesn't ask before acting. /auto makes it ask again.": "No pregunta antes de actuar. Con /auto vuelve a preguntar.",
     "Now it asks before acting.": "Ahora pregunta antes de actuar.", "Thinks before answering:": "Piensa antes de responder:", "yes": "sí", "no": "no",
     "Context:": "Contexto:", "of": "de", "used": "usados", "Unknown command.": "Orden desconocida.", "Earlier in this session:": "Antes en esta sesión:",
     "The model failed:": "El modelo ha fallado:", "Close the session with Ctrl+D or /exit.": "Cierra la sesión con Ctrl+D o /exit.",
@@ -161,6 +162,7 @@ class Stopped(Exception): pass
 # When each model was published by its authors, by the beginning of its name. Of one remade by others, the original.
 # The first that matches counts; what is not here has no date and goes last.
 RELEASED = [(re.compile(p, re.I), d) for p, d in [
+    (r"qwen4.*35b", "2026-12-04"),
     (r"qwen3\.8", "2026-08-14"), (r".*muse-glimmer-?1\.5", "2026-12-18"), (r".*muse-glimmer", "2026-08-10"),
     (r"qwen3\.6:27b", "2026-04-22"), (r"qwen3\.6", "2026-04-16"), (r"gemma-?4", "2026-04-02"), (r"glm-4\.7-flash", "2026-01-19"),
     (r"gpt-oss", "2025-08-05"), (r"magistral", "2025-06-10"), (r"devstral:24b", "2025-05-21"), (r"mistral-small:24b", "2025-01-30"),
@@ -175,6 +177,8 @@ def released(name):
 
 # What each model took the last time it was loaded here: {name: {context, gpus, part}}.
 MEASURED = os.path.join(HOME, "hypercoder", ".hc", "local", "measured.json")
+# There while the user doesn't want to be asked, in any session with a local model of this server.
+AUTO = os.path.join(HOME, "hypercoder", ".hc", "local", "auto")
 def measured():
     try:
         with open(MEASURED, encoding="utf-8") as f: d = json.load(f)
@@ -386,7 +390,16 @@ def cut(s, n=SHOWN):
 class Hands:
     """What the model may do. Reading is free, except files that seem to hold keys; writing and running ask."""
     def __init__(self, folder, screen):
-        self.folder, self.screen, self.auto, self.edits, self.programs = os.path.realpath(folder), screen, False, False, set()
+        self.folder, self.screen, self.auto, self.edits, self.programs = os.path.realpath(folder), screen, os.path.exists(AUTO), False, set()
+
+    def set_auto(self, on):
+        """Kept for the other sessions with local models of this server."""
+        self.auto = on
+        try:
+            if on: os.makedirs(os.path.dirname(AUTO), exist_ok=True); open(AUTO, "w").close()
+            elif os.path.exists(AUTO): os.unlink(AUTO)
+        except OSError: pass
+        out(style("33", tr("Now it doesn't ask before acting on this server, in this session or the new ones. /auto makes it ask again.")) if on else tr("Now it asks before acting."))
 
     def path(self, p): return os.path.realpath(os.path.join(self.folder, os.path.expanduser(p or ".")))
     def inside(self, p): return p == self.folder or p.startswith(self.folder + os.sep)
@@ -401,32 +414,57 @@ class Hands:
         if len(lines) > 30: out(dim("  … %d %s" % (len(lines) - 30, tr("more lines"))))
         if keys: keys.__exit__()
         try:
-            out(style("1", tr("Allow it?")) + " " + dim(tr("y yes · n no") + (" · " + tr("a always in this session:") + " " + always if always else "")))
+            out(style("1", tr("Allow it?")) + " " + dim(tr("y yes · n no") + (" · " + tr("a always in this session:") + " " + always if always else "") + " · " + tr("/auto don't ask again")))
             try: a = input(tr("Or write what it should do instead: ")).strip()
             except (EOFError, KeyboardInterrupt): out(); raise Stopped()
         finally:
             if keys: keys.__enter__()
             self.screen.busy()
         if a.lower() in ("y", "yes", "s", "si", "s\u00ed", "1"): return True
+        if a.lower() in ("auto", "/auto"): self.set_auto(True); return True
         if a.lower() in ("a", "always", "siempre"): return "always" if always else True
         return "The user did not allow it." + ("" if a.lower() in ("", "n", "no") else " They say: " + a)
 
-    def simple(self, c):
-        """Its words, if it is one plain program; None if the shell would do more with it."""
+    def words(self, c):
+        """Its words and signs; None if the shell would put other things in them."""
         if re.search(r"[$`\n]|\\[^ ]", c): return None
         try:
             l = shlex.shlex(c, posix=True, punctuation_chars=True); l.whitespace_split = True; l.commenters = ""
-            w = list(l)
+            return list(l)
         except ValueError: return None
+
+    def simple(self, c):
+        """Its words, if it is one plain program; None if the shell would do more with it."""
+        w = self.words(c)
         return w if w and "=" not in w[0] and not any(re.fullmatch(r"[();<>|&]+", x) for x in w) else None
 
     def free(self, w):
         """Looking through the Mac: its own permission is asked in Hypercoder."""
         return w and os.path.realpath(os.path.expanduser(w[0])) == MAC and (len(w) == 1 or w[1] in ("ls", "find", "search", "read", "get"))
 
+    def looks(self, c):
+        """Several plain programs in a row, when all of them only look through the Mac or filter what comes from it."""
+        words, now = self.words(re.sub(r"(?<=\s)(2>&1|[12]?>\s?/dev/null)(?=\s|$|[;|&])", " ", c)), []
+        if not words: return False
+        parts = [now]
+        for w in words:
+            if w in ("|", ";", "&&", "||"): now = []; parts.append(now)
+            elif re.fullmatch(r"[();<>|&]+", w): return False
+            else: now.append(w)
+        if not parts[-1]: parts.pop() # it ended in ;
+        def filters(w):
+            n, rest = w[0], w[1:]
+            if n in ("echo", "pwd", "true"): return True
+            if n in ("head", "tail", "wc"): return all(re.fullmatch(r"-[a-zA-Z0-9]+|\+?\d+", x) for x in rest)
+            if n == "sort": return all(re.fullmatch(r"-[bdfghiMnRrVu0-9]+", x) for x in rest)
+            if n == "uniq": return all(re.fullmatch(r"-[cdiu]+", x) for x in rest)
+            if n == "grep": return sum(not re.fullmatch(r"-[ivcnowEFhHsaxmABC0-9]+", x) for x in rest) == 1 and not any(x.startswith("--") for x in rest)
+            return False
+        return bool(parts) and all(w and (self.free(w) or filters(w)) for w in parts)
+
     def run(self, keys, command, seconds=120):
         w = self.simple(command)
-        if not (self.auto or self.free(w) or w and w[0] in self.programs):
+        if not (self.auto or self.free(w) or self.looks(command) or w and w[0] in self.programs):
             a = self.allowed(keys, "wants to run", command, always=w[0] if w and os.path.basename(w[0]) not in ASKS else "")
             if a == "always": self.programs.add(w[0])
             elif a is not True: return a
@@ -804,8 +842,7 @@ class Session:
         elif w[0] == "/model": self.choose(arg or None)
         elif w[0] == "/think": self.think = not self.think; self.note(think=self.think); out(tr("Thinks before answering:") + " " + tr("yes" if self.think else "no"))
         elif w[0] == "/auto":
-            self.hands.auto = not self.hands.auto
-            out(style("33", tr("Now it doesn't ask before acting, until you close the session or write /auto again.")) if self.hands.auto else tr("Now it asks before acting."))
+            self.hands.set_auto(not self.hands.auto)
         elif w[0] == "/context":
             if arg.isdigit(): self.context = max(4096, min(int(arg), 1 << 20)); self.note(context=self.context)
             out("%s %d %s %d %s" % (tr("Context:"), self.used, tr("of"), self.size(), tr("used")))
@@ -826,6 +863,7 @@ class Session:
             for b in ("set enable-bracketed-paste on", r'"\e\C-m": "\C-v\C-j"', "set bell-style none"): readline.parse_and_bind(b)
         self.choose(self.wanted)
         out(dim(tr("Everything runs on this machine. /help shows what you can write.")))
+        if self.hands.auto: out(style("33", tr("It doesn't ask before acting. /auto makes it ask again.")))
         said = [m for m in self.messages if m["role"] in ("user", "assistant") and m.get("content")][-4:]
         if said:
             out(dim(tr("Earlier in this session:")))

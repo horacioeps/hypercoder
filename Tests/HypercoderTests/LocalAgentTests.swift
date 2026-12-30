@@ -32,6 +32,26 @@ import Testing
         #expect(out[1] == "(1, 'gpu') (4, 'gpu') (4, 'part') (4, 'no') (1, 'part')")
     }
 
+    /// What runs without asking: looking through the Mac, also in a row or filtered. And /auto, kept for the next session.
+    @Test func whatDoesNotAsk() throws {
+        let base = MacFiles.realPath(NSTemporaryDirectory())! + "/hc-free-" + UUID().uuidString.prefix(8)
+        try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        try LocalAgent.program.write(toFile: base + "/agent.py", atomically: true, encoding: .utf8)
+        let check = #"""
+        import os, sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1])
+        import agent as a
+        h = a.Hands(sys.argv[1], None); m = "~/Hypercoder-remote-mac/.mac/mac "
+        yes = [m + "ls 'a b'; echo ---; " + m + "ls c", m + "find x 'w/s' 2>&1 | head -40", m + "search 'a;b' w | grep -i x | sort -u | wc -l", m + "ls a 2>/dev/null;", m + "ls a && " + m + "read b | tail -n 5"]
+        no = [m + "put a b", m + "ls a; rm x", m + "ls a > f", m + "ls a | tee f", m + "read a | sort -of", m + "read a | sort -o f", m + "ls $(rm x)", m + "ls a & rm x", m + "ls a | grep x /etc/passwd",
+              "head .env", m + "ls a\nrm x", m + "run 'ls'; echo", m + "ls a; (rm x)", m + "read a | bash", "X=1 " + m + "ls", m + "ls a | uniq - f", m + "ls a 2>&1f", m + "ls a ;; rm x", m + "ls a | grep -f f", "", ";"]
+        print([c for c in yes if not h.looks(c)], [c for c in no if h.looks(c)])
+        h.set_auto(True); print(a.Hands(sys.argv[1], None).auto); h.set_auto(False); print(a.Hands(sys.argv[1], None).auto)
+        """#
+        let out = String(decoding: try #require(ServerFiles.program("/usr/bin/env", ["HOME=" + base, "/usr/bin/python3", "-c", check, base])), as: UTF8.self)
+        #expect(out.hasPrefix("[] []\n") && out.contains("\nTrue\n") && out.hasSuffix("\nFalse\n"), "\(out)")
+    }
+
     @Test func onlyOnServers() {
         #expect(AgentCheck.kinds(at: .ssh("labserver")).contains(.local))
         #expect(!AgentCheck.kinds(at: .mac).contains(.local) && !AgentCheck.kinds(at: .cloud).contains(.local))
@@ -113,7 +133,7 @@ import Testing
     }
 
     @Test func alwaysIsForThatProgramOnly() throws {
-        let r = try talk([call("run", ["command": "echo one"]), call("run", ["command": "echo two"]), call("run", ["command": "echo three; touch made"]), text("Fine")], say: "Go\na\nn\n")
+        let r = try talk([call("run", ["command": "printf one"]), call("run", ["command": "printf two"]), call("run", ["command": "printf three; touch made"]), text("Fine")], say: "Go\na\nn\n")
         #expect(last(r.asked[1]) == "one\n[exit code 0]" && last(r.asked[2]) == "two\n[exit code 0]")
         #expect(last(r.asked[3]) == "The user did not allow it." && r.read("made") == nil)
     }

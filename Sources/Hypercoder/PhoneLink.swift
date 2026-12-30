@@ -13,7 +13,7 @@ struct PhonePairing: Codable, Equatable {
     var id: String
     var key: Data
     var mac: String
-    /// Where the Mac may be, in no particular order: its name on the local network, its Tailscale address…
+    /// Where the Mac may be, in no particular order: its name on the local network, its Tailscale address, a server (“host:port”)…
     var hosts: [String]
     var port: UInt16
 
@@ -44,6 +44,13 @@ enum PhoneLink {
     static let keyBytes = 32
     /// A photo fits; anything bigger is not ours.
     static let maxFrame = 16 << 20
+
+    /// An address with its port, if it has one of its own.
+    static func endpoint(_ host: String, port: UInt16) -> NWEndpoint? {
+        let p = host.split(separator: ":", omittingEmptySubsequences: false)
+        guard let name = p.first, !name.isEmpty, p.count <= 2, let n = p.count == 2 ? UInt16(p[1]) : port, let q = NWEndpoint.Port(rawValue: n), n > 0 else { return nil }
+        return .hostPort(host: NWEndpoint.Host(String(name)), port: q)
+    }
 
     static func newKey() -> Data { SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) } }
 

@@ -57,9 +57,12 @@ enum PhoneRelay {
             + publicKey.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The one open to everybody on the server. Firewalls of rented servers often let it through already, unlike a port of our own.
+    static var publicPort: UInt16 { ProcessInfo.processInfo.environment["HYPERCODER_RELAY_PORT"].flatMap(UInt16.init) ?? 8443 }
+
     static func arguments(_ server: String, key: String, port: UInt16, back: Int) -> [String] {
         ["-T", "-i", key, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "ExitOnForwardFailure=yes", "-o", "ControlPath=none",
-         "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "-o", "ConnectTimeout=10", "-R", "127.0.0.1:\(back):127.0.0.1:\(port)", server, "hypercoder-relay \(port) \(back)"]
+         "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "-o", "ConnectTimeout=10", "-R", "127.0.0.1:\(back):127.0.0.1:\(port)", server, "hypercoder-relay \(publicPort) \(back)"]
     }
 
     /// The address for the phone. An alias of `~/.ssh/config` means nothing there, so ssh says what it stands for.
@@ -76,7 +79,7 @@ final class PhoneTunnel {
 
     /// As you would write it after `ssh`; empty: not used.
     var server = UserDefaults.standard.string(forKey: "phoneRelay") ?? "" {
-        didSet { if server != oldValue { UserDefaults.standard.set(server, forKey: "phoneRelay"); address = nil; stop() } }
+        didSet { if server != oldValue { UserDefaults.standard.set(server, forKey: "phoneRelay"); address = nil; asked = ""; stop() } }
     }
     /// Only plugged in: macOS ignores it on battery.
     var staysAwake = UserDefaults.standard.bool(forKey: "phoneAwake") { didSet { UserDefaults.standard.set(staysAwake, forKey: "phoneAwake") } }
@@ -90,11 +93,15 @@ final class PhoneTunnel {
     @ObservationIgnored private var next = Date.distantPast
     @ObservationIgnored private var assertion: IOPMAssertionID?
     @ObservationIgnored private var watching = false
+    /// Server whose address was already looked up.
+    @ObservationIgnored private var asked = ""
     private static var key: URL { Paths.home.appendingPathComponent("Library/Application Support/Hypercoder/relay-key") }
 
     /// Every 5 s. `wanted`: there is a device to talk to.
     func tick(wanted: Bool, port: UInt16) {
         keepAwake(wanted && staysAwake)
+        // Before there is any device: the code it scans already carries it.
+        if address == nil, asked != server, Remote.isValidHost(server) { asked = server; findAddress() }
         guard wanted, Remote.isValidHost(server) else { if process != nil || status != .off { stop() }; return }
         if !watching {
             watching = true
@@ -143,7 +150,7 @@ final class PhoneTunnel {
                 MainActor.assumeIsolated {
                     guard let self, let p, self.process === p else { return }
                     if text.contains("ready") { self.status = .ready; self.failures = 0 }
-                    if text.contains("busy") { lock.withLock { said = tr("Port \(String(port)) is taken on the server.") } }
+                    if text.contains("busy") { lock.withLock { said = tr("Port \(String(PhoneRelay.publicPort)) is taken on the server.") } }
                 }
             }
         }
@@ -164,7 +171,6 @@ final class PhoneTunnel {
         guard (try? p.run()) != nil else { status = .failed("ssh"); next = Date().addingTimeInterval(60); return }
         process = p
         input = i.fileHandleForWriting
-        if address == nil { findAddress() }
     }
 
     private func findAddress() {
