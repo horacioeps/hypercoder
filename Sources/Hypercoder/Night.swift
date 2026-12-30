@@ -249,6 +249,22 @@ final class NightStore {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
+    // MARK: Sessions of earlier versions
+
+    /// The last agent of a run that answered, if it was Claude: its conversation has the whole result.
+    nonisolated static func lastConversation(_ steps: [FlowStep], _ results: [String: StepResult]) -> String? {
+        steps.last { $0.turn != nil && results[$0.id]?.state == .done }.flatMap { $0.agent == .claude ? results[$0.id]?.session : nil }
+    }
+
+    /// Tasks done by a version without sessions: what they said last becomes one, that waits for you. Only the recent ones, and once.
+    func adopt() {
+        let s = AppStore.shared
+        for t in past where t.session == nil && t.state == .done && (t.ended ?? .distantPast) > Date().addingTimeInterval(-2 * 86_400) {
+            guard let r = t.run.flatMap(FlowStore.shared.run), let id = Self.lastConversation(r.data.steps, r.data.results), s.adopt(id, name: t.option.name, project: t.project) else { continue }
+            change(t.id) { $0.session = id; $0.way = NightWay() }
+        }
+    }
+
     // MARK: Queue
 
     func add(_ a: GoalStore.Asked, _ o: GoalOption) {

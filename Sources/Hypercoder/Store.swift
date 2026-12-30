@@ -517,6 +517,7 @@ final class AppStore {
         if ticks % 20 == 9 { saveOpenSessions() }
         if ticks % 10 == 7 { RemoteLinks.shared.tick() }
         if ticks == 2 { restoreOpenSessions(); RemoteLinks.shared.watch(); AutoContinue.shared.plan(before: cutBefore) }
+        if ticks == 12 { NightStore.shared.adopt() }
         if ticks > 8, ticks % 4 == 2 { AutoContinue.shared.tick() }
         if ticks > 16, ticks % 10 == 6 { NightStore.shared.tick() }
         if ticks > 120, ticks % 60 == 26 { DailyNotes.shared.tick() }
@@ -1413,6 +1414,14 @@ final class AppStore {
             send(text, to: id) // it waits until the agent is ready
         }
         return id
+    }
+
+    /// Opens as a session, with a name, a conversation that had none. False: it isn't there.
+    func adopt(_ id: String, name: String, project: String) -> Bool {
+        guard projects.contains(where: { $0.path == project }), terminals[id] == nil, file(of: id, in: project) != nil else { return false }
+        quietly(project) { launch(id: id, project: project, cwd: project, resume: true, opening: ["--name", name]) }
+        attention.insert(id); updateBadge()
+        return true
     }
 
     /// Its work ended: the session opens again as any other, without the limits it had, and waits for you.

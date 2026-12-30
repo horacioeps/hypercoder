@@ -1318,6 +1318,19 @@ struct NightTests {
         #expect(NightRules.recovered([far])[0].cuts == 0 && NightRules.recovered([far])[0].session == "s")
     }
 
+    @Test func aRunWithoutSessionLeavesItsLastConversation() {
+        func step(_ n: String, _ k: AgentKind, _ turn: Int?) -> FlowStep { FlowStep(name: n, agent: k, x: 0, y: 0, turn: turn) }
+        let steps = [step("Coordinator", .claude, 1), step("Worker", .codex, nil), step("Coordinator 2", .claude, 2), step("Late", .codex, nil)]
+        func r(_ s: StepResult.State, _ id: String) -> StepResult { var x = StepResult(); x.state = s; x.session = id; return x }
+        var all = [steps[0].id: r(.done, "a"), steps[1].id: r(.done, "b"), steps[2].id: r(.done, "c"), steps[3].id: r(.done, "d")]
+        #expect(NightStore.lastConversation(steps, all) == "c")
+        all[steps[2].id] = r(.failed, "c")
+        #expect(NightStore.lastConversation(steps, all) == "a" && NightStore.lastConversation([], [:]) == nil)
+        // A script stays out of the lists until it has a name.
+        let line = #"{"type":"user","entrypoint":"sdk-cli","cwd":"/garden"}"# + "\n"
+        #expect(Scanner.isScript(Data(line.utf8)) && !Scanner.isScript(Data((line + #"{"type":"custom-title","customTitle":"Roses"}"# + "\n").utf8)))
+    }
+
     @Test func itsSessionEndsWhenItSaysSo() throws {
         func look(_ s: String, _ marked: Bool = false, _ minutes: Double = 1) -> NightRules.Look { NightRules.look(status: s, marked: marked, quiet: minutes * 60) }
         #expect(look("busy", true, 99) == .goesOn && look("idle") == .goesOn && look("idle", true) == .done && look("idle", false, 31) == .silent)

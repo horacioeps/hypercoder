@@ -282,11 +282,10 @@ final class Scanner: @unchecked Sendable {
         let key = file.path
         let id = file.deletingPathExtension().lastPathComponent
         if var c = cache[key] {
-            if c.isScript { return nil }
             if c.size == size {
-                return c.meta
+                return c.isScript ? nil : c.meta
             }
-            if size > c.size, let data = try? Data(contentsOf: file, options: .alwaysMapped) {
+            if !c.isScript, size > c.size, let data = try? Data(contentsOf: file, options: .alwaysMapped) {
                 // Only what was appended since last time is scanned.
                 let from = max(0, c.scannedTo - 4096)
                 let tail = data.subdata(in: from..<data.count)
@@ -313,8 +312,8 @@ final class Scanner: @unchecked Sendable {
     private static func fullMeta(file: URL, cwd: String, mtime: Date, size: Int) -> Cached? {
         guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { return nil }
         let id = file.deletingPathExtension().lastPathComponent
-        // `claude -p` runs (scripts, automations) aren't conversations: they're hidden.
-        let isScript = firstStringValue(key: "entrypoint", in: data) == "sdk-cli"
+        // `claude -p` runs (scripts, automations) aren't conversations: they're hidden, unless they have been given a name to go on with them.
+        let isScript = isScript(data)
         let m = ScannedSession(
             id: id, cwd: cwd, file: file, modified: lastMessageDate(in: data) ?? mtime,
             customTitle: lastRecordValue(data, type: "custom-title", key: "customTitle"),
@@ -323,6 +322,10 @@ final class Scanner: @unchecked Sendable {
             firstPrompt: firstPrompt(in: data),
             lastPrompt: lastRecordValue(data, type: "last-prompt", key: "lastPrompt"))
         return Cached(size: size, scannedTo: data.count, meta: m, isScript: isScript)
+    }
+
+    static func isScript(_ d: Data) -> Bool {
+        firstStringValue(key: "entrypoint", in: d) == "sdk-cli" && lastRecordValue(d, type: "custom-title", key: "customTitle") == nil
     }
 
     // MARK: Preview (latest messages)

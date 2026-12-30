@@ -1,5 +1,9 @@
 # What’s new in Hypercoder
 
+## 0.46.1 · 2026-12-30
+
+- Night tasks that ended in the last two days, done by an earlier version, open now as sessions of their projects, under “Waiting for you”. {#night}
+
 ## 0.46.0 · 2026-12-30
 
 - Each task of Night is now a new session of its project. You see it under “Working” in the right panel, with a moon, and in the morning you can go on with it. {#night}
