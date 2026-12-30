@@ -1349,6 +1349,13 @@ struct NightTests {
         #expect(!NightRules.instructions(task("a")).contains(NightRules.mark))
         #expect(NightRules.clean("Two beds.\n\n**NIGHT-WORK-DONE**\n") == "Two beds.")
         for k in [AgentKind.claude, .codex, .cursor] { #expect(!NightRules.flags(k, canEdit: true).contains { $0.lowercased().contains("bypass") } && NightRules.flags(k, canEdit: false) != NightRules.flags(k, canEdit: true)) }
+        // Afterwards it asks, as any other.
+        func mode(_ s: String) -> String? { NightRules.usualMode(.claude, settings: Data(s.utf8)).last }
+        #expect(mode("") == "default" && mode(#"{"permissions":{"defaultMode":"plan"}}"#) == "plan" && mode(#"{"permissions":{"defaultMode":"dontAsk"}}"#) == "default")
+        let alone = #"{"type":"permission-mode","permissionMode":"dontAsk"}"# + "\n", asks = #"{"type":"permission-mode","permissionMode":"default"}"# + "\n"
+        #expect(NightRules.refuses(Data(alone.utf8)) && !NightRules.refuses(Data((alone + asks).utf8)))
+        #expect(NightRules.usualMode(.cursor, settings: nil).isEmpty && NightRules.usualMode(.codex, settings: nil).last == "on-request")
+        #expect(NightRules.refuses(Data(#"{"approval_policy":"on-request"},{"approval_policy":"never"}"#.utf8), .codex) && !NightRules.refuses(Data(#"{"approval_policy":"never"},{"approval_policy":"on-request"}"#.utf8), .codex))
         // A queue saved by an earlier version.
         let d = try JSONEncoder().encode(NightSettings())
         #expect(try JSONDecoder().decode(NightSettings.self, from: d).way == nil)

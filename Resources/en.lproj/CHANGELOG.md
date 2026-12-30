@@ -1,5 +1,11 @@
 # What’s new in Hypercoder
 
+## 0.47.1 · 2026-12-30
+
+- A session of Goals or Night, once finished, works again as any other: it can change files, and asks you when it has to. It kept the limits it had while it worked alone. {#goals}
+- On a server, Cursor receives its task as soon as it starts. Sometimes it was left written in the box, without being sent. {#goals}
+- Claude and Cursor can open web pages when they work by themselves without changing files. Cursor stopped to ask in each one, and in Agentic Swarms and Workflows they were refused. {#goals}
+
 ## 0.47.0 · 2026-12-30
 
 - A goal is now a new session of its project. You see it work, it stays in the project and you can go on with it. You also choose which agent does it and where. {#goals}

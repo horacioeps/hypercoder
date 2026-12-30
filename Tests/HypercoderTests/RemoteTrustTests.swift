@@ -19,7 +19,7 @@ import Testing
             try "#!/bin/bash\n\(t)\n".write(toFile: home + "/bin/" + n, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: home + "/bin/" + n)
         }
-        let flags = NightRules.flags(.claude, canEdit: false)
+        let flags = NightRules.flags(.claude, canEdit: false) + ["--", "Two \"beds\"\nof $HOME roses"]
         let there = try #require(Remote.command(RemoteSession(id: "a", project: "/w/Garden", host: "labserver", kind: .claude, light: false), extra: flags).args.last)
         let word = String(there.split(separator: " ").last!)
         func run(_ more: String) -> String {

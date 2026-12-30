@@ -1,5 +1,11 @@
 # Novedades de Hypercoder
 
+## 0.47.1 · 2026-12-30
+
+- Una sesión de Objetivos o de Noche, una vez terminada, vuelve a funcionar como cualquier otra: puede cambiar ficheros, y te pregunta cuando toca. Conservaba los límites que tenía mientras trabajaba sola. {#goals}
+- En un servidor, Cursor recibe su tarea nada más empezar. A veces se quedaba escrita en el cuadro, sin enviar. {#goals}
+- Claude y Cursor pueden abrir páginas web cuando trabajan solos sin cambiar ficheros. Cursor se paraba a preguntar en cada una, y en Agentic Swarms y Workflows se les negaba. {#goals}
+
 ## 0.47.0 · 2026-12-30
 
 - Un objetivo es ahora una sesión nueva de su proyecto. La ves trabajar, se queda en el proyecto y puedes seguir con ella. También eliges qué agente lo hace y dónde. {#goals}

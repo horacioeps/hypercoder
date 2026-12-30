@@ -143,9 +143,28 @@ enum NightRules {
         case (.claude, false): return ["--strict-mcp-config", "--permission-mode", "dontAsk", "--tools", read, "--allowedTools", read]
         case (.claude, true): return ["--strict-mcp-config", "--permission-mode", "auto", "--disallowedTools", "AskUserQuestion"]
         case (.codex, _): return ["-s", canEdit ? "workspace-write" : "read-only", "-a", "never"]
-        case (.cursor, false): return ["--sandbox", "read-only", "--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool"]
-        case (.cursor, true): return ["--sandbox", "workspace", "--permission-mode", "auto"]
+        // Not in a read-only sandbox: Cursor keeps it for the whole life of the session, and you couldn’t go on with it. It has no tool that writes.
+        case (.cursor, false): return ["--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool", "--allow", "WebFetch"]
+        case (.cursor, true): return ["--sandbox", "workspace", "--permission-mode", "auto", "--allow", "WebFetch"]
         }
+    }
+
+    /// To go on with it as with any other session. Claude and Codex keep in the conversation the mode it worked in, so they are told the usual one.
+    static func usualMode(_ kind: AgentKind, settings: Data?) -> [String] {
+        // What Codex uses in a folder you trust.
+        if kind == .codex { return ["-s", "workspace-write", "-a", "on-request"] }
+        guard kind == .claude else { return [] }
+        let all = settings.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+        let own = (all?["permissions"] as? [String: Any])?["defaultMode"] as? String
+        // Only the ones that ask when in doubt: any other is for you to choose.
+        return ["--permission-mode", own.flatMap { ["default", "acceptEdits", "plan", "auto"].contains($0) ? $0 : nil } ?? "default"]
+    }
+
+    /// Whether the last mode a conversation of Claude or Codex notes is the one of working alone, only reading.
+    static func refuses(_ conversation: Data, _ kind: AgentKind = .claude) -> Bool {
+        guard kind == .codex else { return lastRecordValue(conversation, type: "permission-mode", key: "permissionMode") == "dontAsk" }
+        guard let at = conversation.range(of: Data(#""approval_policy":""#.utf8), options: .backwards) else { return false }
+        return conversation[at.upperBound...].starts(with: Data("never\"".utf8))
     }
 
     enum Look: Equatable { case goesOn, done, needsYou, silent }

@@ -217,7 +217,7 @@ enum HeadlessAgent {
             }
             // Without your connectors (mail, calendar…): nobody is there to approve what it does with them.
             var a = ["-p", "--output-format", "json", "--strict-mcp-config", "--append-system-prompt", FlowText.stepRules]
-            a += s.canEdit ? ["--permission-mode", "auto"] : ["--tools", "Read,Grep,Glob,WebSearch,WebFetch"]
+            a += s.canEdit ? ["--permission-mode", "auto"] : ["--tools", "Read,Grep,Glob,WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]
             a += session.map { ["--session-id", $0] } ?? []
             return (claude, a + (model.isEmpty ? [] : ["--model", model]))
         case .codex:
@@ -229,7 +229,7 @@ enum HeadlessAgent {
             return (c.path, ["--prompt-file", promptFile, "--output-format", "streaming-messages-json", "--rules", FlowText.stepRules]
                     // Reading, without a terminal or connectors: it cancels the whole answer if it asks for something it may not do.
                     + (s.canEdit ? ["--sandbox", "workspace", "--permission-mode", "auto"]
-                       : ["--sandbox", "read-only", "--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool"])
+                       : ["--sandbox", "read-only", "--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool", "--allow", "WebFetch"])
                     + (session.map { ["--session-id", $0] } ?? [])
                     + (model.isEmpty ? [] : ["--model", model]))
         }

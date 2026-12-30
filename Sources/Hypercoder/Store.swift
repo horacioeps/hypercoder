@@ -1399,7 +1399,7 @@ final class AppStore {
                 return id
             }
             if remotes[id] != nil || file(of: id, in: n.project) != nil {
-                quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: true, kind: w.agent, opening: w.host.isEmpty ? flags + ["--", text] : flags) }
+                quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: true, kind: w.agent, opening: flags + ["--", text]) }
                 return id
             }
         }
@@ -1410,8 +1410,7 @@ final class AppStore {
         } else {
             remotes[id] = RemoteSession(id: id, project: n.project, host: w.host, kind: w.agent, light: terminalIsLight, title: n.name, named: true,
                                         folder: Remote.sessionFolder(project: n.project, id: id), fresh: true)
-            quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags) }
-            send(text, to: id) // it waits until the agent is ready
+            quietly(n.project) { launch(id: id, project: n.project, cwd: n.project, resume: false, kind: w.agent, opening: flags + ["--", text]) }
         }
         return id
     }
@@ -1424,10 +1423,23 @@ final class AppStore {
         return true
     }
 
+    private func usualMode(_ kind: AgentKind) -> [String] {
+        NightRules.usualMode(kind, settings: try? Data(contentsOf: Paths.home.appendingPathComponent(".claude/settings.json")))
+    }
+
+    /// Until you write in it, its conversation still says that it refuses by itself: opened again (asleep, or after a restart), it is told once more.
+    private func modeAfterNight(_ id: String, _ project: String, _ kind: AgentKind) -> [String] {
+        guard kind != .cursor, NightStore.shared.origin(id) != nil, !NightStore.shared.isDoing(id), !NightStore.shared.keeps(id) else { return [] }
+        if remotes[id] != nil { return usualMode(kind) }
+        guard let f = file(of: id, in: project), let d = try? Data(contentsOf: f, options: .alwaysMapped), NightRules.refuses(d, kind) else { return [] }
+        return usualMode(kind)
+    }
+
     /// Its work ended: the session opens again as any other, without the limits it had, and waits for you.
     func endNight(_ id: String, asks: Bool) {
         guard let t = terminals[id], t.running, !t.unidentified, !t.draft.hasDraft, !asks else { attention.insert(id); return }
-        if let r = remotes[id] { reopenThere(t, r, calls: true) } else { setReopening(t, calls: true); t.stop() }
+        let mode = usualMode(t.kind)
+        if let r = remotes[id] { reopenThere(t, r, opening: mode, calls: true) } else { setReopening(t, opening: mode, calls: true); t.stop() }
     }
 
     /// The last thing said in a session of this Mac.
@@ -1471,7 +1483,8 @@ final class AppStore {
 
     /// `opening`: more arguments for a new session (its first message, among them). They are not used again when it resumes.
     /// `expected`: it was open when Hypercoder quit.
-    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening: [String] = [], expected: Bool = false) {
+    func launch(id: String, project: String, cwd: String, resume: Bool, kind: AgentKind = .claude, opening given: [String] = [], expected: Bool = false) {
+        let opening = resume && given.isEmpty ? modeAfterNight(id, project, kind) : given
         if let r = remotes[id], !r.isCloud { RemoteLinks.shared.opening(id, expected: expected) }
         showThreads = false
         manualAt = nil
@@ -2090,9 +2103,9 @@ final class AppStore {
     }
 
     /// The program on the other machine keeps its theme while it lives: it is ended there and resumed.
-    private func reopenThere(_ t: TerminalSession, _ r: RemoteSession, calls: Bool = false) {
+    private func reopenThere(_ t: TerminalSession, _ r: RemoteSession, opening: [String] = [], calls: Bool = false) {
         let before = t.onExit, light = terminalIsLight
-        setReopening(t, calls: calls) { AppStore.shared.remotes[r.id]?.light = light }
+        setReopening(t, opening: opening, calls: calls) { AppStore.shared.remotes[r.id]?.light = light }
         Remote.end(r) { ok in
             guard !ok else { return } // the connection closes by itself, and that reopens it
             DispatchQueue.main.async { MainActor.assumeIsolated { if t.running { t.onExit = before } } }
