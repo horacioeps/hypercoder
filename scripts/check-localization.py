@@ -70,8 +70,10 @@ def literals(line, i=0, out=None):
 
 allowed = {"Español"}   # the language's own name
 for s in sources:
+    own = False # the program for servers has its Spanish in a table of its own
     for n, line in enumerate(open(s), 1):
-        for parts in literals(line):
+        own = line.rstrip() == "ES = {" or own and line.rstrip() != "}"
+        for parts in [] if own else literals(line):
             for text in parts:
                 if re.search("[áéíóúñ¿¡«]", text) and re.search(r"\w", text) and text not in allowed:
                     errors.append(f"Spanish text in the code: {text!r} ({os.path.basename(s)}:{n})")

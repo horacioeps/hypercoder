@@ -30,6 +30,7 @@ extension AppStore {
             case .claude: return scanner.preview(file: file)
             case .codex: return CodexSessions.preview(file: file)
             case .cursor: return CursorCLISessions.preview(db: file)
+            case .local: return [] // on its server
             }
         }
     }

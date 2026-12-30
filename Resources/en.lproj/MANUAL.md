@@ -386,7 +386,7 @@ A session can run on this Mac, on a server of yours or in the agent's cloud. You
 | Goes on if the Mac is off | No | Yes | Yes |
 | Works with your files | Yes | Its own copy of the folder | Its copy on GitHub |
 | Chat view | Yes | No, terminal | On its web page |
-| Agents | All three | All three | Claude and Cursor |
+| Agents | All three | All three, and [local models](#local-models) | Claude and Cursor |
 
 ### Servers {#servers}
 
@@ -406,6 +406,28 @@ A new session starts prepared, and its terminal shows how it goes:
 Each part can be turned off in Settings → Terminal.
 
 Claude, Codex and Cursor may ask, the first time, whether you trust the folder of the session. With “Trust the folder of each session there, without asking”, in Settings → Terminal, Hypercoder notes that folder as trusted, and no other. It comes switched off, because what is in the folder, such as a cloned repository, can then run code as soon as the session opens. For Codex it is the same as choosing that it can work in that folder without asking for approval.
+
+### Local models {#local-models}
+
+A session where the model runs on your own server. Neither Claude Code nor Codex or Cursor take part, and it needs no account. On the new session screen choose “Local”, the server and the model; the menu of new sessions has them too.
+
+The server needs Python 3 and a program with models: Ollama, or any with the OpenAI API, such as llama.cpp, vLLM or LM Studio. Hypercoder looks for them in their usual ports, only on the server itself. Ollama's cloud models are not listed, because they run outside.
+
+- It can read and search files, change them and run commands. It asks before changing or running anything, and before reading a file that seems to hold keys. “a” allows the same for the rest of the session.
+- To look at the files of this Mac it uses the same permission as the others: [Access to this Mac](#mac-access).
+- Models that can't use tools only talk. They are apart in the list.
+- Esc stops it. What you write while it works is sent afterwards.
+
+| Write | To |
+|---|---|
+| `/model` | Choose another model |
+| `/context 32768` | Change the size of the context; 65536 at first. A larger one takes more memory of the graphics card |
+| `/compact` | Summarize the conversation to free context. It also happens by itself |
+| `/think` | Turn on or off that it thinks before answering |
+| `/auto` | Stop asking before it acts, until the session closes |
+| `/clear`, `/help`, `/exit` | Start from scratch, see the list, close |
+
+The model leaves the graphics card after ten minutes without use. The conversation is kept on the server and opens again where it was. It does not leave it: these sessions are not in Daily Summary and have no Suggest, which ask Claude. The commands it runs can use the internet, as any other.
 
 ### If the connection is lost {#reconnection}
 
@@ -454,6 +476,22 @@ Cloud sessions run on Claude's or Cursor's machines, even with your Mac off. You
 They work on the GitHub copy of your project. For Claude, push your changes before you start; Cursor sends the unpushed ones to a temporary branch. They do not have your personal settings, and they count towards your plan.
 
 “Bring to This Mac” opens a copy of the conversation and its branch here. The project cannot have uncommitted changes.
+
+### iPhone and iPad {#phone}
+
+The Hypercoder app for iPhone and iPad shows the sessions of this Mac and lets you go on with them. The sessions keep running here: the Mac has to be on, awake and with Hypercoder open.
+
+To add a device, open Settings (⌘,) → iPhone and iPad → “Add an iPhone or iPad…” and scan the code with the app. The code works once, for 10 minutes. Whoever has it can use your sessions, so don't share it.
+
+- **What you can do:** read the conversations, write, send photos, answer what the agent asks, stop it, see its terminal and start sessions, here or on a server. Writing to a session that was closed or asleep opens it.
+- **What stays the same:** nothing you do there changes what is on the screen of this Mac. Hidden personal projects are not shown there either.
+- **Sessions on a server** are shown as a terminal. The ones in the cloud, and those open in another program, can't be written to from there.
+- **At home** it works on the same network as the Mac.
+- **Away from home** it goes through a server of yours. Write it in Settings as you would after `ssh` and press Return, add the line that “Copy the line for the server” gives you to `~/.ssh/authorized_keys` there, and open the port 47321 in its firewall. The server needs Python 3. Its key only allows this, and the server can't read what passes. Then connect once at home, so that the device learns the address. Instead of a server you can use Tailscale on both.
+- **Keep this Mac awake while it is plugged in**, in Settings, stops it from sleeping by itself. With the lid closed and no display connected it sleeps anyway.
+- **Safety:** what travels is encrypted from the device to this Mac, with a key for each device. If you lose one, remove it in Settings and it can no longer connect.
+
+It gives no notifications: open the app to see who waits for you.
 
 ### Continuing with another agent {#continue-with}
 

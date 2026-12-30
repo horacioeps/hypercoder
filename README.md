@@ -26,12 +26,12 @@
 | Size on disk | **8.5 MB** | 1.4 GB | 750 MB | 1.4 GB | not measured | not measured |
 | Claude Code, Codex and Cursor CLI in one list | **✅** | its own agent | only Claude | only Codex | ✅ ¹ | ✅ |
 | Sessions on your own server | **✅** | ✅ | ✅ | ✅ | – | paid plan |
+| Mobile app | **✅ iPhone, iPad** ² | ✅ | ✅ | ✅ | ✅ iOS | paid plan |
 | **What the others have and Hypercoder doesn't** | | | | | | |
 | Reviewing code changes in the app | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | A separate copy of the code (worktree) per session | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mobile app | ❌ | ✅ | ✅ | ✅ | ✅ iOS | paid plan |
 
-<sub>“–” means we didn't find it in their documentation. ¹ Cursor through its API key, not its CLI. Checked on 24 December 2026 in each product's documentation and release notes; sizes are those of the installed apps (Cursor 3.33.38, Claude 19.46022.0, Codex 26.1201). Paradev is open source with paid plans. These products change often: if something is out of date, open an issue. Names belong to their owners.</sub>
+<sub>“–” means we didn't find it in their documentation. ¹ Cursor through its API key, not its CLI. ² Not in the App Store: you build it with Xcode. Checked on 24 December 2026 in each product's documentation and release notes; sizes are those of the installed apps (Cursor 3.33.38, Claude 19.46022.0, Codex 26.1201). Paradev is open source with paid plans. These products change often: if something is out of date, open an issue. Names belong to their owners.</sub>
 
 ## What works with each agent
 
@@ -88,6 +88,12 @@
 - **Claude's or Cursor's cloud:** those sessions are read on their web page; Claude's can also be messaged from here and brought to the Mac.
 - **“Continue With…”** (right click) goes on with a session in another agent, for example from Claude to Codex: a new session that knows what you asked for and what the last answer was.
 - **“Continue On…”** (right click) takes a session of this Mac somewhere else: Claude to your server or its cloud, Codex to your server, Cursor to your server or its cloud. From your server they also come back.
+
+### iPhone and iPad
+
+- **Follow and answer from the sofa or away:** the open sessions of every project, with the ones waiting for you first. Read the conversation, write (with photos), answer permission prompts with a button, stop the agent, see its terminal and start new sessions.
+- **Encrypted all the way to your Mac:** you pair each device by scanning a code in Settings. The connection is encrypted with a key of its own for that device, and you can remove it at any time. It works on your local network. From anywhere else, through a server of yours (the Mac keeps an SSH connection to it, and what passes stays encrypted for it) or with [Tailscale](https://tailscale.com). The Mac has to be awake.
+- It is off until you turn it on. For now it has no notifications and is only in English.
 
 ### Agents working together
 
@@ -157,6 +163,14 @@ Requires macOS 14+ and the Command Line Tools (Xcode is not needed).
 ./scripts/build-app.sh            # builds build/Hypercoder.app
 ./scripts/build-app.sh --install  # and copies it to ~/Applications
 ./scripts/test.sh                 # runs the tests and checks the translation
+```
+
+The iPhone and iPad app (iOS 18+) needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen). Put your `DEVELOPMENT_TEAM` and an app id of yours, `HYPERCODER_MOBILE_ID`, in `Mobile/Config/Local.xcconfig`:
+
+```bash
+./scripts/build-mobile.sh                         # for the simulator
+xcrun devicectl list devices                      # the id of your devices
+./scripts/build-mobile.sh --install <device id>   # builds, signs and installs it
 ```
 
 If you have an "Apple Development" certificate the app is signed with it, so macOS remembers its permissions between builds; otherwise it gets an ad hoc signature (`HYPERCODER_SIGN_ID=-` forces it). Interface texts are written in English in the code; Spanish lives in `Resources/es.lproj/Localizable.strings`.

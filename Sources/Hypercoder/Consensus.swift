@@ -110,6 +110,7 @@ final class Consensus {
                 case .claude: talk = Suggest.talk(scanner.preview(file: row.file))
                 case .codex: talk = Suggest.talk(CodexSessions.preview(file: row.file))
                 case .cursor: talk = Suggest.talk(CursorCLISessions.preview(db: row.file))
+                case .local: talk = ""
                 }
             }
             let question = ConsensusText.question(asked, talk: talk)

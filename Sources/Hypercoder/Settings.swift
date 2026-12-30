@@ -48,6 +48,7 @@ struct SettingsView: View {
                 Text("Only the ones that were open here and stopped less than 24 hours ago. They carry a round arrow until you write in them. If you turn it off, they are only listed under “Left halfway”.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            PhoneSettings()
             Section("Memory") {
                 Picker("Put idle sessions to sleep", selection: $s.sleepMinutes) {
                     Text("After 15 minutes").tag(15.0)

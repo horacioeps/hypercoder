@@ -220,6 +220,7 @@ enum HeadlessAgent {
             a += s.canEdit ? ["--permission-mode", "auto"] : ["--tools", "Read,Grep,Glob,WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]
             a += session.map { ["--session-id", $0] } ?? []
             return (claude, a + (model.isEmpty ? [] : ["--model", model]))
+        case .local: return nil // only as a session
         case .codex:
             guard let c = AgentProgram.command(.codex, id: nil, env: env) else { return nil }
             return (c.path, ["exec", "--json", "--skip-git-repo-check", "-s", s.canEdit ? "workspace-write" : "read-only", "-o", answerFile]
@@ -286,6 +287,7 @@ enum HeadlessAgent {
         var a = Answer()
         func object(_ s: Substring) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] }
         switch kind {
+        case .local: break
         case .claude, .cursor:
             // The last line with a result, whatever else it prints.
             if let o = out.split(separator: "\n").reversed().lazy.compactMap({ object($0) }).first(where: { $0["type"] as? String == "result" }) {

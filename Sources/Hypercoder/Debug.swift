@@ -360,6 +360,9 @@ enum DebugSnapshot {
                         case "manual-zoom": if w.count > 1, let n = Int(w[1]) { s.zoomShown(n) }
                         case "settings":
                             if let m = NSApp.mainMenu?.items.first?.submenu, let i = m.items.firstIndex(where: { $0.keyEquivalent == "," }) { m.performActionForItem(at: i) }
+                        case "phone": // writes the pairing code
+                            PhoneServer.shared.pair()
+                            try? (PhoneServer.shared.pairing?.code ?? "").write(toFile: path + ".phone.txt", atomically: true, encoding: .utf8)
                         case "restart": s.requestRestart()
                         case "restart-when-done": s.restartPending = true
                         default: break

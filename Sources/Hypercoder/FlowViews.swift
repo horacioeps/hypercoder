@@ -8,6 +8,7 @@ extension AgentKind {
         case .claude: return .orange
         case .codex: return .teal
         case .cursor: return .indigo
+        case .local: return .green
         }
     }
 }

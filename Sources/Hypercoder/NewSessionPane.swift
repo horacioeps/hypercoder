@@ -25,6 +25,7 @@ struct PlaceInfo: Equatable {
     var agents: [AgentKind: AgentInfo] = [:]
     /// Sessions on other machines live inside tmux.
     var tmux = true
+    var models: [LocalModel] = []
 
     /// Answer of `check` in the script of `Remote`; nil if it isn't one.
     static func parse(_ out: String) -> PlaceInfo? {
@@ -37,6 +38,7 @@ struct PlaceInfo: Equatable {
             info.agents[k] = f[3] == "missing" ? AgentInfo()
                 : AgentInfo(version: AgentInfo.number(f[2]) ?? "?", account: f[3] == "yes" ? .yes : f[3] == "no" ? .no : .unknown)
         }
+        info.models = LocalModel.parse(out)
         return info.agents.isEmpty ? nil : info
     }
 }
@@ -45,6 +47,15 @@ struct PlaceInfo: Equatable {
 @MainActor @Observable final class AgentCheck {
     static let shared = AgentCheck()
     nonisolated static let kinds: [AgentKind] = [.claude, .codex, .cursor]
+    /// The ones that can be opened there: the models of a server, only on it.
+    nonisolated static func kinds(at p: RunPlace) -> [AgentKind] {
+        switch p {
+        case .mac: return kinds
+        case .ssh: return kinds + [.local]
+        case .cloud: return kinds.filter(Cloud.supports)
+        }
+    }
+    func models(at host: String) -> [LocalModel] { results[.ssh(host)]?.info?.models ?? [] }
 
     /// A nil answer is a machine without connection.
     private(set) var results: [RunPlace: (info: PlaceInfo?, at: Date)] = [:]
@@ -127,7 +138,7 @@ struct NewSessionPane: View {
                 VStack(spacing: sp(18)) {
                     Text("Choose a session or start a new one").font(.system(size: fs(15), weight: .medium)).foregroundStyle(.secondary)
                     VStack(spacing: sp(10)) {
-                        chips(AgentCheck.kinds) { k in
+                        chips(AgentCheck.kinds + (store.remoteHosts.isEmpty ? [] : [.local])) { k in
                             chip(k.label, icon: nil, on: k == agent) { choose(k, nil) }
                         }
                         chips(places) { p in
@@ -137,12 +148,13 @@ struct NewSessionPane: View {
                                 .contextMenu { if case .ssh(let h) = p { Button("Remove \(h) from the list") { store.removeRemoteHost(h) } } }
                         }
                         addMachine
+                        if agent == .local, case .ssh(let host) = place { modelMenu(host) }
                     }
                     VStack(spacing: sp(8)) {
                         Button { store.newSession() } label: { Text(verbatim: store.currentProject.map { tr("New Session in \($0.name)  ⌘N") } ?? tr("New Session  ⌘N")) }
                             .buttonStyle(.borderedProminent).controlSize(.large).explains("new-session")
                         if FaenaStore.shared.isOn { Button("From a task…  ⇧⌘N") { store.openTasks() }.controlSize(.large).explains("faena") }
-                        WhereTag(kind: agent, host: place.host)
+                        WhereTag(kind: agent, host: place.host, model: place.host.flatMap { store.localModels[$0] })
                         if let warning { Text(verbatim: warning).font(.system(size: fs(12))).foregroundStyle(.orange).multilineTextAlignment(.center) }
                     }
                     table
@@ -159,6 +171,17 @@ struct NewSessionPane: View {
         guard let project = store.currentPath else { return }
         if let k { store.agents[project] = k.rawValue }
         if let p { store.places[project] = p.rawValue }
+        // The models are on the servers.
+        if k == .local, p == nil, store.place(for: project).host?.isEmpty != false, let h = store.remoteHosts.first { store.places[project] = RunPlace.ssh(h).rawValue }
+    }
+
+    private func modelMenu(_ host: String) -> some View {
+        let models = check.models(at: host), chosen = store.localModels[host]
+        return Menu { LocalModelItems(host: host) } label: {
+            Label { Text(verbatim: chosen ?? (check.checking.contains(.ssh(host)) ? tr("Checking…") : tr("Choose the model"))) } icon: { Image(systemName: "cpu") }.font(.system(size: fs(12)))
+        }
+        .menuStyle(.button).fixedSize().disabled(models.isEmpty)
+        .help("The models installed on \(host)").explains("local-models")
     }
 
     private func icon(_ p: RunPlace) -> String { p == .mac ? "laptopcomputer" : p.icon }
@@ -227,6 +250,12 @@ struct NewSessionPane: View {
         guard place != .cloud, let r = check.results[place] else { return nil }
         guard let info = r.info else { return tr("No connection to \(place.name). Does it need a VPN?") }
         if !info.tmux { return tr("tmux is missing on \(place.name): sessions can't be opened there without it.") }
+        if agent == .local {
+            if info.models.isEmpty { return tr("No model answers on \(place.name). Is Ollama running there?") }
+            guard let host = place.host, let m = store.localModels[host] else { return nil }
+            guard let found = info.models.first(where: { $0.name == m }) else { return tr("\(m) is no longer on \(place.name): the session will ask for another.") }
+            return found.tools ? nil : tr("\(m) only talks: it can't see files or run anything.")
+        }
         guard let a = info.agents[agent] else { return nil }
         if a.version == nil { return tr("\(agent.label) is not installed on \(place.name).") }
         return a.account == .no ? tr("\(agent.label) will ask you to sign in on \(place.name).") : nil

@@ -148,6 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         BarHook.start()
         MainActor.assumeIsolated { HelperStore.shared.start() }
         Handoff.start()
+        MainActor.assumeIsolated { PhoneServer.shared.start() }
         DebugSnapshot.startIfRequested()
     }
 
@@ -225,6 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             FlowStore.shared.stopAll()
             Consensus.shared.stopAll()
             MacAccess.shared.stopAll()
+            PhoneTunnel.shared.stop()
         }
     }
 

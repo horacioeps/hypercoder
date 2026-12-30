@@ -40,12 +40,15 @@ struct RightPanel: View {
                 }
                 if let id { forkCard(id) }
                 let agent = store.shownAgent(project.path)
-                if let id { contextCard(id, agent) }
-                tokensCard(id, agent)
+                if agent != .local {
+                    if let id { contextCard(id, agent) }
+                    tokensCard(id, agent)
+                }
                 switch agent {
                 case .claude: limitsCard
                 case .codex: codexLimitsCard
                 case .cursor: card("Plan limits", key: "limites", icon: "gauge.with.dots.needle.50percent") { noData(agent) }
+                case .local: EmptyView()
                 }
                 gitCard
             }

@@ -145,6 +145,7 @@ enum NightRules {
         case (.codex, _): return ["-s", canEdit ? "workspace-write" : "read-only", "-a", "never"]
         // Not in a read-only sandbox: Cursor keeps it for the whole life of the session, and you couldn’t go on with it. It has no tool that writes.
         case (.cursor, false): return ["--permission-mode", "dontAsk", "--tools", "read_file,list_dir,grep,glob,web_search,web_fetch", "--disallowed-tools", "search_tool,use_tool", "--allow", "WebFetch"]
+        case (.local, _): return [] // not offered for these tasks
         case (.cursor, true): return ["--sandbox", "workspace", "--permission-mode", "auto", "--allow", "WebFetch"]
         }
     }

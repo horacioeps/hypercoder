@@ -1,0 +1,6 @@
+// Yours go in Local.xcconfig, next to this file, which wins over these: DEVELOPMENT_TEAM and HYPERCODER_MOBILE_ID.
+HYPERCODER_MOBILE_ID = com.example.hypercoder
+DEVELOPMENT_TEAM =
+MARKETING_VERSION = 0
+CURRENT_PROJECT_VERSION = 1
+#include? "Local.xcconfig"

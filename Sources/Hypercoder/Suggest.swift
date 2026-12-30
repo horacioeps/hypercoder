@@ -170,6 +170,7 @@ final class Suggestions {
                 case .claude: talk = Suggest.talk(scanner.preview(file: row.file))
                 case .codex: talk = Suggest.talk(CodexSessions.preview(file: row.file))
                 case .cursor: talk = Suggest.talk(CursorCLISessions.preview(db: row.file))
+                case .local: break
                 }
             }
             // On a server, or just started: what its terminal shows.

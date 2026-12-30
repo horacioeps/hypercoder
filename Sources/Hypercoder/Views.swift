@@ -835,7 +835,7 @@ struct PlaceTag: View {
 struct AgentTag: View {
     let kind: AgentKind
     var body: some View {
-        Text(verbatim: kind == .codex ? "Codex" : "Cursor")
+        Text(verbatim: kind.short)
             .font(.system(size: fs(9.5), weight: .semibold))
             .padding(.horizontal, sp(4)).padding(.vertical, sp(1))
             .background(RoundedRectangle(cornerRadius: rad(3)).fill(Color.primary.opacity(0.1)))
@@ -974,8 +974,10 @@ func compactAge(_ date: Date) -> String {
 /// Large bar on top of the open session: which project and which session you are looking at.
 /// It has the color of the project's tab and the height of the side panels' two top rows.
 /// «Claude · This Mac», «Codex · labserver», «Cursor CLI · Cursor's cloud». `host`: nil = this Mac, empty = the cloud.
-func whereText(_ kind: AgentKind, host: String?) -> String {
+/// A local model says its own name: «qwen3.6:35b · labserver».
+func whereText(_ kind: AgentKind, host: String?, model: String? = nil) -> String {
     guard let host else { return kind.label + " · " + tr("This Mac") }
+    if kind == .local { return (model.map { String($0.split(separator: "/").last ?? "") } ?? tr("Local model")) + " · " + host }
     return kind.label + " · " + (host.isEmpty ? tr("\(kind == .cursor ? "Cursor" : kind.label) Cloud") : host)
 }
 
@@ -983,12 +985,13 @@ func whereText(_ kind: AgentKind, host: String?) -> String {
 struct WhereTag: View {
     let kind: AgentKind
     let host: String?
+    var model: String?
     private var color: Color { host == nil ? .secondary : host!.isEmpty ? .purple : .blue }
 
     var body: some View {
         HStack(spacing: sp(5)) {
             Image(systemName: host == nil ? "laptopcomputer" : host!.isEmpty ? "cloud.fill" : "server.rack").font(.system(size: fs(10.5)))
-            Text(verbatim: whereText(kind, host: host)).font(.system(size: fs(11), weight: .semibold))
+            Text(verbatim: whereText(kind, host: host, model: model)).font(.system(size: fs(11), weight: .semibold))
         }
         .padding(.horizontal, sp(8)).padding(.vertical, 3)
         .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.75)))
@@ -1026,7 +1029,7 @@ struct SessionBar<Trailing: View>: View {
             .lineLimit(1)
             .help("\(project.name) › \(title)").explains("session-bar")
             Spacer(minLength: sp(12))
-            HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host); trailing }.fixedSize()
+            HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host, model: id.flatMap { AppStore.shared.remotes[$0]?.model }); trailing }.fixedSize()
         }
         .padding(.horizontal, sp(16))
         .frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)

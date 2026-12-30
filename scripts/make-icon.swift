@@ -3,15 +3,17 @@
 // and a "›_" prompt inside: one window, several projects, a coding agent in each.
 import AppKit
 let size = CGFloat(Int(CommandLine.arguments[2])!)
+// `mobile` as third argument: to the edges, since iOS rounds the corners by itself.
+let mobile = CommandLine.arguments.dropFirst(3).first == "mobile"
 let img = NSImage(size: NSSize(width: size, height: size))
 img.lockFocus()
 func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
     NSColor(calibratedRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
 }
 let coral = rgb(226, 98, 58)
-let inset = size * 0.098
+let inset = mobile ? 0 : size * 0.098
 let rect = NSRect(x: inset, y: inset, width: size - 2 * inset, height: size - 2 * inset)
-let r = rect.width * 0.225
+let r = mobile ? 0 : rect.width * 0.225
 let path = NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r)
 // Background with drop shadow.
 NSGraphicsContext.current?.saveGraphicsState()
@@ -25,7 +27,7 @@ path.addClip()
 NSGradient(colors: [NSColor.white.withAlphaComponent(0.22), NSColor.white.withAlphaComponent(0)])!
     .draw(in: NSRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2), angle: -90)
 NSGraphicsContext.current?.restoreGraphicsState()
-NSColor.white.withAlphaComponent(0.18).setStroke(); path.lineWidth = max(1, size * 0.004); path.stroke()
+if !mobile { NSColor.white.withAlphaComponent(0.18).setStroke(); path.lineWidth = max(1, size * 0.004); path.stroke() }
 
 // White window: body plus three tabs (the first one active and joined to the body).
 let w = rect.width * 0.66, h = rect.width * 0.48

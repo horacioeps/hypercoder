@@ -73,7 +73,7 @@ enum AgentProgram {
         let ids: [(file: String, id: String)] = openFiles.compactMap { f in
             let url = URL(fileURLWithPath: f)
             switch kind {
-            case .claude: return nil
+            case .claude, .local: return nil
             case .codex:
                 let name = url.deletingPathExtension().lastPathComponent
                 guard f.contains("/.codex/sessions/"), url.pathExtension == "jsonl", name.hasPrefix("rollout-") else { return nil }

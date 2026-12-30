@@ -4,12 +4,15 @@ import SQLite3
 /// Which program a session belongs to.
 enum AgentKind: String, Codable {
     case claude, codex, cursor
+    /// A model of one of your servers, without any of the others (`LocalAgent`).
+    case local
 
     var label: String {
         switch self {
         case .claude: return "Claude"
         case .codex: return "Codex"
         case .cursor: return "Cursor CLI"
+        case .local: return "Local"
         }
     }
 
@@ -19,6 +22,7 @@ enum AgentKind: String, Codable {
         case .claude: return ("claude", ["--resume", id])
         case .codex: return ("codex", ["resume", id])
         case .cursor: return ("cursor-agent", ["--resume", id])
+        case .local: return ("", []) // only on servers
         }
     }
 }

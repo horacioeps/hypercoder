@@ -199,11 +199,12 @@ struct NewSessionChoices: View {
     var body: some View {
         ForEach(store.runPlaces, id: \.self) { place in
             if place != store.runPlaces.first { Divider() }
-            ForEach(AgentCheck.kinds.filter { place != .cloud || Cloud.supports($0) }, id: \.self) { k in
+            ForEach(AgentCheck.kinds(at: place).filter { $0 != .local }, id: \.self) { k in
                 Toggle(isOn: Binding(get: { k == store.newSessionAgent && place == store.newSessionPlace }, set: { _ in store.newSession(k, at: place) })) {
                     Label { Text(verbatim: "\(k.label) · \(place.name)") } icon: { Image(systemName: place == .mac ? "laptopcomputer" : place.icon) }
                 }
             }
+            if case .ssh(let host) = place { Menu("Local model · \(host)") { LocalModelItems(host: host, starts: true) } }
         }
     }
 }
@@ -214,7 +215,7 @@ struct ContinueItems: View {
     let id: String
     var body: some View {
         if let r = store.remotes[id] {
-            if !r.isCloud {
+            if !r.isCloud, r.kind != .local {
                 Menu("Continue On…") { Button("This Mac") { store.continueHere(r) } }.disabled(store.state(of: id) == .working)
             }
         } else if let s = store.scannedSession(id) {

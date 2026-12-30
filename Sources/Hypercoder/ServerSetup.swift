@@ -165,7 +165,8 @@ struct ServerFiles {
         _ = fcntl(w.fileDescriptor, F_SETNOSIGPIPE, 1)
         // The connection that stays open for the next question must not hold this one's input.
         _ = fcntl(w.fileDescriptor, F_SETFD, FD_CLOEXEC)
-        DispatchQueue.global().async { try? w.write(contentsOf: input); try? w.close() }
+        // A thread of its own: with many of these waiting at once, the shared ones may never get to it.
+        Thread.detachNewThread { try? w.write(contentsOf: input); try? w.close() }
         let d = o.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         return p.terminationStatus == 0 ? d : nil

@@ -1,0 +1,50 @@
+# The iPhone and iPad app. Generate the Xcode project with `xcodegen` (scripts/build-mobile.sh does it).
+name: HypercoderMobile
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Mobile.xcconfig
+  Release: Config/Mobile.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_STYLE: Automatic
+targets:
+  HypercoderMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: [Info.plist]
+      # Shared with the Mac app.
+      - path: ../Sources/Hypercoder/PhoneLink.swift
+      - path: ../Sources/Hypercoder/MarkdownBlocks.swift
+    settings:
+      base:
+        PRODUCT_NAME: Hypercoder
+        PRODUCT_BUNDLE_IDENTIFIER: $(HYPERCODER_MOBILE_ID)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Hypercoder
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: To scan the pairing code shown by Hypercoder on your Mac.
+        NSLocalNetworkUsageDescription: To connect with Hypercoder on your Mac.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight

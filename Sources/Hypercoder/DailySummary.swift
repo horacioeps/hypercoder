@@ -174,7 +174,7 @@ final class DailyNotes {
             if self.found[day] == nil { self.found[day] = Self.join(pieces, d) }
 
             let mine = pieces
-            let hosts = Dictionary(grouping: remotes.filter { !$0.isCloud }, by: \.host)
+            let hosts = Dictionary(grouping: remotes.filter { !$0.isCloud && $0.kind != .local }, by: \.host) // what a local model is told doesn't go to Claude
             async let cloud = Task.detached(priority: .userInitiated) { () -> [DailyPiece]? in
                 DailySources.cloud(day, mine: remotes.filter { $0.isCloud && $0.kind == .cursor },
                                    folders: projects + mine.map(\.project) + ProjectHistory.load(open: projects, lastUse: use, cursorRecents: recents).recent.map(\.path))

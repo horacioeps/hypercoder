@@ -7,6 +7,9 @@ build/
 sesiones/
 HISTORICO.md
 MAPA-SESIONES.md
+Mobile/HypercoderMobile.xcodeproj/
+Mobile/App/Info.plist
+Mobile/Config/Local.xcconfig
 .env*
 *.pem
 *.key

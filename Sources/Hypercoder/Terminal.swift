@@ -376,6 +376,13 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         return (0..<t.rows).map { t.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
     }
 
+    /// The whole screen as text, without the empty lines at the end.
+    var screenText: String {
+        var rows = screenRows
+        while rows.last?.isEmpty == true { rows.removeLast() }
+        return rows.joined(separator: "\n")
+    }
+
     func shows(_ text: String) -> Bool { screenRows.contains { $0.contains(text) } }
 
     let kind: AgentKind
@@ -522,7 +529,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         view.caretColor = NSColor.systemOrange
         // Light or dark according to the theme the session opens with. It only changes while open together with
         // the program (`follow`), which colors its text according to its own theme.
-        isLight = remote?.light ?? MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
+        isLight = (kind == .local ? nil : remote?.light) ?? MainActor.assumeIsolated { AppStore.shared.terminalIsLight }
         applyColors()
     }
 
@@ -562,7 +569,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
             (exe, args) = (c.path, c.args)
             unidentified = c.opensSession
         } else if let remote {
-            (exe, args) = Remote.command(remote, setup: setup, trusts: MainActor.assumeIsolated { AppStore.shared.serverTrusts }, extra: opening)
+            (exe, args) = Remote.command(remote, setup: setup, trusts: MainActor.assumeIsolated { AppStore.shared.serverTrusts }, extra: remote.localArguments(spanish: AppLanguage.isSpanish) + opening)
+            followsTheme = kind == .local // it paints with the colors of the terminal
             asked = resume || !opening.isEmpty // it may be working since before connecting
         } else if kind == .claude {
             exe = AppStore.shared.claudeProgram

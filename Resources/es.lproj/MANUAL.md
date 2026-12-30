@@ -386,7 +386,7 @@ Una sesión puede correr en este Mac, en un servidor tuyo o en la nube del agent
 | Sigue con el Mac apagado | No | Sí | Sí |
 | Trabaja con tus ficheros | Sí | Su propia copia de la carpeta | Su copia de GitHub |
 | Vista de chat | Sí | No, terminal | En su página web |
-| Agentes | Los tres | Los tres | Claude y Cursor |
+| Agentes | Los tres | Los tres, y [modelos locales](#local-models) | Claude y Cursor |
 
 ### Servidores {#servers}
 
@@ -406,6 +406,28 @@ Una sesión nueva empieza preparada, y su terminal muestra cómo va:
 Cada parte se puede apagar en Ajustes → Terminal.
 
 Claude, Codex y Cursor pueden preguntar, la primera vez, si confías en la carpeta de la sesión. Con «Confiar en la carpeta de cada sesión de allí, sin preguntar», en Ajustes → Terminal, Hypercoder anota esa carpeta como de confianza, y ninguna otra. Viene apagado, porque lo que hay en la carpeta, como un repositorio clonado, puede entonces ejecutar código en cuanto se abre la sesión. En Codex es lo mismo que elegir que pueda trabajar en esa carpeta sin pedir aprobación.
+
+### Modelos locales {#local-models}
+
+Una sesión donde el modelo corre en tu propio servidor. No intervienen Claude Code, Codex ni Cursor, y no necesita ninguna cuenta. En la pantalla de sesión nueva elige «Local», el servidor y el modelo; también están en el menú de sesiones nuevas.
+
+El servidor necesita Python 3 y un programa con modelos: Ollama, o cualquiera con la API de OpenAI, como llama.cpp, vLLM o LM Studio. Hypercoder los busca en sus puertos habituales, solo en el propio servidor. Los modelos de la nube de Ollama no salen, porque corren fuera.
+
+- Puede leer y buscar ficheros, cambiarlos y ejecutar órdenes. Pregunta antes de cambiar o ejecutar nada, y antes de leer un fichero que parezca tener claves. Con «a» permites lo mismo durante el resto de la sesión.
+- Para mirar los ficheros de este Mac usa el mismo permiso que los demás: [Acceso a este Mac](#mac-access).
+- Los modelos que no saben usar herramientas solo conversan. Salen aparte en la lista.
+- Esc lo para. Lo que escribas mientras trabaja se envía después.
+
+| Escribe | Para |
+|---|---|
+| `/model` | Elegir otro modelo |
+| `/context 32768` | Cambiar el tamaño del contexto; al principio, 65536. Uno mayor ocupa más memoria de la tarjeta gráfica |
+| `/compact` | Resumir la conversación para liberar contexto. También ocurre solo |
+| `/think` | Que piense o no antes de responder |
+| `/auto` | Que deje de preguntar antes de actuar, hasta cerrar la sesión |
+| `/clear`, `/help`, `/exit` | Empezar de cero, ver la lista, cerrar |
+
+El modelo deja la tarjeta gráfica tras diez minutos sin uso. La conversación se guarda en el servidor y se abre otra vez donde estaba. No sale de allí: estas sesiones no están en Daily Summary ni tienen Suggest, que preguntan a Claude. Las órdenes que ejecuta pueden usar internet, como cualquier otra.
 
 ### Si se pierde la conexión {#reconnection}
 
@@ -454,6 +476,22 @@ Las sesiones en la nube corren en las máquinas de Claude o de Cursor, aunque ap
 Trabajan con la copia de GitHub de tu proyecto. Con Claude, sube tus cambios antes de empezar; Cursor envía los que no has subido a una rama temporal. No tienen tus ajustes personales y gastan de tu plan.
 
 «Traer a este Mac» abre aquí una copia de la conversación y de su rama. El proyecto no puede tener cambios sin commit.
+
+### iPhone y iPad {#phone}
+
+La app Hypercoder para iPhone y iPad enseña las sesiones de este Mac y te deja seguir con ellas. Las sesiones siguen corriendo aquí: el Mac tiene que estar encendido, despierto y con Hypercoder abierto.
+
+Para añadir un aparato, abre Ajustes (⌘,) → iPhone y iPad → «Añadir un iPhone o iPad…» y escanea el código con la app. El código vale una vez, durante 10 minutos. Quien lo tenga puede usar tus sesiones, así que no lo compartas.
+
+- **Qué puedes hacer:** leer las conversaciones, escribir, enviar fotos, contestar a lo que pregunta el agente, pararlo, ver su terminal y empezar sesiones, aquí o en un servidor. Al escribir en una sesión cerrada o dormida, se abre.
+- **Qué no cambia:** nada de lo que hagas allí cambia lo que hay en la pantalla de este Mac. Los proyectos personales ocultos tampoco salen allí.
+- **Las sesiones de un servidor** se ven como terminal. En las de la nube, y en las que están abiertas en otro programa, no se puede escribir desde allí.
+- **En casa** funciona en la misma red que el Mac.
+- **Fuera de casa** pasa por un servidor tuyo. Escríbelo en Ajustes como lo harías tras `ssh` y pulsa Intro, añade allí a `~/.ssh/authorized_keys` la línea que te da «Copiar la línea para el servidor» y abre el puerto 47321 en su cortafuegos. El servidor necesita Python 3. Su clave solo permite esto, y el servidor no puede leer lo que pasa. Después conéctate una vez en casa, para que el aparato aprenda la dirección. En lugar de un servidor puedes usar Tailscale en los dos.
+- **Mantener este Mac despierto mientras esté enchufado**, en Ajustes, evita que se duerma solo. Con la tapa cerrada y sin monitor conectado se duerme de todos modos.
+- **Seguridad:** lo que viaja va cifrado desde el aparato hasta este Mac, con una clave para cada aparato. Si pierdes uno, quítalo en Ajustes y ya no podrá conectarse.
+
+No da avisos: abre la app para ver quién te espera. La app está en inglés.
 
 ### Continuar con otro agente {#continue-with}
 

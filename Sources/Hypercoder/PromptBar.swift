@@ -71,6 +71,7 @@ extension AppStore {
                 t.view.send(txt: " ")
                 t.clearDraft() // that space isn't text: the next one stops it
             } else { Self.startDictation() }
+        case .suggest where t.kind == .local: say(tr("Not with a local model: it would send the conversation to Claude"))
         case .suggest:
             if chat { chatAsk = .suggest; return }
             Suggestions.shared.start(t, written: t.draft.hasDraft ? t.boxText + (t.draft.endsInSpace ? " " : "") : "")
@@ -127,7 +128,8 @@ struct PromptBar: View {
             } label: { face("Phrases", "text.quote", "⌥⌘1…9", names, keys) }
                 .menuStyle(.button).buttonStyle(PromptButtonStyle()).menuIndicator(.hidden).fixedSize()
                 .help("Texts you send often").explains("phrases")
-            button(.suggest, "Suggest", "sparkles", "⌥⌘G", names, keys, topic: "suggest", help: tr("Four ways to go on with what you are writing"))
+            // It asks Claude, and what is said to a local model stays on its server.
+            if session.kind != .local { button(.suggest, "Suggest", "sparkles", "⌥⌘G", names, keys, topic: "suggest", help: tr("Four ways to go on with what you are writing")) }
             if session.remote == nil {
                 button(.consensus, "Consensus", "person.3", "⌥⌘E", names, keys, topic: "consensus", on: Consensus.shared.isOn(session.sessionId),
                        help: tr("While it is on, several agents answer each message and you see where they agree and differ"))
@@ -140,7 +142,7 @@ struct PromptBar: View {
             }
             button(.answerStart, "Answer Start", "arrow.up.to.line", "⌘↑", names, keys, topic: "answer-start", help: tr("Goes to the start of the last answer; again, to the one before. ⌘↓ comes back to the end."))
             // In the chat there is nowhere to see which mode it is in.
-            if !chat { button(.mode, "Mode", "arrow.triangle.2.circlepath", "⇧⇥", names, keys, topic: "agent-mode", help: tr("Next permission mode of the agent: ask, accept edits, plan…")) }
+            if !chat, session.kind != .local { button(.mode, "Mode", "arrow.triangle.2.circlepath", "⇧⇥", names, keys, topic: "agent-mode", help: tr("Next permission mode of the agent: ask, accept edits, plan…")) }
             button(.model, "Model", "cpu", "/model", names, keys, topic: "agent-mode", help: tr("Choose the model")) 
             button(.compact, "Compact", "arrow.down.right.and.arrow.up.left", "/compact", names, keys, topic: "context", help: tr("Summarizes the conversation to free its context"))
             Spacer(minLength: 0)

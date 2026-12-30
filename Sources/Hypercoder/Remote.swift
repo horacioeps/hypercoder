@@ -20,6 +20,8 @@ struct RemoteSession: Codable, Equatable {
     var folder: String?
     /// Not started yet: the server is prepared first.
     var fresh: Bool?
+    /// Local model it was started with.
+    var model: String?
     /// On Claude's or Cursor's cloud instead of a machine of yours.
     var isCloud: Bool { host.isEmpty }
     var dir: String { folder ?? "hypercoder/" + Remote.folder(for: project) }
@@ -192,7 +194,7 @@ enum Remote {
         while let f = t.unicodeScalars.first, !CharacterSet.alphanumerics.contains(f), !"«¿¡\"(".unicodeScalars.contains(f) { t.unicodeScalars.removeFirst() }
         for tail in [" - grok", " - Cursor Agent", " | " + folder] where t.hasSuffix(tail) { t.removeLast(tail.count) }
         t = t.trimmingCharacters(in: .whitespaces)
-        let generic = ["", "claude", "claude code", "codex", "grok", "cursor", "cursor agent", "cursor-agent", "bash", "tmux", "node", folder.lowercased(), host.lowercased()]
+        let generic = ["", "claude", "claude code", "codex", "local", "grok", "cursor", "cursor agent", "cursor-agent", "bash", "tmux", "node", folder.lowercased(), host.lowercased()]
         guard !generic.contains(t.lowercased()), !t.contains("@") else { return nil }
         return shortTitle(t)
     }
@@ -201,7 +203,7 @@ enum Remote {
     /// Shell function that prints what the agent there is told.
     static let guideFunction = "guide() {\n  cat <<'GUIDE'\n" + MacBridge.guide + "\nGUIDE\n}"
 
-    static let script = makeFolder + "\n" + guideFunction + "\n" + scriptBody
+    static let script = makeFolder + "\n" + LocalAgent.function + "\n" + guideFunction + "\n" + scriptBody
     private static let scriptBody = #"""
     # Written by Hypercoder on every connection; changes here are lost.
     H="$HOME/hypercoder/.hc"
@@ -222,6 +224,7 @@ enum Remote {
         claude) newest "$(command -v claude)" "$(last "$HOME"/.cursor/extensions/anthropic.claude-code-*/resources/native-binary/claude)";;
         codex) newest "$(command -v codex)" "$(last "$HOME"/.cursor/extensions/openai.chatgpt-*/bin/linux-*/codex)";;
         cursor) command -v cursor-agent;;
+        local) command -v python3;;
       esac
     }
 
@@ -242,6 +245,7 @@ enum Remote {
     check() {
       command -v tmux >/dev/null && echo "hc|tmux||yes" || echo "hc|tmux||missing"
       for k in claude codex cursor; do check_one $k & done
+      command -v python3 >/dev/null && local_agent | timeout 25 python3 - --list 2>/dev/null &
       wait
     }
 
@@ -285,6 +289,7 @@ enum Remote {
         claude) ls "$HOME"/.claude/projects/*/"$2.jsonl";;
         codex) [ -s "$H/ids/$2" ];;
         cursor) ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$2";;
+        local) [ -s "$H/local/$2.jsonl" ];;
       esac >/dev/null 2>&1
     }
 
@@ -382,6 +387,12 @@ enum Remote {
           # Resuming a session without messages would open its session picker instead.
           if ls "$HOME"/.grok/agent-host/projects/*/agent-transcripts/"$id" >/dev/null 2>&1; then set -- --resume "$id"
           elif [ -n "$exe" ] && "$exe" --help 2>/dev/null | grep -q -- --session-id; then set -- --session-id "$id"; fi;;
+        local)
+          name="Python 3"
+          exe=$(program local)
+          mkdir -p "$H/local"; chmod 700 "$H/local"
+          local_agent > "$H/local/run.$$" && mv "$H/local/run.$$" "$H/local/agent.py"
+          set -- "$H/local/agent.py" --file "$H/local/$id.jsonl" --guide "$(guide)";;
       esac
       if [ "$more" != - ]; then
         while IFS= read -r -d '' a; do set -- "$@" "$a"; done < <(printf %s "$more" | base64 -d)

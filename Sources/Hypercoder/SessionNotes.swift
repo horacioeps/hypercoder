@@ -22,6 +22,7 @@ enum TurnReader {
         case .claude: return (try? Data(contentsOf: file, options: .mappedIfSafe)).map(claude) ?? []
         case .codex: return others(CodexSessions.preview(file: file, limit: .max))
         case .cursor: return others(CursorCLISessions.preview(db: file, limit: .max))
+        case .local: return []
         }
     }
 

@@ -327,6 +327,7 @@ final class AppStore {
         claudePathOverride = defaults.string(forKey: "claudePath") ?? ""
         useCursorRecents = defaults.object(forKey: "useCursorRecents") as? Bool ?? true
         serverTrusts = defaults.bool(forKey: "serverTrusts")
+        localModels = defaults.dictionary(forKey: "localModels") as? [String: String] ?? [:]
         serverCopies = defaults.object(forKey: "serverCopies") as? Bool ?? true
         serverClones = defaults.object(forKey: "serverClones") as? Bool ?? true
         useCursorArchive = defaults.object(forKey: "useCursorArchive") as? Bool ?? true
@@ -553,6 +554,7 @@ final class AppStore {
         if restartPending, ticks % 6 == 0 { restartIfReady() }
         updatePrompts()
         refreshPreviewIfNeeded()
+        PhoneServer.shared.tick()
     }
 
     /// Passes the times of its answers to the terminal on screen; while it works, the last one isn't finished.
@@ -638,7 +640,7 @@ final class AppStore {
             let finishedTurn = info.status != "busy" && info.promptedAt > handled && info.statusUpdatedAt >= info.promptedAt
             guard stoppedWorking || finishedTurn else { continue }
             handledPrompt[id] = info.promptedAt
-            let viewing = NSApp.isActive && currentPath == t.project && selection[t.project] == id
+            let viewing = NSApp.isActive && currentPath == t.project && selection[t.project] == id || PhoneServer.shared.isWatching(id)
             if !viewing {
                 attention.insert(id)
                 if !DayStore.shared.isSnoozed(id) { notify(sessionId: id, project: t.project) }
@@ -1123,7 +1125,13 @@ final class AppStore {
 
     /// Agent of each project's new sessions (`AgentKind`), as last chosen.
     var agents: [String: String] = [:] { didSet { defaults.set(agents, forKey: "runAgents") } }
-    func agent(for project: String) -> AgentKind { agents[project].flatMap(AgentKind.init) ?? .claude }
+    func agent(for project: String) -> AgentKind {
+        let k = agents[project].flatMap(AgentKind.init) ?? .claude
+        // Local models are only on servers.
+        return k == .local && place(for: project).host?.isEmpty != false ? .claude : k
+    }
+    /// Local model last chosen on each server.
+    var localModels: [String: String] = [:] { didSet { defaults.set(localModels, forKey: "localModels") } }
     /// The one ⌘N starts.
     var newSessionAgent: AgentKind { currentPath.map { agent(for: $0) } ?? .claude }
 
@@ -1323,7 +1331,7 @@ final class AppStore {
     func newSession(_ kind: AgentKind, on host: String) {
         guard let project = currentPath else { addProjectViaPanel(); return }
         let id = UUID().uuidString.lowercased()
-        remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, folder: Remote.sessionFolder(project: project, id: id), fresh: true)
+        remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, folder: Remote.sessionFolder(project: project, id: id), fresh: true, model: kind == .local ? localModels[host] : nil)
         launch(id: id, project: project, cwd: project, resume: false, kind: kind)
     }
 
@@ -1415,6 +1423,14 @@ final class AppStore {
         return id
     }
 
+    /// A new session in a project, on this Mac or on a server, without changing what you are looking at.
+    func startQuietly(_ kind: AgentKind, project: String, host: String?) -> String {
+        let id = UUID().uuidString.lowercased()
+        if let host { remotes[id] = RemoteSession(id: id, project: project, host: host, kind: kind, light: terminalIsLight, folder: Remote.sessionFolder(project: project, id: id), fresh: true) }
+        quietly(project) { launch(id: id, project: project, cwd: project, resume: false, kind: kind) }
+        return id
+    }
+
     /// Opens as a session, with a name, a conversation that had none. False: it isn't there.
     func adopt(_ id: String, name: String, project: String) -> Bool {
         guard projects.contains(where: { $0.path == project }), terminals[id] == nil, file(of: id, in: project) != nil else { return false }
@@ -1448,7 +1464,7 @@ final class AppStore {
         return messages(of: t.kind, file: f).last { $0.kind == .assistant }?.text
     }
 
-    private func quietly(_ project: String, _ start: () -> Void) {
+    func quietly(_ project: String, _ start: () -> Void) {
         let was = (selection[project], showThreads, manualAt)
         start()
         // With nothing chosen in the project, the new one is as good as any.
@@ -1469,6 +1485,7 @@ final class AppStore {
             DayStore.shared.move(old, to: id)
             Journal.shared.move(old, to: id)
             NightStore.shared.move(old, to: id)
+            PhoneServer.shared.moved(old, to: id)
             live.removeAll { $0.pid == t.pid } // comes back with its real id
             terminals[old] = nil
             terminals[id] = t
@@ -1565,7 +1582,7 @@ final class AppStore {
         let minutes = sleepMinutes
         guard minutes > 0, !inspecting else { return }
         let due = terminals.values.filter { t in
-            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId) && !NightStore.shared.isDoing(t.sessionId)
+            t.running && t.kind == .claude && t.remote == nil && t.sessionId != visibleSession && !attention.contains(t.sessionId) && !NightStore.shared.isDoing(t.sessionId) && !PhoneServer.shared.isWatching(t.sessionId)
                 && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, statusDate(t)])
         }
         guard !due.isEmpty else { return }
@@ -1573,7 +1590,7 @@ final class AppStore {
         inspect(due) { found in
             let s = AppStore.shared
             s.inspecting = false
-            for (t, info) in found where t.running && t.sessionId != s.visibleSession
+            for (t, info) in found where t.running && t.sessionId != s.visibleSession && !PhoneServer.shared.isWatching(t.sessionId)
                 && s.blockers(t, info).isEmpty
                 && SleepPolicy.isDue(minutes: minutes, lastActivity: [t.lastUsed, s.statusDate(t), info.lastWrite]) {
                 s.putToSleep(t.sessionId)
@@ -1753,7 +1770,12 @@ final class AppStore {
 
     /// Rereads the selected session's conversation if its file changed.
     func refreshPreviewIfNeeded() {
-        guard let p = currentPath, let id = selection[p], let file = file(of: id, in: p) else { return }
+        guard let p = currentPath, let id = selection[p] else { return }
+        readConversation(id, in: p)
+    }
+
+    func readConversation(_ id: String, in p: String) {
+        guard let file = file(of: id, in: p) else { return }
         let kind = scanned[p]?.first(where: { $0.id == id })?.kind ?? terminals[id]?.kind ?? .claude
         func sz(_ path: String) -> Int { (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0 }
         let size = kind == .cursor ? sz(file.path) + sz(file.path + "-wal") : sz(file.path)
@@ -1767,6 +1789,7 @@ final class AppStore {
             case .claude: msgs = scanner.preview(file: file)
             case .codex: msgs = CodexSessions.preview(file: file)
             case .cursor: msgs = CursorCLISessions.preview(db: file)
+            case .local: msgs = []
             }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -1835,7 +1858,7 @@ final class AppStore {
         attention.remove(id)
         if msg.hasPrefix("/") {
             let name = msg.dropFirst().split(separator: " ").first.map(String.init) ?? ""
-            if Self.interactiveCommands.contains(name.lowercased()) { setChatMode(false) }
+            if id == visibleSession, Self.interactiveCommands.contains(name.lowercased()) { setChatMode(false) }
         }
     }
 
@@ -1867,10 +1890,14 @@ final class AppStore {
 
     private func updatePrompts() {
         guard let p = currentPath, let id = selection[p], let t = terminals[id], t.running else { return }
-        let found = t.menuPrompt ?? TerminalPrompt.detect(in: t.view.getTerminal())
+        let found = promptShown(by: t)
+        if prompts[id] != found { prompts[id] = found }
+    }
+
+    func promptShown(by t: TerminalSession) -> TerminalPrompt? {
+        t.menuPrompt ?? TerminalPrompt.detect(in: t.view.getTerminal())
             // It waits for something that can't be read here: at least, say so.
             ?? (t.saysItWaits ? TerminalPrompt(question: tr("Claude is asking for something that can only be answered in the terminal."), options: []) : nil)
-        if prompts[id] != found { prompts[id] = found }
     }
 
     // MARK: Notifications

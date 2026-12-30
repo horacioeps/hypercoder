@@ -1,5 +1,16 @@
 # Novedades de Hypercoder
 
+## 0.50.0 · 2026-12-30
+
+- Hypercoder para iPhone y iPad: ves las sesiones de este Mac, las lees, escribes, contestas a lo que preguntan, las paras y empiezas otras. Cada aparato se añade en Ajustes escaneando un código. {#phone}
+- Lo que viaja va cifrado desde el aparato hasta este Mac. Funciona en tu red y, a través de un servidor tuyo o con Tailscale, fuera de casa. Está apagado hasta que lo enciendas. {#phone}
+- Un interruptor mantiene este Mac despierto mientras esté enchufado, para que puedas llegar a él. {#phone}
+
+## 0.48.0 · 2026-12-30
+
+- Sesiones con un modelo local: corre en tu servidor, en Ollama, llama.cpp, vLLM o parecidos, sin Claude Code, Codex ni ninguna cuenta. Lee y cambia ficheros, ejecuta órdenes y puede mirar este Mac con el permiso que le des. {#local-models}
+- Al empezar una eliges entre los modelos instalados en ese servidor. La etiqueta sobre la sesión dice cuál es. {#local-models}
+
 ## 0.47.1 · 2026-12-30
 
 - Una sesión de Objetivos o de Noche, una vez terminada, vuelve a funcionar como cualquier otra: puede cambiar ficheros, y te pregunta cuando toca. Conservaba los límites que tenía mientras trabajaba sola. {#goals}
