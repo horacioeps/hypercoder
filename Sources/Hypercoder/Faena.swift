@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Faena, a task app on top of an Obsidian vault: a Claude session can be linked to one of its tasks. The link lives in
-// the task's own text («▶ Claude», the same one Obsidian shows), so there is a single place where it is written.
+// Faena, a task app on top of an Obsidian vault: a session can be linked to one of its tasks. The link lives in
+// the task's own text («▶ SH-k7m2pq», the same one Obsidian shows), so there is a single place where it is written.
 
 struct FaenaTask: Decodable, Equatable, Identifiable {
     let id: String
@@ -21,7 +21,8 @@ struct FaenaTask: Decodable, Equatable, Identifiable {
     /// Project proposed for a loose task: the path of its note.
     var proj: String?
 
-    private static let link = try! NSRegularExpression(pattern: #"\s*\[▶ Claude[^\]]*\]\((?:cursor|vscode)://anthropic\.claude-code/open\?session=([0-9a-f-]+)\)"#)
+    /// The older ones say «▶ Claude» and open in Cursor.
+    private static let link = try! NSRegularExpression(pattern: #"\s*\[▶ [^\]]*\]\((?:hypercoder://session/|(?:cursor|vscode)://anthropic\.claude-code/open\?session=)([0-9a-f-]+)\)"#)
 
     var sessions: [String] {
         Self.link.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
@@ -33,7 +34,7 @@ struct FaenaTask: Decodable, Equatable, Identifiable {
     }
     func linked(to session: String, project: String) -> String {
         let label = project.filter { !"[]".contains($0) }
-        return text + " [▶ Claude: \(label)](cursor://anthropic.claude-code/open?session=\(session))"
+        return text + " [▶ \(ShortCode.session(session)): \(label)](\(ShortCode.link(session)))"
     }
     func unlinked(from session: String) -> String {
         var t = text
@@ -63,10 +64,24 @@ enum FaenaRules {
 
     /// The tasks that best match what you type.
     static func search(_ query: String, in tasks: [FaenaTask], limit: Int = 6) -> [FaenaTask] {
+        if let c = ShortCode.parse(query) { return Array(coded(c.kind, c.code, in: tasks).prefix(limit)) }
         func plain(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
         let words = plain(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         guard !words.isEmpty else { return [] }
         return Array(tasks.lazy.filter { t in let p = plain(t.title); return words.allSatisfy { p.contains($0) } }.prefix(limit))
+    }
+
+    /// The task with that code, or those linked to that session.
+    static func coded(_ kind: ShortCode.Kind, _ code: String, in tasks: [FaenaTask]) -> [FaenaTask] {
+        tasks.filter { t in kind == .task ? t.uid?.lowercased() == code : t.sessions.contains { ShortCode.full($0).hasPrefix(code) } }
+    }
+
+    /// Codes of the tasks by session: those of open tasks, and the ones that were known and are no longer open.
+    static func codes(_ known: [String: String], tasks: [FaenaTask]) -> [String: String] {
+        let open = Set(tasks.compactMap(\.uid))
+        var out = known.filter { !open.contains($0.value) }, own = Set<String>()
+        for t in tasks { for s in t.sessions where own.insert(s).inserted { out[s] = t.uid } }
+        return out
     }
 
     /// Only over https, or this Mac.
@@ -97,6 +112,9 @@ final class FaenaStore {
     private(set) var loaded = false
     private(set) var problem: String?
     private(set) var bySession: [String: FaenaTask] = [:]
+    /// 🆔 of each session's task. Kept, so a session still says its task when that is finished.
+    private(set) var codes = UserDefaults.standard.dictionary(forKey: "faenaCodes") as? [String: String] ?? [:]
+    func code(of session: String) -> String? { isOn ? codes[session].map { "TF-" + $0 } : nil }
     /// Start dates as last seen, by session, to notice what you change in Faena.
     @ObservationIgnored private var seen: [String: String]
     @ObservationIgnored private var busy = false
@@ -113,6 +131,9 @@ final class FaenaStore {
         var d: [String: FaenaTask] = [:]
         for t in tasks { for s in t.sessions where d[s] == nil { d[s] = t } }
         bySession = d
+        guard !tasks.isEmpty else { return }
+        let c = FaenaRules.codes(codes, tasks: tasks)
+        if c != codes { codes = c; defaults.set(c, forKey: "faenaCodes") }
     }
 
     private struct Failure: LocalizedError { let errorDescription: String? }
@@ -173,7 +194,7 @@ final class FaenaStore {
         if now != seen { seen = now; defaults.set(seen, forKey: "faenaSeen") }
     }
 
-    private func change(_ session: String, _ t: FaenaTask, _ changes: [String: Any]) {
+    private func change(_ session: String, _ t: FaenaTask, _ changes: [String: Any], then: ((FaenaTask) -> Void)? = nil) {
         Task {
             do {
                 let id = t.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? t.id
@@ -183,6 +204,7 @@ final class FaenaStore {
                 for s in new.sessions { seen[s] = new.start ?? "" }
                 defaults.set(seen, forKey: "faenaSeen")
                 problem = nil
+                then?(new)
             } catch { problem = error.localizedDescription; await load() }
         }
     }
@@ -197,9 +219,15 @@ final class FaenaStore {
         guard !t.sessions.contains(session) else { return }
         change(session, t, ["text": t.linked(to: session, project: project)])
     }
+    /// A server that is too old answers without having given it.
+    func giveCode(_ session: String) {
+        guard let t = bySession[session], t.uid == nil else { return }
+        change(session, t, ["uid": true]) { if $0.uid == nil { self.problem = tr("The Faena server is too old for this: update it.") } }
+    }
     func unlink(_ session: String) {
         guard let t = bySession[session] else { return }
         seen[session] = nil
+        codes[session] = nil
         change(session, t, ["text": t.unlinked(from: session)])
     }
 
@@ -228,8 +256,17 @@ struct FaenaContent: View {
                 Text(verbatim: t.title).font(.system(size: fs(12), weight: .medium)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 Text(verbatim: [t.start.map { tr("from \($0)") }, (t.path as NSString).lastPathComponent].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: fs(10.5))).foregroundStyle(.secondary)
-                Button("Remove the link") { faena.unlink(session) }.buttonStyle(.bordered).controlSize(.small)
+                HStack(spacing: sp(6)) {
+                    if let c = t.code {
+                        Button { FaenaTask.show(c) } label: { Text(verbatim: c).monospaced() }.help("See it in Faena").explains("codes")
+                    } else {
+                        Button("Give It a Code") { faena.giveCode(session) }.help("Writes a short code, TF-…, in the task").explains("codes")
+                    }
+                    Button("Remove the link") { faena.unlink(session) }
+                }
+                .buttonStyle(.bordered).controlSize(.small)
             } else if faena.loaded {
+                if let c = faena.code(of: session) { Text("Its task was \(c), which is no longer open.").font(.system(size: fs(11.5))).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 TextField("Search for a task to link", text: $query).textFieldStyle(.roundedBorder).font(.system(size: fs(11.5)))
                 ForEach(FaenaRules.search(query, in: faena.tasks)) { t in
                     Button { faena.link(session, to: t, project: project.name); query = "" } label: {

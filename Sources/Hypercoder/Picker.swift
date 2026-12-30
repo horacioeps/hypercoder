@@ -122,6 +122,8 @@ struct ProjectPicker: View {
     @State private var index = 0
     @State private var history: ProjectHistory?
     @State private var tasks: [String: Int]?
+    /// What the code typed stands for; nil: looking.
+    @State private var coded: [SessionFinder.Found]?
     @FocusState private var focused: Bool
 
     private var filtered: [String] { recents.filter { !store.isHidden($0) && matches($0) } }
@@ -158,6 +160,20 @@ struct ProjectPicker: View {
         .onChange(of: FaenaStore.shared.tasks) { Task { await countTasks() } }
     }
 
+    private var codedTask: FaenaTask? {
+        ShortCode.parse(query).flatMap { FaenaRules.coded($0.kind, $0.code, in: FaenaStore.shared.tasks).first }
+    }
+    private func lookForCode() async {
+        guard let c = ShortCode.parse(query) else { coded = nil; return }
+        coded = nil
+        try? await Task.sleep(for: .milliseconds(150))
+        if Task.isCancelled { return }
+        let faena = FaenaStore.shared
+        let ids = c.kind == .session ? nil : faena.codes.filter { $0.value.lowercased() == c.code }.map(\.key) + (codedTask?.sessions ?? [])
+        let l = await store.find(code: c.code, ids: ids)
+        if !Task.isCancelled { coded = l }
+    }
+
     private func countTasks() async {
         guard let history else { return }
         let all = Set((history.recent + history.unused).map(\.path) + store.opens.times.keys)
@@ -183,7 +199,9 @@ struct ProjectPicker: View {
                 .onKeyPress(.escape) { store.showPicker = false; return .handled }
                 .onKeyPress(.return) { choose(items); return .handled }
             Divider()
-            ScrollViewReader { proxy in
+            if ShortCode.parse(query) != nil {
+                ScrollView { CodeResults(typed: query, found: coded, task: codedTask).padding(sp(6)) }
+            } else { ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: sp(1)) {
                         let entries = Array(items.prefix(300)) + [""]
@@ -199,7 +217,7 @@ struct ProjectPicker: View {
                     .padding(sp(6))
                 }
                 .onChange(of: index) { _, i in proxy.scrollTo(i) }
-            }
+            } }
             Divider()
             Button { ProjectCreator.shared.open(name: query.trimmingCharacters(in: .whitespaces)) } label: {
                 HStack(spacing: sp(8)) {
@@ -222,6 +240,7 @@ struct ProjectPicker: View {
             }
         }
         .takesKeyboard($focused)
+        .task(id: query) { await lookForCode() }
     }
 
     private func row(_ path: String, selected: Bool) -> some View {
@@ -251,6 +270,10 @@ struct ProjectPicker: View {
     }
 
     private func choose(_ items: [String]) {
+        if ShortCode.parse(query) != nil {
+            if let s = coded?.first { store.showPicker = false; store.jump(to: s.id, cwd: s.cwd) } else if coded != nil, let c = codedTask?.code { store.showPicker = false; FaenaTask.show(c) }
+            return
+        }
         store.showPicker = false
         if index < min(items.count, 300) { store.addProject(items[index], via: "picker") } else { store.chooseFolder() }
     }

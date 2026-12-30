@@ -29,6 +29,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>com.horacio.hypercoder</string>
   <key>CFBundleExecutable</key><string>Hypercoder</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.horacio.hypercoder</string><key>CFBundleURLSchemes</key><array><string>hypercoder</string></array></dict></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(<VERSION)</string>
   <key>CFBundleVersion</key><string>$(date +%Y%m%d.%H%M)</string>
@@ -59,5 +60,8 @@ if [[ "${1:-}" == "--install" ]]; then
   cp -R "$APP" ~/Applications/.Hypercoder-new.app
   rm -rf ~/Applications/Hypercoder.app
   mv ~/Applications/.Hypercoder-new.app ~/Applications/Hypercoder.app
+  # hypercoder:// links open this copy, not the one in build/.
+  LS=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  "$LS" -u "$PWD/$APP" 2>/dev/null || true; "$LS" -f ~/Applications/Hypercoder.app || true
   echo "Installed in ~/Applications/Hypercoder.app"
 fi

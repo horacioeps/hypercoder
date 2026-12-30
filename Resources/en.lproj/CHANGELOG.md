@@ -1,5 +1,18 @@
 # What’s new in Hypercoder
 
+## 0.51.0 · 2026-12-30
+
+- Each session has a short code of its own, such as SH-k7m2pq, over the session and in the right panel. A click copies it. Old sessions have theirs too. {#codes}
+- The code of the Faena task, such as TF-ab12cd, is beside the one of its session, and a click shows the task in Faena. {#codes}
+- In “Open project” you can type a code to go to that session, or to the sessions of that task. {#codes}
+- The link that a task keeps now opens the session in Hypercoder. The older links still count. {#faena}
+- Sessions of Codex and Cursor, and those on a server, can be linked to a task as well. {#faena}
+- In a narrow window the buttons over the session go below its name, so the name can always be read. {#session-bar}
+
+## 0.50.1 · 2026-12-30
+
+- The list of local models says when each one was published, how many of the server's graphics cards it uses and whether it runs well there. The newest go first. {#local-models}
+
 ## 0.50.0 · 2026-12-30
 
 - Hypercoder for iPhone and iPad: see the sessions of this Mac, read them, write, answer what they ask, stop them and start new ones. You add each device in Settings by scanning a code. {#phone}

@@ -132,6 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if DebugSnapshot.isOn { MainActor.assumeIsolated { DebugSnapshot.stayOutOfSight() } }
     }
 
+    /// hypercoder://session/<id>, from Obsidian or Faena.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated { urls.forEach(AppStore.shared.openLink) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !DebugSnapshot.isOn { NSApp.setActivationPolicy(.regular) }
         // Set the Dock icon from the bundle at launch, so a new icon shows even if the Dock cached the old one.

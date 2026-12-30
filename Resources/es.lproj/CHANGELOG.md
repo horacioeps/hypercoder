@@ -1,5 +1,18 @@
 # Novedades de Hypercoder
 
+## 0.51.0 · 2026-12-30
+
+- Cada sesión tiene un código corto propio, como SH-k7m2pq, en la barra de la sesión y en el panel derecho. Con un clic se copia. Las sesiones antiguas también tienen el suyo. {#codes}
+- El código de la tarea de Faena, como TF-ab12cd, está al lado del de su sesión, y con un clic se ve la tarea en Faena. {#codes}
+- En «Abrir proyecto» puedes escribir un código para ir a esa sesión, o a las sesiones de esa tarea. {#codes}
+- El enlace que guarda la tarea abre ahora la sesión en Hypercoder. Los enlaces antiguos siguen valiendo. {#faena}
+- Las sesiones de Codex y Cursor, y las de un servidor, también se pueden enlazar con una tarea. {#faena}
+- En una ventana estrecha, los botones de encima de la sesión pasan debajo de su nombre, y así el nombre se lee siempre. {#session-bar}
+
+## 0.50.1 · 2026-12-30
+
+- La lista de modelos locales dice cuándo se publicó cada uno, cuántas tarjetas gráficas del servidor usa y si funciona bien allí. Los más recientes van primero. {#local-models}
+
 ## 0.50.0 · 2026-12-30
 
 - Hypercoder para iPhone y iPad: ves las sesiones de este Mac, las lees, escribes, contestas a lo que preguntan, las paras y empiezas otras. Cada aparato se añade en Ajustes escaneando un código. {#phone}

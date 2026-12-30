@@ -207,6 +207,17 @@ Esta barra dice qué proyecto y qué sesión estás viendo y, con su punto, cóm
 
 De izquierda a derecha puedes encontrar: el [agente y el sitio](#agent-place), la [carpeta del servidor](#remote-folder), el [tiempo](#time), [Workflow](#workflow-button) y [Chat o Terminal](#chat-terminal). Algunos salen solo cuando tienen sentido: por ejemplo, las sesiones de un servidor no tienen vista de chat.
 
+### Códigos: SH y TF {#codes}
+
+Cada sesión tiene un código corto que es solo suyo, como SH-k7m2pq. Está en la barra de la sesión y debajo de su nombre en el panel derecho. Haz clic en él para copiarlo, y úsalo para decir a qué sesión te refieres.
+
+Si la sesión está enlazada con una [tarea de Faena](#faena), a su lado está el código de la tarea, como `TF-ab12cd`. Haz clic en él para ver la tarea en Faena. Sigue ahí cuando la tarea se termina.
+
+- Pulsa ⌘O y escribe un código para ir a esa sesión, aunque su proyecto no esté abierto. Con el código de una tarea salen sus sesiones.
+- Haz clic derecho en el código de una sesión para copiar su enlace. Un enlace abre esta ventana en esa sesión. Nunca empieza una sesión ni escribe en ella.
+- El código de una sesión sale de su propio identificador, así que es el mismo en todos los ordenadores y también en las sesiones antiguas. Un fork, o `/clear`, es otra sesión con otro código.
+- El código de una tarea es el 🆔 del plugin Tasks de Obsidian. Se escribe en la tarea al enlazarla, o con «Darle un código», y no cambia aunque cambies el texto.
+
 ### Agente y sitio {#agent-place}
 
 Dice qué agente usa esta sesión y dónde corre. Es solo información: no se puede cambiar con la sesión abierta.
@@ -416,6 +427,18 @@ El servidor necesita Python 3 y un programa con modelos: Ollama, o cualquiera co
 - Puede leer y buscar ficheros, cambiarlos y ejecutar órdenes. Pregunta antes de cambiar o ejecutar nada, y antes de leer un fichero que parezca tener claves. Con «a» permites lo mismo durante el resto de la sesión.
 - Para mirar los ficheros de este Mac usa el mismo permiso que los demás: [Acceso a este Mac](#mac-access).
 - Los modelos que no saben usar herramientas solo conversan. Salen aparte en la lista.
+
+Cada modelo de la lista dice cuándo lo publicaron sus autores, primero los más recientes; uno rehecho por otros lleva la fecha del original. Después van su tamaño y cómo funciona en ese servidor:
+
+| Marca | Qué significa |
+|---|---|
+| ✓ usa 1 de 4 GPU | Cabe en una tarjeta gráfica. Con más no iría más rápido |
+| ✓ usa 4 de 4 GPU | Es demasiado grande para una y se reparte entre todas |
+| ⚠︎ y el procesador | No cabe en las tarjetas y una parte corre en el procesador: lento |
+| ✗ no cabe allí | El servidor no tiene memoria suficiente |
+
+Se mide la primera vez que el modelo se usa allí, con el contexto que tenga entonces. Antes se calcula por su tamaño y lleva el signo ≈.
+
 - Esc lo para. Lo que escribas mientras trabaja se envía después.
 
 | Escribe | Para |
@@ -678,9 +701,9 @@ Con «Automático», las sesiones abiertas de Claude y Cursor cambian con el Mac
 
 ### Tareas de Faena {#faena}
 
-Enlaza esta sesión con una tarea de Faena, un gestor de tareas en un servidor tuyo. Si no lo usas, deja vacía su dirección en Ajustes y no sale.
+Enlaza esta sesión, de cualquier agente y en cualquier máquina, con una tarea de Faena, un gestor de tareas en un servidor tuyo. Si no lo usas, deja vacía su dirección en Ajustes y no sale.
 
-Escribe para buscar una tarea y haz clic en ella. Una vez enlazadas, posponer la sesión hasta otro día pospone la tarea, y al revés.
+Escribe para buscar una tarea, o escribe su [código](#codes), y haz clic en ella. Una vez enlazadas, posponer la sesión hasta otro día pospone la tarea, y al revés.
 
 Con ⇧⌘N, o «Desde una tarea…», vas en el otro sentido: eliges una tarea y se abre en su proyecto una sesión de Claude con el texto escrito y sin enviar.
 

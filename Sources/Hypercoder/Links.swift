@@ -10,7 +10,7 @@ enum LinkTarget: Equatable {
     case remote(RemoteFiles.Entry)
 
     /// Schemes a click may open; the text comes from a model, so anything else is ignored.
-    private static let schemes: Set<String> = ["http", "https", "mailto", "obsidian", "vscode", "cursor"]
+    private static let schemes: Set<String> = ["http", "https", "mailto", "obsidian", "vscode", "cursor", "hypercoder", "faena"]
 
     /// Target written explicitly in a link: address, file:// or a path, absolute or relative to `folder`.
     static func resolve(_ text: String, folder: String, home: String = Paths.home.path, exists: (String) -> Bool = LinkFinder.fileExists) -> LinkTarget? {

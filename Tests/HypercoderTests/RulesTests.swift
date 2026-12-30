@@ -669,6 +669,32 @@ private func live(name: String?, source: String?) -> LiveInfo {
         #expect(two.unlinked(from: s2) == one.text)
         #expect(one.unlinked(from: s1) == "Llamar a [[Ana López|Ana]] #work")
     }
+    @Test func shortCodes() {
+        #expect(ShortCode.full(s1) == "m8qe2myuznuq" && ShortCode.session(s1) == "SH-m8qe2m") // the same as Faena's server
+        #expect(ShortCode.session(s1.uppercased()) == ShortCode.session(s1) && ShortCode.session(s2) != ShortCode.session(s1))
+        func p(_ s: String) -> String? { ShortCode.parse(s).map { "\($0.kind) \($0.code)" } }
+        #expect(p(" SH-M8QE2M ") == "session m8qe2m" && p("tf ab12cd") == "task ab12cd")
+        #expect(p("shop-list") == nil && p("sh-ab") == nil && p("tfx") == nil && p("SH-una frase") == nil)
+        func link(_ s: String) -> String? { URL(string: s).flatMap(ShortCode.session(in:)) }
+        #expect(link(ShortCode.link(s1)) == s1)
+        #expect(link("hypercoder://session/" + s1 + "?prompt=x") == nil && link("hypercoder://session/../x") == nil && link("hypercoder://start/" + s1) == nil && link("https://session/" + s1) == nil)
+        #expect(SessionFinder.alike([s1, s2]).isEmpty)
+    }
+    @Test func codesOfTasks() {
+        let old = "Water [▶ Claude: Garden](cursor://anthropic.claude-code/open?session=\(s1)) #home"
+        #expect(t(old).sessions == [s1] && t(old).title == "Water #home" && t(old).unlinked(from: s1) == "Water #home")
+        #expect(t("Prune").linked(to: s1, project: "Garden") == "Prune [▶ SH-m8qe2m: Garden](hypercoder://session/\(s1))")
+        var a = t(t("Prune").linked(to: s1, project: "Garden")); a.uid = "ab12cd"
+        let b = t("Sow")
+        #expect(FaenaRules.search("TF-AB12CD", in: [b, a]) == [a] && FaenaRules.search("sh-m8qe2m", in: [b, a]) == [a] && FaenaRules.search("sh-zzzzzz", in: [b, a]).isEmpty)
+        #expect(FaenaRules.codes([:], tasks: [a, b]) == [s1: "ab12cd"])
+        // Finished: it stays. Open and no longer linked: it goes. Linked to another one: the new one.
+        #expect(FaenaRules.codes([s1: "ab12cd"], tasks: [b]) == [s1: "ab12cd"])
+        var c = b; c.uid = "ab12cd"
+        #expect(FaenaRules.codes([s1: "ab12cd"], tasks: [c]).isEmpty)
+        #expect(FaenaRules.codes([s1: "zz99zz"], tasks: [a]) == [s1: "ab12cd"])
+        #expect(TaskSource.task(a).prompt.contains("TF-ab12cd"))
+    }
     @Test func followsFaenaDates() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
         let today = ISO8601DateFormatter().date(from: "2026-12-25T11:00:00+01:00")!

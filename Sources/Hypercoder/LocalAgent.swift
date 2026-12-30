@@ -4,25 +4,64 @@ import SwiftUI
 // and no other agent takes part: neither Claude Code nor Codex, nor their accounts. What talks with the model and does what it asks
 // for is the Python program below, which only connects to the server itself.
 
-/// A model there, as the program lists it: «hcm|name|bytes|tools|context».
+/// A model there, as the program lists it: «hcm|name|bytes|tools|context|released|GPUs it uses|GPUs there are|fit|measured».
 struct LocalModel: Hashable, Identifiable {
     let name: String
     var size: Int64 = 0
     /// Without tools it only talks: it can't see files or run anything.
     var tools = true
     var context = 0
+    /// When its authors published it (`2026-08-14`); of one remade by others, the original. nil: not in the table of the program.
+    var released: String?
+    /// Graphics cards it takes there with the usual context, and how many there are.
+    var gpus = 0, gpusThere = 0
+    enum Fit: String { case gpu, part, no }
+    /// Whether it runs there: in the graphics cards, partly in the processor (slow), or not at all. nil: not known.
+    var fit: Fit?
+    /// It has been loaded there; otherwise it is worked out from its size.
+    var measured = false
     var id: String { name }
 
     static func parse(_ out: String) -> [LocalModel] {
         out.split(separator: "\n").compactMap { line in
             let f = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            guard f.count == 5, f[0] == "hcm", !f[1].isEmpty else { return nil }
-            return LocalModel(name: f[1], size: Int64(f[2]) ?? 0, tools: f[3] == "tools", context: Int(f[4]) ?? 0)
+            guard f.count >= 5, f[0] == "hcm", !f[1].isEmpty else { return nil }
+            var m = LocalModel(name: f[1], size: Int64(f[2]) ?? 0, tools: f[3] == "tools", context: Int(f[4]) ?? 0)
+            if f.count >= 10 {
+                m.released = f[5].isEmpty ? nil : f[5]
+                (m.gpus, m.gpusThere) = (Int(f[6]) ?? 0, Int(f[7]) ?? 0)
+                m.fit = Fit(rawValue: f[8]); m.measured = f[9] == "1"
+            }
+            return m
         }
     }
 
-    /// «qwen3.6:35b · 23 GB»
-    var shown: String { name + (size > 0 ? " · \(Int((Double(size) / 1e9).rounded())) GB" : "") }
+    /// Without who remade it, nor the tag that says nothing.
+    var shortName: String {
+        let n = name.split(separator: "/").last.map(String.init) ?? name
+        return n.hasSuffix(":latest") ? String(n.dropLast(7)) : n
+    }
+
+    /// «✓ garden:35b · 16 Apr 2026 · 23 GB · uses 4 of 4 GPUs»
+    var shown: String {
+        var parts = [shortName, shownDate ?? tr("date unknown")]
+        if size > 0 { parts.append("\(Int((Double(size) / 1e9).rounded())) GB") }
+        let about = measured ? "" : "≈ "
+        switch fit {
+        case .gpu: parts.append(about + tr("uses \(gpus) of \(gpusThere) GPUs"))
+        case .part: parts.append(about + tr("uses \(gpus) of \(gpusThere) GPUs and the processor: slow"))
+        case .no: parts.append(about + tr("doesn't fit there"))
+        case nil: break
+        }
+        return (fit.map { [.gpu: "✓ ", .part: "⚠︎ ", .no: "✗ "][$0]! } ?? "") + parts.joined(separator: " · ")
+    }
+
+    private var shownDate: String? {
+        guard let released, let d = try? Date(released, strategy: .iso8601.year().month().day()) else { return nil }
+        var style = Date.FormatStyle().day().month(.abbreviated).year().locale(Locale(identifier: AppLanguage.isSpanish ? "es_ES" : "en_GB"))
+        style.timeZone = .gmt // the text has no time: read and written in the same zone, the day doesn't move
+        return d.formatted(style)
+    }
 }
 
 /// The models of a server, those that can use tools first. Before knowing them, the program itself asks in the terminal.
@@ -77,7 +116,7 @@ STEPS = 60
 SHOWN = 12000
 
 ES = {
-    "Local model": "Modelo local", "tools": "herramientas", "only talks": "solo conversa",
+    "Local model": "Modelo local", "doesn't fit": "no cabe", "tools": "herramientas", "only talks": "solo conversa",
     "Everything runs on this machine. /help shows what you can write.": "Todo corre en esta máquina. /help enseña qué puedes escribir.",
     "This model can't use tools: it only talks, and doesn't see files.": "Este modelo no sabe usar herramientas: solo conversa y no ve ficheros.",
     "No model answers on this machine. Is Ollama running? Enter tries again.": "Ningún modelo responde en esta máquina. ¿Está Ollama en marcha? Intro lo intenta otra vez.",
@@ -119,6 +158,74 @@ class Stopped(Exception): pass
 
 # MARK: Models
 
+# When each model was published by its authors, by the beginning of its name. Of one remade by others, the original.
+# The first that matches counts; what is not here has no date and goes last.
+RELEASED = [(re.compile(p, re.I), d) for p, d in [
+    (r"qwen3\.8", "2026-08-14"), (r".*muse-glimmer-?1\.5", "2026-12-18"), (r".*muse-glimmer", "2026-08-10"),
+    (r"qwen3\.6:27b", "2026-04-22"), (r"qwen3\.6", "2026-04-16"), (r"gemma-?4", "2026-04-02"), (r"glm-4\.7-flash", "2026-01-19"),
+    (r"gpt-oss", "2025-08-05"), (r"magistral", "2025-06-10"), (r"devstral:24b", "2025-05-21"), (r"mistral-small:24b", "2025-01-30"),
+    (r"deepseek-r1", "2025-01-20"), (r"dolphin3", "2024-12-29"), (r"llama3\.3", "2024-12-06"), (r"qwen2\.5-coder:(14|32)b", "2024-11-12"),
+    (r"llama3\.2", "2024-09-25"), (r"qwen2\.5-coder", "2024-09-19"), (r"llama3\.1", "2024-07-23"), (r"deepseek-coder-v2", "2024-06-17"),
+    (r"codestral:22b", "2024-05-29"), (r"granite-code", "2024-05-06"), (r"dolphin-mixtral:8x22b", "2024-04-29"), (r"dolphin-mistral", "2024-03-28"),
+    (r"starcoder2", "2024-02-28"), (r"llama2-uncensored", "2023-07-20"), (r"wizard-vicuna", "2023-05-11"),
+]]
+def released(name):
+    n = name.split("/")[-1]
+    return next((d for p, d in RELEASED if p.match(n)), "")
+
+# What each model took the last time it was loaded here: {name: {context, gpus, part}}.
+MEASURED = os.path.join(HOME, "hypercoder", ".hc", "local", "measured.json")
+def measured():
+    try:
+        with open(MEASURED, encoding="utf-8") as f: d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+
+def smi(what):
+    try: r = subprocess.run(["nvidia-smi", what, "--format=csv,noheader,nounits"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError): return []
+    return [[x.strip() for x in l.split(",")] for l in r.stdout.splitlines() if "," in l] if r.returncode == 0 else []
+
+def measure(m, context):
+    """Notes how many graphics cards the model that has just answered takes; only if it is the only one loaded."""
+    if m["api"] != "ollama": return
+    try:
+        up = [x for p in {11434, 11435, 11436, m["port"]} for x in loaded(p)]
+        if len(up) != 1 or up[0]["name"] != m["name"]: return
+        took = {}
+        for gpu, name, mb in smi("--query-compute-apps=gpu_uuid,process_name,used_memory"):
+            if "ollama" in name and mb.isdigit(): took[gpu] = took.get(gpu, 0) + int(mb)
+        gpus = sum(v > 200 for v in took.values())
+        if not gpus: return
+        d = measured()
+        d[m["name"]] = {"context": context, "gpus": gpus, "part": up[0].get("size_vram", 0) < up[0].get("size", 0) * 0.98}
+        os.makedirs(os.path.dirname(MEASURED), exist_ok=True)
+        new = "%s.%d" % (MEASURED, os.getpid())
+        with open(new, "w", encoding="utf-8") as f: json.dump(d, f)
+        os.replace(new, MEASURED)
+    except Exception: pass
+
+def loaded(port):
+    try: return ask(port, "/api/ps", timeout=2).get("models", [])
+    except Exception: return []
+
+def fits(m, i, cards, ram):
+    """(GPUs, fit) worked out from the size: the file, what the context takes and some room. Ollama uses one card if it fits, and if not, all."""
+    a = i.get("general.architecture", "") + "."
+    def n(k, other=0):
+        v = i.get(a + k)
+        return v if isinstance(v, (int, float)) and v else other
+    layers, heads = n("block_count"), n("attention.head_count", 1)
+    each = n("embedding_length") / heads
+    per = n("attention.head_count_kv", heads / 4) * (n("attention.key_length", each) + n("attention.value_length", each))
+    if n("attention.key_length_mla"): per = n("attention.key_length_mla") + n("attention.value_length_mla")
+    if n("full_attention_interval"): layers /= n("full_attention_interval")
+    elif n("attention.sliding_window"): layers /= 6
+    need = m["size"] * 1.1 + layers * per * 2 * min(CONTEXT, m["max"] or CONTEXT) + 1.5e9
+    if need < max(cards) * 0.92: return 1, "gpu"
+    if need + 1.2e9 * (len(cards) - 1) < sum(cards) * 0.95: return len(cards), "gpu"
+    return len(cards), "part" if need < sum(cards) * 0.9 + ram * 0.8 else "no"
+
 def request(port, path, body=None, timeout=5):
     """Always this machine, without the proxies of the environment."""
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
@@ -133,7 +240,7 @@ def ask(port, path, body=None, timeout=5):
         return json.loads(d)
     finally: c.close()
 
-def models_at(port):
+def models_at(port, cards, ram, known):
     try:
         v = ask(port, "/api/version", timeout=2).get("version", "0")
         out = []
@@ -150,6 +257,10 @@ def models_at(port):
             if "completion" not in can: return None
             m.update(tools="tools" in can, thinks="thinking" in can,
                      max=next((n for k, n in (d.get("model_info") or {}).items() if k.endswith(".context_length")), 0) or 0)
+            if cards:
+                k = known.get(m["name"])
+                if k: m.update(gpus=k["gpus"], fit="part" if k["part"] else "gpu", measured=True)
+                else: m["gpus"], m["fit"] = fits(m, d.get("model_info") or {}, cards, ram)
             return m
         with concurrent.futures.ThreadPoolExecutor(8) as p: return [m for m in p.map(more, out) if m]
     except Exception: pass
@@ -162,12 +273,18 @@ def models_at(port):
 def models():
     ports = list(dict.fromkeys(PORTS + [int(p) for p in re.findall(r"\d+", os.environ.get("HYPERCODER_LOCAL_PORTS", "")) if 0 < int(p) < 65536]))
     if os.environ.get("HYPERCODER_ONLY_PORT"): ports = [int(os.environ["HYPERCODER_ONLY_PORT"])]
-    best = {}
+    cards = [int(x[1]) * 2 ** 20 for x in smi("--query-gpu=index,memory.total") if x[1].isdigit()]
+    try: ram = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError): ram = 0
+    known, best = measured(), {}
     with concurrent.futures.ThreadPoolExecutor(8) as p:
-        for m in (m for l in p.map(models_at, ports) for m in l):
+        for m in (m for l in p.map(lambda x: models_at(x, cards, ram, known), ports) for m in l):
             # Two Ollamas may share their models: the newest one opens more of them.
             if m["name"] not in best or m["version"] > best[m["name"]]["version"]: best[m["name"]] = m
-    return sorted(best.values(), key=lambda m: (not m["tools"], m["name"].lower()))
+    for m in best.values(): m.update(released=released(m["name"]), cards=len(cards))
+    all_ = sorted(best.values(), key=lambda m: m["name"].lower())
+    all_.sort(key=lambda m: m["released"], reverse=True) # the newest first; it keeps the order of the names
+    return sorted(all_, key=lambda m: not m["tools"])
 
 
 # MARK: Terminal
@@ -417,6 +534,7 @@ class Session:
         self.messages, self.model, self.context, self.think, self.used = [], None, CONTEXT, True, 0
         self.wanted = a.model
         self.pending = []
+        self.noted = None
         self.keys = Keys(); self.keys.sent = []
         self.load()
 
@@ -611,7 +729,7 @@ class Session:
             self.screen.name = re.sub(r"\s+", " ", clean(text)).strip()[:60]; self.note(name=self.screen.name)
         self.add({"role": "user", "content": text})
         self.screen.busy()
-        last, times = None, 0
+        last, times, noted = None, 0, self.noted
         try:
             with self.keys as keys:
                 for step in range(STEPS):
@@ -623,6 +741,7 @@ class Session:
                         self.compact(keys); self.messages.append({"role": "user", "content": "Go on from there."})
                         m = self.reply(self.messages, keys)
                     self.add(m)
+                    if noted != (self.model["name"], self.size()): noted = (self.model["name"], self.size()); measure(self.model, self.size())
                     if not m.get("tool_calls"): return
                     for c in m["tool_calls"]:
                         f = c["function"]; same = json.dumps(f, sort_keys=True)
@@ -636,7 +755,7 @@ class Session:
                 out(dim(tr("It has taken many steps. Write “go on” to let it continue.")))
         except Stopped: out(style("33", tr("Stopped."))); self.mend()
         except Failed as e: out(style("31", tr("The model failed:") + " " + clean(str(e)))); self.mend()
-        finally: self.screen.title()
+        finally: self.noted = noted; self.screen.title()
 
     # MARK: What you write
 
@@ -653,7 +772,9 @@ class Session:
                 continue
             if name: out("%s %s" % (name, tr("is not here now. Choose another:")))
             for i, m in enumerate(all_, 1):
-                out("%3d  %-44s %6s  %s" % (i, m["name"][:44], "%.0f GB" % (m["size"] / 1e9) if m["size"] else "", dim(tr("tools" if m["tools"] else "only talks"))))
+                fit = m.get("fit")
+                where = "" if not fit else "✗ " + tr("doesn't fit") if fit == "no" else ("✓ " if fit == "gpu" else "⚠ ") + "%d/%d GPU" % (m["gpus"], m["cards"]) + (" + CPU" if fit == "part" else "")
+                out("%3d  %-38s %-10s %6s  %-14s %s" % (i, m["name"].split("/")[-1][:38], m["released"] or "?", "%.0f GB" % (m["size"] / 1e9) if m["size"] else "", where, dim(tr("tools" if m["tools"] else "only talks"))))
             if not self.model: self.screen.waits()
             a = self.line(tr("Number or name (Enter leaves it as it is): "))
             if a is None or not a.strip():
@@ -733,7 +854,8 @@ if __name__ == "__main__":
     p.add_argument("message", nargs="?")
     a = p.parse_args()
     if a.list:
-        for m in models(): print("hcm|%s|%d|%s|%d" % (m["name"].replace("|", ""), m["size"], "tools" if m["tools"] else "talk", m["max"]))
+        for m in models(): print("hcm|%s|%d|%s|%d|%s|%d|%d|%s|%d" % (m["name"].replace("|", ""), m["size"], "tools" if m["tools"] else "talk", m["max"],
+                                    m["released"], m.get("gpus", 0), m["cards"], m.get("fit", ""), m.get("measured", False)))
         sys.exit(0)
     LANG = a.lang
     s = Session(a)

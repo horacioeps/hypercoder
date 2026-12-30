@@ -7,8 +7,29 @@ import Testing
     @Test func modelsAreRead() {
         let m = LocalModel.parse("Welcome\nhcm|garden:7b|4683087561|tools|32768\nhcm|old:7b|0|talk|2048\nhcm||1|tools|1\n")
         #expect(m == [LocalModel(name: "garden:7b", size: 4_683_087_561, tools: true, context: 32768), LocalModel(name: "old:7b", tools: false, context: 2048)])
-        #expect(m[0].shown == "garden:7b · 5 GB" && m[1].shown == "old:7b")
+        #expect(m[0].shown.hasPrefix("garden:7b · ") && m[0].shown.hasSuffix(" · 5 GB") && m[0].fit == nil && m[1].released == nil)
+        let full = LocalModel.parse("hcm|someone/garden:latest|18000000000|tools|2|2026-08-14|4|4|gpu|1\nhcm|b|1|talk|2||4|4|part|0\nhcm|c|1|talk|2|x|0|4|no|0")
+        #expect(full[0].shown.hasPrefix("✓ garden · 14 Aug") && full[0].shown.contains("2026 · 18 GB · ") && full[0].measured && full[0].gpus == 4)
+        #expect(full[1].shown.hasPrefix("⚠︎ b · ") && full[1].shown.contains("≈") && full[1].released == nil && full[2].shown.hasPrefix("✗ c · "))
         #expect(PlaceInfo.parse("hc|claude||missing\nhcm|garden:7b|1|tools|2")?.models.count == 1)
+    }
+
+    /// The program's own rules, with cards of 24 GB.
+    @Test func datesAndCards() throws {
+        let base = NSTemporaryDirectory() + "hc-rules-" + UUID().uuidString.prefix(8)
+        try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        try LocalAgent.program.write(toFile: base + "/agent.py", atomically: true, encoding: .utf8)
+        let check = """
+        import sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1])
+        import agent as a
+        def fit(gb, layers, n=4): return a.fits({"size": gb * 1e9, "max": 65536}, {"general.architecture": "g", "g.block_count": layers, "g.attention.head_count": 32, "g.attention.head_count_kv": 8, "g.embedding_length": 4096}, [24 * 2 ** 30] * n, 100e9)
+        print(a.released("qwen3.8:27b"), a.released("someone/x-muse-glimmer-30b:latest"), a.released("qwen2.5-coder:7b"), a.released("qwen2.5-coder:32b"), a.released("unknown") == "")
+        print(fit(5, 32), fit(43, 80), fit(90, 56), fit(400, 80), fit(43, 80, 1))
+        """
+        let out = String(decoding: try #require(ServerFiles.program("/usr/bin/python3", ["-c", check, base])), as: UTF8.self).split(separator: "\n").map(String.init)
+        #expect(out[0] == "2026-08-14 2026-08-10 2024-09-19 2024-11-12 True")
+        #expect(out[1] == "(1, 'gpu') (4, 'gpu') (4, 'part') (4, 'no') (1, 'part')")
     }
 
     @Test func onlyOnServers() {

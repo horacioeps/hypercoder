@@ -207,6 +207,17 @@ This bar says which project and which session you are looking at, and its dot, h
 
 From left to right you may find: the [agent and place](#agent-place), the [folder on the server](#remote-folder), the [time](#time), [Workflow](#workflow-button) and [Chat or Terminal](#chat-terminal). Some only appear when they make sense: there is no chat view for sessions on a server, for example.
 
+### Codes: SH and TF {#codes}
+
+Each session has a short code that is only its own, such as SH-k7m2pq. It is in the bar over the session and under its name in the right panel. Click it to copy it, and use it to say which session you mean.
+
+If the session is linked to a [Faena task](#faena), the code of the task, such as `TF-ab12cd`, is beside it. Click it to see the task in Faena. It stays there when the task is finished.
+
+- Press ⌘O and type a code to go to that session, even if its project is not open. With the code of a task you get its sessions.
+- Right-click the code of a session to copy its link. A link opens this window at that session. It never starts a session or writes in one.
+- The code of a session comes from its own id, so it is the same on every computer and also in old sessions. A fork, or `/clear`, is another session with another code.
+- The code of a task is the 🆔 of Obsidian's Tasks plugin. It is written in the task when you link it, or with “Give It a Code”, and it does not change when you change the text.
+
 ### Agent and place {#agent-place}
 
 Says which agent this session uses and where it runs. It is only information: it cannot be changed while the session is open.
@@ -416,6 +427,18 @@ The server needs Python 3 and a program with models: Ollama, or any with the Ope
 - It can read and search files, change them and run commands. It asks before changing or running anything, and before reading a file that seems to hold keys. “a” allows the same for the rest of the session.
 - To look at the files of this Mac it uses the same permission as the others: [Access to this Mac](#mac-access).
 - Models that can't use tools only talk. They are apart in the list.
+
+Each model in the list says when its authors published it, the newest first; one remade by others has the date of the original. Then come its size and how it runs on that server:
+
+| Mark | What it means |
+|---|---|
+| ✓ uses 1 of 4 GPUs | It fits in one graphics card. Using more would not make it faster |
+| ✓ uses 4 of 4 GPUs | It is too big for one, and is shared among all |
+| ⚠︎ and the processor | It does not fit in the cards, and part of it runs in the processor: slow |
+| ✗ doesn't fit there | The server has not enough memory |
+
+It is measured the first time the model is used there, with the context it has then. Before that it is worked out from its size, and has the sign ≈.
+
 - Esc stops it. What you write while it works is sent afterwards.
 
 | Write | To |
@@ -678,9 +701,9 @@ With “Automatic”, open Claude and Cursor sessions change with the Mac at onc
 
 ### Faena tasks {#faena}
 
-Links this session to a task in Faena, a task manager on a server of your own. If you do not use it, leave its address empty in Settings and it does not appear.
+Links this session, of any agent and on any machine, to a task in Faena, a task manager on a server of your own. If you do not use it, leave its address empty in Settings and it does not appear.
 
-Type to search for a task and click it. Once linked, snoozing the session until another day postpones the task, and the other way round.
+Type to search for a task, or type its [code](#codes), and click it. Once linked, snoozing the session until another day postpones the task, and the other way round.
 
 With ⇧⌘N, or “From a task…”, you go the other way: you pick a task, and a Claude session opens in its project with the text written but not sent.
 

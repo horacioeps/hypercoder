@@ -870,7 +870,7 @@ struct SessionRowView: View {
             }
         }
         .padding(.vertical, sp(2))
-        .help("\(row.title) — \(whereText(row.kind, host: row.host))" + (row.state.label.isEmpty ? "" : " · \(row.state.label)"))
+        .help("\(row.title) — \(store.code(row.id).map { $0 + " · " } ?? "")\(whereText(row.kind, host: row.host))" + (row.state.label.isEmpty ? "" : " · \(row.state.label)"))
     }
 
     /// The whole name with everything else beside it.
@@ -1015,27 +1015,58 @@ struct SessionBar<Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        HStack(spacing: sp(8)) {
-            Circle().fill(state == .archived || state == .asleep ? Color.secondary.opacity(0.45) : state.color)
-                .frame(width: 11, height: 11)
-            HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
-                Text(verbatim: project.name).font(.system(size: fs(15), weight: .medium))
-                    .foregroundStyle(Color.primary.opacity(0.72)).truncationMode(.middle)
-                    .layoutPriority(1)
-                Text(verbatim: "›").font(.system(size: fs(15), weight: .regular)).foregroundStyle(.tertiary)
-                Text(verbatim: title).font(.system(size: fs(15), weight: .bold)).truncationMode(.tail)
-                if let id { OriginTag(id: id) }
+        // With little room the buttons go below, so that the names can always be read.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: sp(8)) {
+                dot
+                VStack(alignment: .leading, spacing: sp(3)) {
+                    names
+                    if let id { HStack(spacing: sp(6)) { CodeTags(id: id) } }
+                }
+                .frame(minWidth: sp(240), idealWidth: sp(240), maxWidth: .infinity, alignment: .leading)
+                buttons
             }
-            .lineLimit(1)
-            .help("\(project.name) › \(title)").explains("session-bar")
-            Spacer(minLength: sp(12))
-            HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host, model: id.flatMap { AppStore.shared.remotes[$0]?.model }); trailing }.fixedSize()
+            .frame(height: height)
+            VStack(alignment: .leading, spacing: sp(6)) {
+                HStack(spacing: sp(8)) {
+                    dot
+                    names
+                    Spacer(minLength: sp(8))
+                    if let id { HStack(spacing: sp(6)) { CodeTags(id: id) }.fixedSize() }
+                }
+                buttons
+            }
+            .padding(.vertical, sp(8))
+            .frame(minHeight: height)
         }
         .padding(.horizontal, sp(16))
-        .frame(height: PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header)
         .frame(maxWidth: .infinity)
         .background(store.tintTabs ? store.tint(for: project).opacity(scheme == .dark ? 0.40 : 0.28) : Color.primary.opacity(0.07))
         .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.10)).frame(height: 1) }
+    }
+
+    private var height: CGFloat { PanelRows.top + PanelRows.title + PanelRows.boxInset + PanelRows.header }
+
+    private var dot: some View {
+        Circle().fill(state == .archived || state == .asleep ? Color.secondary.opacity(0.45) : state.color)
+            .frame(width: 11, height: 11)
+    }
+
+    private var names: some View {
+        HStack(alignment: .firstTextBaseline, spacing: sp(8)) {
+            Text(verbatim: project.name).font(.system(size: fs(15), weight: .medium))
+                .foregroundStyle(Color.primary.opacity(0.72)).truncationMode(.middle)
+                .layoutPriority(1)
+            Text(verbatim: "›").font(.system(size: fs(15), weight: .regular)).foregroundStyle(.tertiary)
+            Text(verbatim: title).font(.system(size: fs(15), weight: .bold)).truncationMode(.tail)
+            if let id { OriginTag(id: id) }
+        }
+        .lineLimit(1)
+        .help("\(project.name) › \(title)").explains("session-bar")
+    }
+
+    private var buttons: some View {
+        HStack(spacing: sp(8)) { WhereTag(kind: kind, host: host, model: id.flatMap { AppStore.shared.remotes[$0]?.model }); trailing }.fixedSize()
     }
 }
 

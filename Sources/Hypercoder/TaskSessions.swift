@@ -18,7 +18,7 @@ enum TaskSource: Equatable, Identifiable {
     var prompt: String {
         switch self {
         case .task(let t):
-            return ([tr("Task: \(t.title)")] + TaskMatch.lines(t.notes) + [tr("Obsidian note: \(t.path)")]).joined(separator: "\n")
+            return ([t.code.map { tr("Task \($0): \(t.title)") } ?? tr("Task: \(t.title)")] + TaskMatch.lines(t.notes) + [tr("Obsidian note: \(t.path)")]).joined(separator: "\n")
         case .note(let path, let tasks):
             return ([tr("Open tasks in the Obsidian note \(path):")] + tasks.map { "- " + $0.title }).joined(separator: "\n")
         }
@@ -97,6 +97,7 @@ enum TaskMatch {
 
     /// Without a search, what belongs to the current project; with one, everything that matches, the current project's first.
     static func list(_ query: String, tasks: [FaenaTask], known: Known, current: String?, limit: Int = 60) -> [TaskSource] {
+        if let c = ShortCode.parse(query) { return FaenaRules.coded(c.kind, c.code, in: tasks).prefix(limit).map(TaskSource.task) }
         let q = words(query)
         func mine(_ t: FaenaTask) -> Bool { current != nil && known.project[t.id] == current }
         func matches(_ p: String) -> Bool { q.allSatisfy { p.contains($0) } }
@@ -268,7 +269,7 @@ struct TaskPicker: View {
 
     private func row(_ s: TaskSource, selected: Bool) -> some View {
         let (icon, title, detail): (String, String, String) = switch s {
-        case .task(let t): ("circle", t.title, TaskMatch.noteName(t.path) + (t.sessions.isEmpty ? "" : " · " + tr("already has a session")))
+        case .task(let t): ("circle", t.title, (t.code.map { $0 + " · " } ?? "") + TaskMatch.noteName(t.path) + (t.sessions.isEmpty ? "" : " · " + tr("already has a session")))
         case .note(let path, let tasks): ("doc.text", TaskMatch.noteName(path), tr("Whole note · \(tasks.count) tasks"))
         }
         return HStack(alignment: .firstTextBaseline, spacing: sp(8)) {

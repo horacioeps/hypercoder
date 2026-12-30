@@ -35,7 +35,7 @@ struct RightPanel: View {
                     card("Access to this Mac", key: "acceso", icon: "laptopcomputer.and.arrow.down") { MacAccessContent(session: r).id(id) }
                 }
                 themeCard
-                if let id, FaenaStore.shared.isOn, store.row(id, in: project.path)?.kind == .claude {
+                if let id, FaenaStore.shared.isOn, store.row(id, in: project.path) != nil, store.code(id) != nil {
                     card("Faena task", key: "faena", icon: "checklist") { FaenaContent(session: id, project: project).id(id) }
                 }
                 if let id { forkCard(id) }
@@ -382,6 +382,12 @@ struct RightPanel: View {
         .help(open ? tr("Fold") : tr("Unfold"))
     }
 
+    /// Under the name: project, code and state.
+    private func under(_ id: String, _ cwd: String, _ state: String) -> String {
+        let name: String? = projectName(of: cwd, projects: store.projects.map(\.path))
+        return [name, store.code(id)?.replacingOccurrences(of: "-", with: "\u{2011}"), state.isEmpty ? nil : state].compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// `state`: only what the heading above doesn't say already.
     private func activityRow(id: String, title: String, cwd: String, state: String, color: Color, symbol: String? = nil, agent: AgentKind = .claude, place: String?, bell: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
         RowButton(action: action, holdsButton: bell) {
@@ -402,7 +408,7 @@ struct RightPanel: View {
                         if agent != .claude { AgentTag(kind: agent) }
                         if let host = store.remotes[id]?.host { HostTag(host: host, lost: RemoteLinks.shared.isLost(id)) }
                     }
-                    Text(projectName(of: cwd, projects: store.projects.map(\.path)) + (state.isEmpty ? "" : " · " + state))
+                    Text(verbatim: under(id, cwd, state))
                         .font(.system(size: fs(10.5))).foregroundStyle(.secondary).lineLimit(store.wrapLines ? 2 : 1)
                 }
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -511,6 +517,7 @@ struct SessionActions: View {
     let cwd: String?
     var deletable = true
     var body: some View {
+        CodeItems(id: id)
         ReviewItems(id: id)
         ContinueWithItems(id: id)
         ContinueItems(id: id)

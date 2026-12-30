@@ -210,7 +210,10 @@ enum DebugSnapshot {
                             file.delegate?.menuNeedsUpdate?(file); file.update()
                             guard let m = file.items.first(where: { $0.submenu != nil })?.submenu else { break }
                             m.delegate?.menuNeedsUpdate?(m); m.update()
-                            try? (file.items.map(\.title) + ["--"] + m.items.map { ($0.state == .on ? "✓ " : "  ") + ($0.isSeparatorItem ? "---" : $0.title) }).joined(separator: "\n")
+                            try? (file.items.map(\.title) + ["--"] + m.items.flatMap { i -> [String] in
+                                if let sub = i.submenu { sub.delegate?.menuNeedsUpdate?(sub); sub.update() }
+                                return [(i.state == .on ? "✓ " : "  ") + (i.isSeparatorItem ? "---" : i.title)] + (i.submenu?.items ?? []).map { "      " + ($0.isSeparatorItem ? "---" : $0.title) }
+                            }).joined(separator: "\n")
                                 .write(toFile: path + ".menu.txt", atomically: true, encoding: .utf8)
                             if w.count > 1, let i = Int(w[1]), m.items.indices.contains(i) { m.performActionForItem(at: i) }
                         case "new-at": if w.count > 2, let k = AgentKind(rawValue: w[1]), let p = RunPlace(rawValue: w[2]) { s.newSession(k, at: p) }
@@ -228,6 +231,8 @@ enum DebugSnapshot {
                                                                 context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: c) { win.sendEvent(e) }
                                 }
                             }
+                        case "insert": // a text in the box that has the keyboard
+                            (NSApp.windows.first { $0.isVisible && $0.contentView != nil }?.firstResponder as? NSTextView)?.insertText(w.dropFirst().joined(separator: " "), replacementRange: NSRange(location: NSNotFound, length: 0))
                         case "system": // as if the Mac changed
                             s.systemIsDark = w.last == "dark"
                             try? (["\(s.claudeTheme) \(s.terminalIsLight)"] + s.terminals.values.map { "\($0.kind) light=\($0.isLight) reopen=\($0.needsTheme(light: s.terminalIsLight)) background=\($0.view.layer?.backgroundColor?.components ?? [])" }).joined(separator: "\n").write(toFile: path + ".system.txt", atomically: true, encoding: .utf8)
@@ -261,6 +266,15 @@ enum DebugSnapshot {
                         case "plan": try? (String(decoding: (try? JSONEncoder().encode(DayStore.shared.plan)) ?? Data(), as: UTF8.self) + "\n" + String(describing: s.snoozeTarget)).write(toFile: path + ".plan.txt", atomically: true, encoding: .utf8)
                         case "limit": if w.count > 2 { DayStore.shared.setLimit(Int(w[2]), for: w[1]) }
                         case "count-time": DayStore.shared.assumeFront = true
+                        case "url": // as when a link is clicked in another app
+                            if w.count > 1 {
+                                let e = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass), eventID: AEEventID(kAEGetURL), targetDescriptor: .currentProcess(), returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+                                e.setParam(NSAppleEventDescriptor(string: w[1]), forKeyword: AEKeyword(keyDirectObject))
+                                _ = try? e.sendEvent(options: .noReply, timeout: 5)
+                            }
+                        case "code": // finds what a code stands for
+                            if w.count > 1, let c = ShortCode.parse(w[1]) { Task { let l = await s.find(code: c.code); try? "\(l)".write(toFile: path + ".code.txt", atomically: true, encoding: .utf8) } }
+                        case "faena-code": if w.count > 1 { FaenaStore.shared.giveCode(w[1]) }
                         case "faena": FaenaStore.shared.refresh()
                         case "faena-link": if w.count > 2, let p = s.currentPath, let t = FaenaRules.search(w.dropFirst(2).joined(separator: " "), in: FaenaStore.shared.tasks).first { FaenaStore.shared.link(w[1], to: t, project: ProjectNames.shown(p)) }
                         case "faena-unlink": if w.count > 1 { FaenaStore.shared.unlink(w[1]) }
